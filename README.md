@@ -101,6 +101,10 @@ rpc RegisterUser(RegisterUserRequest) returns (User) {
 }
 ```
 
+**Makefile**
+
+- (`/proto`) Use `make openapi-v3-gen` to build the OpenAPI 3.0 spec and generate the API client and server Go code
+
 ### SDK Generation
 
 - `oapi` does not provide ways to generate SDKs from the client API
