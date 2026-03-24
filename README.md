@@ -1,9 +1,5 @@
 # Go SDK Generation Tools from OpenAPI Spec
 
-Top 5 tools ranked by OpenAPI v3 completeness and ecosystem support.
-
----
-
 ## 1. [oapi-codegen](https://github.com/oapi-codegen/oapi-codegen)
 **OpenAPI v3 support: Excellent**
 
@@ -105,6 +101,10 @@ rpc RegisterUser(RegisterUserRequest) returns (User) {
 }
 ```
 
+### SDK Generation
+
+- `oapi` does not provide ways to generate SDKs from the client API
+- Suggestion: Wrap client API in custom SDK (see [`sdk-design.md`](./sdk-design.md))
 
 ---
 
