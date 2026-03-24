@@ -1,0 +1,8 @@
+# Go mod related files
+go.sum
+
+# Generated code
+gen
+*.gen.go
+*.pb.go
+
