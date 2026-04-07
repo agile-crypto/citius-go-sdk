@@ -1,0 +1,5 @@
+syntax = "proto3";
+
+package toy.services.crypto.v1;
+
+option go_package = "github.ibm.com/citius/go/sdk/api/gen/toy/go/services/crypto;crypto";

@@ -1,0 +1,52 @@
+
+syntax = "proto3";
+
+package toy.services.crypto.v1;
+
+option go_package = "github.ibm.com/citius/go/sdk/api/gen/toy/go/services/crypto;crypto";
+option java_package = "com.citius.sdk.proto";
+option java_multiple_files = true;
+option java_outer_classname = "MetadataProto";
+
+import "google/api/annotations.proto";
+import "common/provider.proto";
+
+message OperationMetadata {
+  // Key version that was used for this operation.
+  // Critical for backward compatibility as keys are rotated.
+  // NOTE: Using wrong version results in decryption failure or garbage plaintext.
+  //
+  // This is a CORE concept — the provider never sets it.
+  // The core fills key_version after receiving the provider's response.
+  int32 key_version = 1;
+
+  // Provider-supplied output — algorithm parameters and encoding.
+  // The core copies this directly from the provider response.
+  // For decrypt, the core extracts this from the stored OperationMetadata
+  // and passes it to the provider.
+  toy.common.v1.ProviderOutput provider_output = 2;
+  
+  // API version that produced this metadata.
+  // Format: "major.minor" (e.g., "1.0", "1.1", "2.0")
+  //
+  // CRITICAL for long-lived artifacts:
+  //   - Ciphertext stored for years may outlive API versions
+  //   - Clients parsing metadata need to know which version produced it
+  //   - Migration tooling can identify artifacts needing upgrade
+  //   - Backward compatibility logic can branch on this field
+  //
+  // Versioning Policy:
+  //   - Minor version bump: additive changes (new fields, new enum values)
+  //   - Major version bump: breaking changes (field semantics change, removals)
+  //
+  // If empty/missing, assume "1.0" (initial version).
+  string api_version = 3;
+  
+  // User-provided context passed through from the request.
+  // Carried in the metadata for audit trail enrichment.
+  // Examples: {"tenant_id": "acme", "classification": "pci", "request_id": "abc-123"}
+  //
+  // This field is NOT cryptographically authenticated — it is for audit/logging only.
+  // For application-level authenticated data, use AEAD's associated_data field.
+  map<string, string> user_context = 4;
+}

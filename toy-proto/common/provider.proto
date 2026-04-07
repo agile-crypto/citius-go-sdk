@@ -1,0 +1,229 @@
+syntax = "proto3";
+
+package toy.common.v1;
+
+option go_package = "github.ibm.com/citius/go/sdk/api/gen/toy/go/common;common";
+option java_package = "com.citius.sdk.proto";
+option java_multiple_files = true;
+option java_outer_classname = "ProviderProto";
+
+
+// Fips140Level represents FIPS 140-2/3 security levels.
+enum Fips140Level {
+  FIPS_140_LEVEL_UNSPECIFIED = 0;
+  FIPS_140_LEVEL_1 = 1;
+  FIPS_140_LEVEL_2 = 2;
+  FIPS_140_LEVEL_3 = 3;
+  FIPS_140_LEVEL_4 = 4;
+}
+
+// ProviderRequirements specifies implementation characteristics required
+// when creating keys or selecting providers for cryptographic operations.
+//
+// All fields are optional. Only specified fields are used for filtering.
+// A provider must satisfy ALL specified requirements to be selected.
+//
+// Example: Require FIPS Level 3 with constant-time implementation:
+//   ProviderRequirements {
+//     fips_140_certified: true
+//     min_fips_level: FIPS_140_LEVEL_3
+//     constant_time: true
+//   }
+message ProviderRequirements {
+  // ========================================
+  // Certification Requirements
+  // ========================================
+  
+  // Require FIPS 140-2/3 certified implementation
+  optional bool fips_140_certified = 1;
+  
+  // Minimum FIPS 140 security level required (only if fips_140_certified is true)
+  Fips140Level min_fips_level = 2;
+  
+  // Require Common Criteria certified implementation
+  optional bool common_criteria_certified = 3;
+  
+  // ========================================
+  // Code Quality Requirements
+  // ========================================
+  
+  // Require formally verified implementation
+  optional bool formally_verified = 4;
+  
+  // Require memory-safe implementation language
+  optional bool memory_safe = 5;
+  
+  // ========================================
+  // Side-Channel Requirements
+  // ========================================
+  
+  // Require constant-time implementation
+  optional bool constant_time = 6;
+  
+  // Require side-channel hardened implementation
+  optional bool side_channel_hardened = 7;
+  
+  // ========================================
+  // Security Posture Requirements
+  // ========================================
+  
+  // Require no known unpatched CVEs
+  optional bool no_known_cve = 8;
+  
+  // ========================================
+  // Performance Preferences
+  // ========================================
+  
+  // Prefer hardware-accelerated implementation (soft requirement)
+  // This is a preference, not a hard requirement - won't reject providers without it
+  optional bool prefer_hardware_accelerated = 9;
+  
+  // ========================================
+  // Extensibility
+  // ========================================
+  
+  // Additional requirements not covered by typed fields
+  // Use for vendor-specific or emerging requirements
+  map<string, string> additional = 15;
+}
+
+// ProviderOutput — the provider-supplied subset of operation metadata.
+//
+// Providers set ONLY these fields in their responses. 
+// This separation ensures providers cannot set fields they don't own
+// (key_version, api_version) and makes the provider contract explicit.
+//
+message ProviderOutput {
+  // Typed algorithm output — system-generated parameters that must be stored
+  // alongside the cryptographic artifact for later decryption/verification.
+  //
+  // Each arm is one-to-one with a PKCS#11 mechanism output structure.
+  //
+  // MUST always be explicitly set by the provider:
+  //   - Encryption with IV/nonce: set the appropriate typed arm
+  //   - Signatures, asymmetric enc, key wrapping, MACs: set no_output
+  //
+  // An unset oneof means the provider FORGOT to set it — the core MUST
+  // reject the response.  This distinguishes "no system-generated params"
+  // (intentional) from "provider bug" (forgot to return the IV).
+  oneof algorithm_output {
+    NoAlgorithmOutput   no_output            = 10;  // explicit: no system-generated params
+    AeadOutput          aead_output          = 11;  // GCM, CCM, ChaCha20-Poly
+    BlockCipherOutput   block_cipher_output  = 12;  // CBC, OFB, CFB
+    CounterModeOutput   counter_mode_output  = 13;  // CTR
+    StreamCipherOutput  stream_cipher_output = 14;  // ChaCha20/Salsa20 non-AEAD
+    KdfOutput           kdf_output           = 15;  // HKDF, PBKDF2, Argon2
+    VendorOutput        vendor_output        = 16;  // proprietary/pre-standard mechanisms
+  }
+
+  // Artifact encoding format.
+  // Documents how the cryptographic output (ciphertext, signature, wrapped key)
+  // is serialized.
+  //
+  // Values: "raw" (default), "der" (ASN.1), "jws" (JOSE), "cbor"
+  // Different providers may use different encodings for the same algorithm.
+  string encoding = 1;
+}
+
+// AeadOutput — system-generated parameters for AEAD encryption and GMAC.
+// Covers: AES-GCM, AES-CCM, AES-GCM-SIV, ChaCha20-Poly1305,
+//         XChaCha20-Poly1305, Salsa20-Poly1305, AES-GMAC.
+//
+// PKCS#11 mapping:
+//   CK_GCM_PARAMS.pIv                          → nonce
+//   CK_GCM_PARAMS.ulTagBits / 8                → tag_length_bytes
+//   CK_CCM_PARAMS.pNonce                        → nonce
+//   CK_CCM_PARAMS.ulMACLen                      → tag_length_bytes
+//   CK_SALSA20_CHACHA20_POLY1305_PARAMS.pNonce  → nonce
+//   (Poly1305 tag is always 16 bytes)           → tag_length_bytes = 16
+//
+// GMAC NOTE: AES-GMAC is authentication-only GCM (zero-length plaintext).
+// The MAC IS the primary output, but a system-generated IV is required
+// for verification.  We reuse AeadOutput: nonce carries the IV,
+// tag_length_bytes carries the MAC length.  This matches the PKCS#11
+// mapping since GMAC uses CK_GCM_PARAMS with the same fields.
+//
+// GCM/CCM Message mode NOTE: PKCS#11 Message APIs (CK_GCM_MESSAGE_PARAMS,
+// CK_CCM_MESSAGE_PARAMS) expose pTag/pMAC as separate output buffers.
+// The provider should concatenate the tag to the ciphertext per standard
+// AEAD convention.  AeadOutput records tag_length_bytes so the caller
+// knows where to split.
+message AeadOutput {
+  bytes  nonce            = 1;  // system-generated IV/nonce
+  uint32 tag_length_bytes = 2;  // authentication tag size in bytes
+}
+
+// BlockCipherOutput — system-generated IV for block cipher modes.
+// Covers: AES-CBC, AES-CBC-PAD, AES-OFB, AES-CFB, 3DES-CBC,
+//         Camellia-CBC, ARIA-CBC, SEED-CBC, GOST 28147 (CFB).
+//
+// PKCS#11 mapping:
+//   CK_<CIPHER>_CBC_PARAMS.iv → iv  (16 bytes for AES, 8 bytes for DES/3DES)
+message BlockCipherOutput {
+  bytes iv = 1;  // system-generated initialization vector
+}
+
+// CounterModeOutput — system-generated initial counter block.
+// Covers: AES-CTR, Camellia-CTR.
+//
+// PKCS#11 mapping:
+//   CK_AES_CTR_PARAMS.cb         → counter_block  (16 bytes)
+//   CK_AES_CTR_PARAMS.ulCounterBits → counter_bits
+message CounterModeOutput {
+  bytes  counter_block = 1;  // full 16-byte initial counter block (nonce || counter)
+  uint32 counter_bits  = 2;  // how many rightmost bits are the counter
+}
+
+// StreamCipherOutput — system-generated nonce + block counter for stream ciphers.
+// Covers: ChaCha20 (non-AEAD), Salsa20 (non-AEAD).
+//
+// PKCS#11 mapping:
+//   CK_CHACHA20_PARAMS.pNonce        → nonce
+//   CK_CHACHA20_PARAMS.pBlockCounter → block_counter
+message StreamCipherOutput {
+  bytes nonce         = 1;  // system-generated nonce
+  bytes block_counter = 2;  // initial block counter value
+}
+
+// KdfOutput — system-generated parameters for key derivation.
+// Covers: HKDF, PBKDF2, Argon2 (system-generated salt),
+//         SP800-108 Feedback KDF (system-generated IV).
+//
+// PKCS#11 mapping:
+//   CK_HKDF_PARAMS.pSalt                          → salt  (when bExtract && !pSalt)
+//   CK_PKCS5_PBKD2_PARAMS2.pSaltSourceData        → salt  (when CKZ_SALT_SPECIFIED)
+//   CK_SP800_108_FEEDBACK_KDF_PARAMS.pIV           → iv    (PRF block size, [SYSTEM-GEN])
+message KdfOutput {
+  bytes salt = 1;  // system-generated salt (HKDF, PBKDF2, Argon2)
+  bytes iv   = 2;  // system-generated initial value (SP800-108 Feedback mode)
+}
+
+// NoAlgorithmOutput — explicit marker that no system-generated parameters exist.
+// Covers: All signature algorithms (ECDSA, EdDSA, ML-DSA, SLH-DSA, RSA-PSS, DSA),
+//         asymmetric encryption (RSA-OAEP, RSA-PKCS1v15),
+//         deterministic key wrapping (AES-KW, AES-KWP),
+//         disk encryption (AES-XTS — tweak is user-provided),
+//         all MACs (HMAC, CMAC, KMAC, Poly1305),
+//         key agreement (ECDH, X25519, X448, DH).
+//
+// The provider MUST set this arm explicitly for algorithms with no output.
+// An unset oneof is treated as a provider bug — the core rejects the response.
+// This follows the same pattern as NoParams in operation_params.proto.
+message NoAlgorithmOutput {}
+
+// VendorOutput — opaque vendor-specific output for mechanisms not covered
+// by the typed arms above.
+//
+// Escape hatch for:
+//   - Proprietary HSM mechanisms (CKM_VENDOR_DEFINED range in PKCS#11)
+//   - Pre-standard algorithms not yet added to the typed taxonomy
+//   - Provider-specific artifacts (e.g., HSM audit tokens, key attestation blobs)
+//
+// The core passes this through opaquely — it cannot validate the contents.
+// Providers SHOULD migrate to typed arms once standard coverage is added.
+//
+// Keys:   Short, descriptive ASCII names (e.g., "iv", "attestation_blob")
+// Values: Raw bytes; interpretation is provider-specific
+message VendorOutput {
+  map<string, bytes> parameters = 1;
+}

@@ -1,0 +1,98 @@
+syntax = "proto3";
+
+package toy.services.key.v1;
+
+option go_package = "github.ibm.com/citius/go/sdk/api/gen/toy/go/services/key;key";
+
+import "google/api/annotations.proto";
+import "common/algorithms.proto";
+import "common/scope.proto";
+import "common/provider.proto";
+import "key/metadata.proto";
+import "buf/validate/validate.proto";
+
+service KeyManagementService {
+  // ==================== Key CRUD ====================
+
+  rpc CreateKey(CreateKeyRequest) returns (CreateKeyResponse) {
+    option (google.api.http) = {
+      post: "/v1/keys/{name}"
+      body: "*"
+    };
+  }
+
+  rpc RotateKey(RotateKeyRequest) returns (RotateKeyResponse) {
+    option (google.api.http) = {
+      post: "/v1/keys/{name}:rotate"
+      body: "*"
+    };
+  }
+}
+
+message CreateKeyRequest {
+  string name = 1;
+  string policy = 2;            // Policy name for security governance
+  string provider_id = 3;       // Optional: preferred provider (otherwise auto-selected)
+  
+  // Optional: Ad-hoc provider-specific settings for this key creation only.
+  //
+  // PREFERRED: Use provider_requirements (field 7) for structured provider
+  // selection, or provider_id referencing a pre-registered ProviderInstance.
+  //
+  // This field exists for lightweight deployments without pre-registered
+  // provider instances. When both provider_id and provider_requirements are
+  // specified, the provider_id must satisfy the requirements or the request
+  // is rejected.
+  //
+  // NOTE: Ad-hoc configuration bypasses instance-level implementation property
+  // tracking, which means CBOM generation and compliance reporting may be
+  // incomplete. For production deployments, prefer pre-registered
+  // ProviderInstances (managed via ProviderService).
+  map<string, string> provider_configuration = 4;
+  
+  // Exactly one key specification method must be provided (enforced by oneof)
+  oneof key_specification {
+    option (buf.validate.oneof).required = true;
+    // Scope-based (recommended):
+    //   The policy determines which template to use based on the scope.
+    //   Example: scope_spec.aead.scope=AEAD_SCOPE_STANDARD, policy="prod-encryption"
+    //   → Policy selects from allowed templates (e.g., "aes-256-gcm")
+    //   → Properties in scope_spec filter among policy-allowed options
+    toy.common.v1.ScopeSpecification scope_spec = 5;
+    
+    // Template-based (explicit):
+    //   Specify the algorithm directly. Policy must allow this template.
+    //   Example: template_id="ed25519", policy="signing-policy"
+    //   → Uses Ed25519 directly (policy must approve it)
+    string template_id = 6;
+  }
+  
+  // Optional: Implementation requirements for provider selection.
+  // When specified, only providers meeting these requirements are considered.
+  // This filters providers AFTER template selection.
+  //
+  // Use cases:
+  // - Require FIPS 140-3 certified implementation for compliance
+  // - Require formally verified implementation for high-assurance
+  // - Require constant-time implementation for side-channel resistance
+  //
+  // If provider_id is also specified, that provider must meet these requirements.
+  toy.common.v1.ProviderRequirements provider_requirements = 7;
+
+}
+
+message CreateKeyResponse {
+  bool success = 1;
+  string message = 2;
+  KeyMetadata key_metadata = 3;
+}
+
+message RotateKeyRequest {
+  string name = 1;
+}
+
+message RotateKeyResponse {
+  bool success = 1;
+  string message = 2;
+  KeyMetadata new_key_metadata = 3;
+}

@@ -1,0 +1,104 @@
+syntax = "proto3";
+
+package toy.services.crypto.v1;
+
+option go_package = "github.ibm.com/citius/go/sdk/api/gen/toy/go/services/crypto;crypto";
+option java_package = "com.citius.sdk.proto";
+option java_multiple_files = true;
+option java_outer_classname = "CryptoServiceProto";
+
+import "google/api/annotations.proto";
+import "common/algorithms.proto";
+import "common/vendor.proto";
+import "buf/validate/validate.proto";
+import "crypto/metadata.proto";
+
+// ============================================================================
+// Crypto Service - Single-Shot Cryptographic Operations
+// ============================================================================
+//
+// All operations are stateless, single request/response
+//
+// This is part of the service family:
+//   - KeyManagementService:     Key lifecycle (CRUD, rotate, transform, migrate)
+//   - CryptoPolicyService:      Policy lifecycle and evaluation
+//   - CryptoService:            Single-shot crypto operations (this service)
+//   - StreamingCryptoService:   Multi-part and message-based stateful operations
+//   - KeyEstablishmentService:  Key-to-key operations (wrap, derive, KEM, agreement)
+//   - AlgorithmDiscoveryService: Template and scope discovery
+//   - ProviderService:          Provider catalog and instance management
+
+service CryptoService {
+  // ==================== Encryption ====================
+
+  rpc Encrypt(EncryptRequest) returns (EncryptResponse) {
+    option (google.api.http) = {
+      post: "/v1/encrypt/{key_name}"
+      body: "*"
+    };
+  }
+
+  rpc Decrypt(DecryptRequest) returns (DecryptResponse) {
+    option (google.api.http) = {
+      post: "/v1/decrypt/{key_name}"
+      body: "*"
+    };
+  }
+}
+
+// ============================================================================
+// Encryption/Decryption Messages
+// ============================================================================
+
+message EncryptRequest {
+  string key_name = 1;
+  bytes plaintext = 2;
+  
+  // Scope-based operation parameters.
+  // REQUIRED: Always set one option to make intent explicit.
+  // The server validates that the chosen scope matches the key's algorithm.
+  oneof scope_params {
+    option (buf.validate.oneof).required = true;
+    toy.common.v1.NoParams no_params = 3;                        // Simple symmetric (AES-CBC, AES-CTR, ChaCha20, 3DES)
+    toy.common.v1.AeadEncryptParams aead_params = 4;             // AEAD scope (AES-GCM, AES-CCM, ChaCha20-Poly1305)
+    toy.common.v1.XtsEncryptParams xts_params = 5;               // Storage encryption scope (AES-XTS)
+    toy.common.v1.AsymmetricEncryptParams asymmetric_params = 6; // Asymmetric encryption scope (RSA-OAEP)
+    toy.common.v1.VendorEncryptionParams vendor_params = 7;      // Vendor/custom scope
+  }
+  
+  // Optional: User-provided context for audit trail enrichment.
+  // Carried through to OperationMetadata.user_context in the response.
+  map<string, string> user_context = 15;
+}
+
+message EncryptResponse {
+  bytes ciphertext = 1;
+  OperationMetadata metadata = 2;
+}
+
+message DecryptRequest {
+  string key_name = 1;
+  bytes ciphertext = 2;
+  // Operation metadata from encryption response.
+  // Contains key_version, template_id, algorithm_parameters, provider, and timestamp.
+  // The algorithm_parameters field within metadata includes IV/nonce needed for decryption.
+  OperationMetadata metadata = 3;
+  
+  // Scope-based operation parameters (must match encryption).
+  oneof scope_params {
+    option (buf.validate.oneof).required = true;
+    toy.common.v1.NoParams no_params = 4;                        // Simple symmetric
+    toy.common.v1.AeadEncryptParams aead_params = 5;             // AAD must match for authentication verification
+    toy.common.v1.XtsEncryptParams xts_params = 6;               // Tweak must match for correct decryption
+    toy.common.v1.AsymmetricEncryptParams asymmetric_params = 7; // Label must match for OAEP decoding
+    toy.common.v1.VendorEncryptionParams vendor_params = 8;      // Vendor/custom scope
+  }
+  
+  // Optional: User-provided context for audit trail enrichment.
+  map<string, string> user_context = 15;
+}
+
+message DecryptResponse {
+  bytes plaintext = 1;
+  OperationMetadata metadata = 2;
+}

@@ -1,0 +1,103 @@
+syntax = "proto3";
+
+package toy.common.v1;
+
+option go_package = "github.ibm.com/citius/go/sdk/api/gen/toy/go/common;common";
+option java_package = "com.citius.sdk.proto";
+option java_multiple_files = true;
+option java_outer_classname = "VendorProto";
+
+import "buf/validate/validate.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/any.proto";
+// ============================================================================
+// Custom/Vendor Operation Parameters
+// ============================================================================
+//
+// These messages provide extensibility for vendor-specific or custom algorithms
+// that use KEY_TYPE_VENDOR, KEY_TYPE_PQ_EXPERIMENTAL, or KEY_TYPE_CUSTOM.
+// They complement CustomAlgorithm in algorithm_params.proto.
+//
+// Use cases:
+// - HSM vendor's proprietary algorithm operation parameters
+// - Pre-standard PQC algorithms with unique operation requirements
+// - Custom hybrid schemes with specific operation-time inputs
+//
+// IMPORTANT: Implementations SHOULD validate custom parameters against
+// an allow-list in policy configuration.
+
+// CustomOperationParams provides an escape hatch for operation-time parameters
+// for vendor-specific or custom algorithms.
+//
+// Example for a vendor-specific AEAD with custom fields:
+//   CustomOperationParams {
+//     vendor: "thales"
+//     algorithm_name: "LUNA-AEAD-256"
+//     generic_params: {"header_version": 2, "include_timestamp": true}
+//   }
+//
+// Example for pre-standard PQ KEM operation:
+//   CustomOperationParams {
+//     vendor: "pqcrypto"
+//     algorithm_name: "Classic-McEliece-6960119"
+//     generic_params: {"decapsulation_mode": "implicit_rejection"}
+//   }
+message CustomOperationParams {
+  // Vendor identifier (e.g., "thales", "entrust", "aws", "ibm").
+  // Empty string for non-vendor-specific custom algorithms.
+  string vendor = 1;
+  
+  // Algorithm name this params applies to.
+  // Should match CustomAlgorithm.name in the key's template.
+  string algorithm_name = 2;
+  
+  // Operation parameters.
+  // Use generic_params for simple cases, typed_params for vendor-defined messages.
+  oneof params {
+    // Unstructured parameters as JSON-like key-value pairs.
+    // Use for simple cases or unknown parameter sets.
+    // Keys should follow lowercase_snake_case convention.
+    google.protobuf.Struct generic_params = 10;
+    
+    // Strongly-typed parameters using Any.
+    // Allows vendors to define their own parameter messages.
+    // The type URL identifies the parameter message type.
+    // Example: type.googleapis.com/vendor.crypto.CustomAeadOperationParams
+    google.protobuf.Any typed_params = 11;
+  }
+  
+  // Raw binary parameters for algorithms that require opaque blobs.
+  // Use when the HSM/provider expects a specific binary format.
+  // This is in addition to (not instead of) generic_params/typed_params.
+  bytes raw_params = 20;
+}
+
+// VendorEncryptionParams wraps CustomOperationParams for the encryption oneof.
+// Provides type safety while allowing full flexibility for vendor algorithms.
+message VendorEncryptionParams {
+  CustomOperationParams params = 1;
+}
+
+// VendorSignatureContext wraps CustomOperationParams for the signature oneof.
+// Provides type safety while allowing full flexibility for vendor algorithms.
+message VendorSignatureContext {
+  CustomOperationParams params = 1;
+}
+
+// VendorKdfParams wraps CustomOperationParams for the KDF oneof.
+// Provides type safety while allowing full flexibility for vendor algorithms.
+message VendorKdfParams {
+  CustomOperationParams params = 1;
+}
+
+// VendorWrapParams wraps CustomOperationParams for the key wrap oneof.
+// Provides type safety while allowing full flexibility for vendor algorithms.
+message VendorWrapParams {
+  CustomOperationParams params = 1;
+}
+
+// VendorMacParams wraps CustomOperationParams for the MAC oneof.
+// Provides type safety while allowing full flexibility for vendor algorithms.
+message VendorMacParams {
+  CustomOperationParams params = 1;
+}
