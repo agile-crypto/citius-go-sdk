@@ -43,9 +43,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "RFC 5869",
         "NIST SP 800-56C"
@@ -91,9 +88,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "RFC 5869",
         "NIST SP 800-56C"
@@ -139,9 +133,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "RFC 5869",
         "NIST SP 800-56C"
@@ -188,9 +179,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "RFC 8018",
         "NIST SP 800-132"
@@ -237,9 +225,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "RFC 8018",
         "NIST SP 800-132"
@@ -287,9 +272,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "RFC 9106"
       ]
@@ -336,9 +318,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "RFC 9106"
       ]

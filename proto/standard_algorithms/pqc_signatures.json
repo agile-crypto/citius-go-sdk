@@ -80,9 +80,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "FIPS 204"
       ]
@@ -164,9 +161,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "FIPS 204"
       ]
@@ -248,9 +242,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "FIPS 204"
       ]
@@ -332,9 +323,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "FIPS 205"
       ]
@@ -416,9 +404,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "FIPS 205"
       ]
@@ -500,9 +485,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "FIPS 205"
       ]
@@ -586,13 +568,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "prehashed": "true",
-        "quantumSafe": "true"
-      },
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "FIPS 204"
       ]
@@ -674,13 +649,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "prehashed": "true",
-        "quantumSafe": "true"
-      },
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "FIPS 204"
       ]
@@ -762,13 +730,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "prehashed": "true",
-        "quantumSafe": "true"
-      },
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "FIPS 204"
       ]
@@ -850,13 +811,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "prehashed": "true",
-        "quantumSafe": "true"
-      },
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "FIPS 205"
       ]
@@ -938,13 +892,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "prehashed": "true",
-        "quantumSafe": "true"
-      },
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "FIPS 205"
       ]
@@ -1026,13 +973,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "prehashed": "true",
-        "quantumSafe": "true"
-      },
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "FIPS 205"
       ]

@@ -54,14 +54,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "aead": "true",
-        "streaming": "true"
-      },
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "NIST SP 800-38D",
         "FIPS 197"
@@ -118,14 +110,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "aead": "true",
-        "streaming": "true"
-      },
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "NIST SP 800-38D",
         "FIPS 197"
@@ -182,14 +166,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "aead": "true",
-        "streaming": "true"
-      },
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "NIST SP 800-38D",
         "FIPS 197"
@@ -238,13 +214,6 @@
       },
       "status": "TEMPLATE_STATUS_ACCEPTABLE",
       "deprecationNotice": "Prefer AES-GCM for authenticated encryption",
-      "capabilities": {
-        "streaming": "true"
-      },
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "NIST SP 800-38A",
         "FIPS 197"
@@ -293,13 +262,6 @@
       },
       "status": "TEMPLATE_STATUS_ACCEPTABLE",
       "deprecationNotice": "Prefer AES-GCM for authenticated encryption",
-      "capabilities": {
-        "streaming": "true"
-      },
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "NIST SP 800-38A",
         "FIPS 197"
@@ -348,13 +310,6 @@
       },
       "status": "TEMPLATE_STATUS_ACCEPTABLE",
       "deprecationNotice": "Prefer AES-GCM for authenticated encryption",
-      "capabilities": {
-        "streaming": "true"
-      },
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "NIST SP 800-38A",
         "FIPS 197"
@@ -401,13 +356,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACCEPTABLE",
-      "capabilities": {
-        "streaming": "true"
-      },
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "NIST SP 800-38A",
         "FIPS 197"
@@ -454,13 +402,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACCEPTABLE",
-      "capabilities": {
-        "streaming": "true"
-      },
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "NIST SP 800-38A",
         "FIPS 197"
@@ -507,13 +448,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACCEPTABLE",
-      "capabilities": {
-        "streaming": "true"
-      },
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "NIST SP 800-38A",
         "FIPS 197"
@@ -566,13 +500,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "aead": "true",
-        "streaming": "true"
-      },
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "RFC 8439"
       ]
@@ -625,13 +552,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "aead": "true",
-        "streaming": "true"
-      },
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "draft-irtf-cfrg-xchacha"
       ]

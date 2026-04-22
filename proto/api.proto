@@ -1,9 +1,7 @@
 syntax = "proto3";
 
 package caas.crypto.v1;
-
-option go_package = "github.ibm.com/citius/api/gen/go/api;api";
-
+option go_package = "github.ibm.com/citius/go-sdk/gen/go;api";
 // ============================================================================
 // Abstract Cryptographic API Specification
 // Version: 0.1.0

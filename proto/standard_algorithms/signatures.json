@@ -47,10 +47,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "FIPS 186-5",
         "ANSI X9.62"
@@ -100,10 +96,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "FIPS 186-5",
         "ANSI X9.62"
@@ -153,10 +145,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "FIPS 186-5",
         "ANSI X9.62"
@@ -205,9 +193,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "SEC 2"
       ]
@@ -255,12 +240,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "deterministic": "true"
-      },
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "RFC 8032",
         "FIPS 186-5"
@@ -308,13 +287,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "deterministic": "true",
-        "prehash": "true"
-      },
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "RFC 8032"
       ]
@@ -361,13 +333,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "deterministic": "true",
-        "context": "true"
-      },
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "RFC 8032"
       ]
@@ -442,12 +407,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "deterministic": "true"
-      },
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "RFC 8032"
       ]
@@ -499,10 +458,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "PKCS#1 v2.2",
         "RFC 8017",
@@ -556,10 +511,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "PKCS#1 v2.2",
         "RFC 8017",
@@ -613,10 +564,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "PKCS#1 v2.2",
         "RFC 8017",
@@ -667,10 +614,6 @@
       },
       "status": "TEMPLATE_STATUS_ACCEPTABLE",
       "deprecationNotice": "Prefer RSA-PSS for new applications",
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "PKCS#1 v1.5",
         "RFC 8017"
@@ -720,13 +663,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "prehashed": "true"
-      },
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "FIPS 186-5",
         "ANSI X9.62"
@@ -774,13 +710,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "prehashed": "true"
-      },
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "FIPS 186-5",
         "ANSI X9.62"
@@ -828,13 +757,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "prehashed": "true"
-      },
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "FIPS 186-5",
         "ANSI X9.62"
@@ -882,12 +804,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "prehashed": "true"
-      },
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "SEC 2"
       ]
@@ -937,13 +853,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "prehashed": "true"
-      },
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "PKCS#1 v2.2",
         "RFC 8017",
@@ -995,13 +904,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "prehashed": "true"
-      },
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "PKCS#1 v2.2",
         "RFC 8017",
@@ -1053,13 +955,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "capabilities": {
-        "prehashed": "true"
-      },
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "PKCS#1 v2.2",
         "RFC 8017",
@@ -1109,13 +1004,6 @@
       },
       "status": "TEMPLATE_STATUS_ACCEPTABLE",
       "deprecationNotice": "Prefer RSA-PSS-prehashed for new applications",
-      "capabilities": {
-        "prehashed": "true"
-      },
-      "availableProviders": [
-        "software",
-        "hsm"
-      ],
       "standards": [
         "PKCS#1 v1.5",
         "RFC 8017"

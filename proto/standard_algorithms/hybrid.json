@@ -91,9 +91,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "draft-ietf-tls-hybrid-design",
         "draft-ounsworth-pq-composite-kem"
@@ -187,9 +184,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "draft-ietf-tls-hybrid-design",
         "draft-ounsworth-pq-composite-kem"
@@ -266,9 +260,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "draft-ounsworth-pq-composite-sigs"
       ]
@@ -342,9 +333,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "draft-ounsworth-pq-composite-sigs"
       ]
@@ -422,9 +410,6 @@
         }
       },
       "status": "TEMPLATE_STATUS_ACTIVE",
-      "availableProviders": [
-        "software"
-      ],
       "standards": [
         "draft-ounsworth-pq-composite-sigs"
       ]

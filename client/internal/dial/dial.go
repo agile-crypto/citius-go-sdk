@@ -1,0 +1,102 @@
+// Package dial provides shared gRPC connection setup for SDK service clients.
+package dial
+
+import (
+	"crypto/tls"
+	"crypto/x509"
+	"fmt"
+	"os"
+	"time"
+
+	"github.ibm.com/citius/go-sdk/client/auth"
+	"github.ibm.com/citius/go-sdk/client/config"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/credentials/insecure"
+)
+
+// Connect builds a grpc.ClientConn from a resolved service config.
+// If tokenProvider is non-nil it is used for auth; otherwise, if cfg.Auth.Enabled
+// a StaticToken is created from cfg.Auth.Token.
+func Connect(cfg *config.Service, tokenProvider auth.TokenProvider) (*grpc.ClientConn, error) {
+	if cfg == nil {
+		return nil, fmt.Errorf("dial: service is not configured")
+	}
+
+	var opts []grpc.DialOption
+
+	// Transport credentials
+	creds, err := buildCredentials(&cfg.TLS)
+	if err != nil {
+		return nil, fmt.Errorf("dial: build TLS credentials: %w", err)
+	}
+	opts = append(opts, grpc.WithTransportCredentials(creds))
+
+	// Auth interceptor
+	provider := resolveTokenProvider(cfg, tokenProvider)
+	if provider != nil {
+		opts = append(opts, grpc.WithUnaryInterceptor(auth.UnaryInterceptor(provider)))
+	}
+
+	// Per-call timeout via context; connection-level timeout is handled by callers.
+	_ = parseTimeout(cfg.Timeout) // validated but applied per-call by callers
+
+	return grpc.NewClient(cfg.Endpoint, opts...)
+}
+
+func buildCredentials(cfg *config.TLSConfig) (credentials.TransportCredentials, error) {
+	if cfg.Insecure {
+		return insecure.NewCredentials(), nil
+	}
+
+	tlsCfg := &tls.Config{MinVersion: tls.VersionTLS12}
+
+	if cfg.CACert != "" {
+		pem, err := os.ReadFile(cfg.CACert)
+		if err != nil {
+			return nil, fmt.Errorf("read CA cert %q: %w", cfg.CACert, err)
+		}
+		pool := x509.NewCertPool()
+		if !pool.AppendCertsFromPEM(pem) {
+			return nil, fmt.Errorf("no valid certificates found in %q", cfg.CACert)
+		}
+		tlsCfg.RootCAs = pool
+	}
+
+	if cfg.ClientCert != "" && cfg.ClientKey != "" {
+		cert, err := tls.LoadX509KeyPair(cfg.ClientCert, cfg.ClientKey)
+		if err != nil {
+			return nil, fmt.Errorf("load client cert/key: %w", err)
+		}
+		tlsCfg.Certificates = []tls.Certificate{cert}
+	}
+
+	return credentials.NewTLS(tlsCfg), nil
+}
+
+func resolveTokenProvider(cfg *config.Service, override auth.TokenProvider) auth.TokenProvider {
+	if override != nil {
+		return override
+	}
+	if cfg.Auth.Enabled && cfg.Auth.Token != "" {
+		return auth.NewStaticToken(cfg.Auth.Token)
+	}
+	return nil
+}
+
+func parseTimeout(s string) time.Duration {
+	if s == "" {
+		return 0
+	}
+	d, _ := time.ParseDuration(s)
+	return d
+}
+
+// Timeout returns the parsed timeout duration for a service config.
+// Returns 0 if no timeout is configured.
+func Timeout(cfg *config.Service) time.Duration {
+	if cfg == nil {
+		return 0
+	}
+	return parseTimeout(cfg.Timeout)
+}

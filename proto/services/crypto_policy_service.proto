@@ -1,8 +1,7 @@
 syntax = "proto3";
 
 package caas.crypto.v1;
-
-option go_package = "github.ibm.com/citius/api/gen/go/services;services";
+option go_package = "github.ibm.com/citius/go-sdk/gen/go/services;services";
 
 import "google/api/annotations.proto";
 import "messages/policy.proto";

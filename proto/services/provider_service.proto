@@ -1,8 +1,7 @@
 syntax = "proto3";
 
 package caas.crypto.v1;
-
-option go_package = "github.ibm.com/citius/api/gen/go/services;services";
+option go_package = "github.ibm.com/citius/go-sdk/gen/go/services;services";
 
 import "google/api/annotations.proto";
 import "types/providers.proto";
@@ -84,7 +83,7 @@ service ProviderService {
   // Update a provider instance's configuration or properties.
   rpc UpdateProviderInstance(UpdateProviderInstanceRequest) returns (UpdateProviderInstanceResponse) {
     option (google.api.http) = {
-      put: "/v1/provider-instances/{instance_id}"
+      put: "/v1/provider-instances/{instance.instance_id}"
       body: "*"
     };
   }
@@ -188,8 +187,7 @@ message GetProviderInstanceResponse {
 
 message UpdateProviderInstanceRequest {
   // The instance with updated fields
-  string instance_id = 1; // ID of the instance to update
-  ProviderInstance instance = 2;
+  ProviderInstance instance = 1;
 }
 
 message UpdateProviderInstanceResponse {

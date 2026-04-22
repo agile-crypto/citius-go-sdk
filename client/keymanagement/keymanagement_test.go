@@ -1,0 +1,683 @@
+package keymanagement
+
+import (
+	"context"
+	"net"
+	"sync"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"github.ibm.com/citius/go-sdk/client/config"
+	"github.ibm.com/citius/go-sdk/gen/go/messages"
+	"github.ibm.com/citius/go-sdk/gen/go/services"
+	"github.ibm.com/citius/go-sdk/gen/go/types"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+)
+
+// ── Mock server ───────────────────────────────────────────────────────────────
+
+type mockKMSServer struct {
+	services.UnsafeKeyManagementServiceServer
+	mu   sync.Mutex
+	reqs []any
+}
+
+var _ services.KeyManagementServiceServer = (*mockKMSServer)(nil)
+
+func (m *mockKMSServer) capture(req any) {
+	m.mu.Lock()
+	m.reqs = append(m.reqs, req)
+	m.mu.Unlock()
+}
+
+func lastReq[T any](m *mockKMSServer) T {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.reqs[len(m.reqs)-1].(T)
+}
+
+func (m *mockKMSServer) CreateKey(_ context.Context, req *messages.CreateKeyRequest) (*messages.CreateKeyResponse, error) {
+	m.capture(req)
+	return &messages.CreateKeyResponse{}, nil
+}
+
+func (m *mockKMSServer) ReadKey(_ context.Context, req *messages.ReadKeyRequest) (*messages.ReadKeyResponse, error) {
+	m.capture(req)
+	return &messages.ReadKeyResponse{}, nil
+}
+
+func (m *mockKMSServer) ListKeys(_ context.Context, req *messages.ListKeysRequest) (*messages.ListKeysResponse, error) {
+	m.capture(req)
+	return &messages.ListKeysResponse{}, nil
+}
+
+func (m *mockKMSServer) DeleteKey(_ context.Context, req *messages.DeleteKeyRequest) (*messages.DeleteKeyResponse, error) {
+	m.capture(req)
+	return &messages.DeleteKeyResponse{}, nil
+}
+
+func (m *mockKMSServer) RotateKey(_ context.Context, req *messages.RotateKeyRequest) (*messages.RotateKeyResponse, error) {
+	m.capture(req)
+	return &messages.RotateKeyResponse{}, nil
+}
+
+func (m *mockKMSServer) TransformKey(_ context.Context, req *messages.TransformKeyRequest) (*messages.TransformKeyResponse, error) {
+	m.capture(req)
+	return &messages.TransformKeyResponse{}, nil
+}
+
+func (m *mockKMSServer) UpdateKeyPolicy(_ context.Context, req *messages.UpdateKeyPolicyRequest) (*messages.UpdateKeyPolicyResponse, error) {
+	m.capture(req)
+	return &messages.UpdateKeyPolicyResponse{}, nil
+}
+
+func (m *mockKMSServer) MigrateKey(_ context.Context, req *messages.MigrateKeyRequest) (*messages.MigrateKeyResponse, error) {
+	m.capture(req)
+	return &messages.MigrateKeyResponse{}, nil
+}
+
+func (m *mockKMSServer) ValidateKeyOperation(_ context.Context, req *messages.ValidateKeyOperationRequest) (*messages.ValidateKeyOperationResponse, error) {
+	m.capture(req)
+	return &messages.ValidateKeyOperationResponse{}, nil
+}
+
+func (m *mockKMSServer) ExportKey(_ context.Context, req *messages.ExportKeyRequest) (*messages.ExportKeyResponse, error) {
+	m.capture(req)
+	return &messages.ExportKeyResponse{}, nil
+}
+
+func (m *mockKMSServer) ImportKey(_ context.Context, req *messages.ImportKeyRequest) (*messages.ImportKeyResponse, error) {
+	m.capture(req)
+	return &messages.ImportKeyResponse{}, nil
+}
+
+// ── Test helpers ──────────────────────────────────────────────────────────────
+
+func startServer(t *testing.T) (*grpc.ClientConn, *mockKMSServer) {
+	t.Helper()
+	mock := &mockKMSServer{}
+	gs := grpc.NewServer()
+	services.RegisterKeyManagementServiceServer(gs, mock)
+	lis, err := net.Listen("tcp", "localhost:0")
+	require.NoError(t, err)
+	go gs.Serve(lis) //nolint:errcheck
+	t.Cleanup(gs.Stop)
+	conn, err := grpc.NewClient(lis.Addr().String(),
+		grpc.WithTransportCredentials(insecure.NewCredentials()))
+	require.NoError(t, err)
+	t.Cleanup(func() { conn.Close() })
+	return conn, mock
+}
+
+// ── Config loading test ───────────────────────────────────────────────────────
+
+func TestConfig_Load(t *testing.T) {
+	cfg, err := config.Load("testdata/config.yaml")
+	require.NoError(t, err)
+	assert.NotNil(t, cfg.KeyManagement)
+	svc := cfg.Resolve(cfg.KeyManagement)
+	require.NotNil(t, svc)
+	assert.True(t, svc.TLS.Insecure)
+	assert.False(t, svc.Auth.Enabled)
+}
+
+// ── CreateKey ─────────────────────────────────────────────────────────────────
+
+func TestCreateKey(t *testing.T) {
+	conn, mock := startServer(t)
+	client := NewClient(conn)
+	ctx := context.Background()
+
+	scopeSpec := &types.ScopeSpecification{}
+	providerReqs := &types.ProviderRequirements{}
+
+	tests := []struct {
+		name               string
+		req                *CreateKeyRequest
+		wantName           string
+		wantPolicy         string
+		wantProviderId     string
+		wantTemplateId     string
+		wantScopeSpecSet   bool
+		wantProviderReqSet bool
+		wantProviderCfgLen int
+	}{
+		{
+			name:       "required_only",
+			req:        NewCreateKeyRequest("k1", "pol1"),
+			wantName:   "k1",
+			wantPolicy: "pol1",
+		},
+		{
+			name:           "with_provider_id",
+			req:            NewCreateKeyRequest("k2", "pol2").WithProviderId("hsm-1"),
+			wantName:       "k2",
+			wantPolicy:     "pol2",
+			wantProviderId: "hsm-1",
+		},
+		{
+			name:             "with_template_id",
+			req:              NewCreateKeyRequest("k3", "pol3").WithTemplateId("aes-256"),
+			wantName:         "k3",
+			wantPolicy:       "pol3",
+			wantTemplateId:   "aes-256",
+		},
+		{
+			name:             "with_scope_spec",
+			req:              NewCreateKeyRequest("k4", "pol4").WithScopeSpec(scopeSpec),
+			wantScopeSpecSet: true,
+		},
+		{
+			name:               "with_provider_requirements",
+			req:                NewCreateKeyRequest("k5", "pol5").WithProviderRequirements(providerReqs),
+			wantProviderReqSet: true,
+		},
+		{
+			name:               "with_provider_config",
+			req:                NewCreateKeyRequest("k6", "pol6").WithProviderConfiguration(map[string]string{"slot": "1"}),
+			wantProviderCfgLen: 1,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := client.CreateKey(ctx, tt.req)
+			require.NoError(t, err)
+			got := lastReq[*messages.CreateKeyRequest](mock)
+			if tt.wantName != "" {
+				assert.Equal(t, tt.wantName, got.Name)
+			}
+			if tt.wantPolicy != "" {
+				assert.Equal(t, tt.wantPolicy, got.Policy)
+			}
+			assert.Equal(t, tt.wantProviderId, got.ProviderId)
+			if tt.wantTemplateId != "" {
+				spec, ok := got.KeySpecification.(*messages.CreateKeyRequest_TemplateId)
+				require.True(t, ok)
+				assert.Equal(t, tt.wantTemplateId, spec.TemplateId)
+			}
+			if tt.wantScopeSpecSet {
+				assert.NotNil(t, got.KeySpecification)
+			}
+			if tt.wantProviderReqSet {
+				assert.NotNil(t, got.ProviderRequirements)
+			}
+			assert.Len(t, got.ProviderConfiguration, tt.wantProviderCfgLen)
+		})
+	}
+}
+
+// ── ReadKey ───────────────────────────────────────────────────────────────────
+
+func TestReadKey(t *testing.T) {
+	conn, mock := startServer(t)
+	client := NewClient(conn)
+	ctx := context.Background()
+
+	tests := []struct {
+		name     string
+		req      *ReadKeyRequest
+		wantName string
+	}{
+		{name: "by_name", req: NewReadKeyRequest("my-key"), wantName: "my-key"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := client.ReadKey(ctx, tt.req)
+			require.NoError(t, err)
+			got := lastReq[*messages.ReadKeyRequest](mock)
+			assert.Equal(t, tt.wantName, got.Name)
+		})
+	}
+}
+
+// ── ListKeys ──────────────────────────────────────────────────────────────────
+
+func TestListKeys(t *testing.T) {
+	conn, mock := startServer(t)
+	client := NewClient(conn)
+	ctx := context.Background()
+
+	scope := &types.ScopeSpecification{}
+
+	tests := []struct {
+		name                string
+		req                 *ListKeysRequest
+		wantProviderId      string
+		wantPolicy          string
+		wantLifecycleState  types.KeyLifecycleState
+		wantPageSize        int32
+		wantPageToken       string
+		wantScopeSpecSet    bool
+	}{
+		{
+			name: "no_filters",
+			req:  NewListKeysRequest(),
+		},
+		{
+			name:           "with_provider_id",
+			req:            NewListKeysRequest().WithProviderId("hsm-1"),
+			wantProviderId: "hsm-1",
+		},
+		{
+			name:       "with_policy",
+			req:        NewListKeysRequest().WithPolicy("pol-x"),
+			wantPolicy: "pol-x",
+		},
+		{
+			name:               "with_lifecycle_state",
+			req:                NewListKeysRequest().WithLifecycleState(types.KeyLifecycleState_KEY_LIFECYCLE_STATE_ACTIVE),
+			wantLifecycleState: types.KeyLifecycleState_KEY_LIFECYCLE_STATE_ACTIVE,
+		},
+		{
+			name:         "with_page_size",
+			req:          NewListKeysRequest().WithPageSize(25),
+			wantPageSize: 25,
+		},
+		{
+			name:          "with_page_token",
+			req:           NewListKeysRequest().WithPageToken("tok-abc"),
+			wantPageToken: "tok-abc",
+		},
+		{
+			name:             "with_scope_spec",
+			req:              NewListKeysRequest().WithScopeSpec(scope),
+			wantScopeSpecSet: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := client.ListKeys(ctx, tt.req)
+			require.NoError(t, err)
+			got := lastReq[*messages.ListKeysRequest](mock)
+			assert.Equal(t, tt.wantProviderId, got.ProviderId)
+			assert.Equal(t, tt.wantPolicy, got.Policy)
+			assert.Equal(t, tt.wantLifecycleState, got.LifecycleState)
+			assert.Equal(t, tt.wantPageSize, got.PageSize)
+			assert.Equal(t, tt.wantPageToken, got.PageToken)
+			if tt.wantScopeSpecSet {
+				assert.NotNil(t, got.ScopeSpec)
+			}
+		})
+	}
+}
+
+// ── DeleteKey ─────────────────────────────────────────────────────────────────
+
+func TestDeleteKey(t *testing.T) {
+	conn, mock := startServer(t)
+	client := NewClient(conn)
+	ctx := context.Background()
+
+	tests := []struct {
+		name     string
+		req      *DeleteKeyRequest
+		wantName string
+	}{
+		{name: "by_name", req: NewDeleteKeyRequest("key-to-delete"), wantName: "key-to-delete"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := client.DeleteKey(ctx, tt.req)
+			require.NoError(t, err)
+			got := lastReq[*messages.DeleteKeyRequest](mock)
+			assert.Equal(t, tt.wantName, got.Name)
+		})
+	}
+}
+
+// ── RotateKey ─────────────────────────────────────────────────────────────────
+
+func TestRotateKey(t *testing.T) {
+	conn, mock := startServer(t)
+	client := NewClient(conn)
+	ctx := context.Background()
+
+	tests := []struct {
+		name     string
+		req      *RotateKeyRequest
+		wantName string
+	}{
+		{name: "by_name", req: NewRotateKeyRequest("key-to-rotate"), wantName: "key-to-rotate"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := client.RotateKey(ctx, tt.req)
+			require.NoError(t, err)
+			got := lastReq[*messages.RotateKeyRequest](mock)
+			assert.Equal(t, tt.wantName, got.Name)
+		})
+	}
+}
+
+// ── TransformKey ──────────────────────────────────────────────────────────────
+
+func TestTransformKey(t *testing.T) {
+	conn, mock := startServer(t)
+	client := NewClient(conn)
+	ctx := context.Background()
+
+	scope := &types.ScopeSpecification{}
+
+	tests := []struct {
+		name             string
+		req              *TransformKeyRequest
+		wantName         string
+		wantRetain       bool
+		wantTemplateId   string
+		wantScopeSpecSet bool
+	}{
+		{
+			name:     "required_only",
+			req:      NewTransformKeyRequest("k1"),
+			wantName: "k1",
+		},
+		{
+			name:       "with_retain",
+			req:        NewTransformKeyRequest("k2").WithRetainKeyBytes(true),
+			wantName:   "k2",
+			wantRetain: true,
+		},
+		{
+			name:           "with_template_id",
+			req:            NewTransformKeyRequest("k3").WithTemplateId("rsa-2048"),
+			wantTemplateId: "rsa-2048",
+		},
+		{
+			name:             "with_scope_spec",
+			req:              NewTransformKeyRequest("k4").WithScopeSpec(scope),
+			wantScopeSpecSet: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := client.TransformKey(ctx, tt.req)
+			require.NoError(t, err)
+			got := lastReq[*messages.TransformKeyRequest](mock)
+			if tt.wantName != "" {
+				assert.Equal(t, tt.wantName, got.Name)
+			}
+			assert.Equal(t, tt.wantRetain, got.RetainKeyBytes)
+			if tt.wantTemplateId != "" {
+				spec, ok := got.KeySpecification.(*messages.TransformKeyRequest_TemplateId)
+				require.True(t, ok)
+				assert.Equal(t, tt.wantTemplateId, spec.TemplateId)
+			}
+			if tt.wantScopeSpecSet {
+				assert.NotNil(t, got.KeySpecification)
+			}
+		})
+	}
+}
+
+// ── UpdateKeyPolicy ───────────────────────────────────────────────────────────
+
+func TestUpdateKeyPolicy(t *testing.T) {
+	conn, mock := startServer(t)
+	client := NewClient(conn)
+	ctx := context.Background()
+
+	tests := []struct {
+		name          string
+		req           *UpdateKeyPolicyRequest
+		wantName      string
+		wantNewPolicy string
+	}{
+		{
+			name:          "basic",
+			req:           NewUpdateKeyPolicyRequest("k1", "new-pol"),
+			wantName:      "k1",
+			wantNewPolicy: "new-pol",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := client.UpdateKeyPolicy(ctx, tt.req)
+			require.NoError(t, err)
+			got := lastReq[*messages.UpdateKeyPolicyRequest](mock)
+			assert.Equal(t, tt.wantName, got.Name)
+			assert.Equal(t, tt.wantNewPolicy, got.NewPolicy)
+		})
+	}
+}
+
+// ── MigrateKey ────────────────────────────────────────────────────────────────
+
+func TestMigrateKey(t *testing.T) {
+	conn, mock := startServer(t)
+	client := NewClient(conn)
+	ctx := context.Background()
+
+	tests := []struct {
+		name                   string
+		req                    *MigrateKeyRequest
+		wantName               string
+		wantStrategy           messages.MigrationStrategy
+		wantTargetInstanceId   string
+		wantScopeSpecSet       bool
+		wantTemplateId         string
+	}{
+		{
+			name:         "required_only",
+			req:          NewMigrateKeyRequest("k1", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH),
+			wantName:     "k1",
+			wantStrategy: messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH,
+		},
+		{
+			name:                 "with_target_instance",
+			req:                  NewMigrateKeyRequest("k2", messages.MigrationStrategy_MIGRATION_STRATEGY_EXTRACT_AND_IMPORT).WithTargetInstanceId("inst-1"),
+			wantName:             "k2",
+			wantTargetInstanceId: "inst-1",
+		},
+		{
+			name:           "with_template_id",
+			req:            NewMigrateKeyRequest("k3", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithTemplateId("ec-p256"),
+			wantTemplateId: "ec-p256",
+		},
+		{
+			name:             "with_scope_spec",
+			req:              NewMigrateKeyRequest("k4", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithScopeSpec(&types.ScopeSpecification{}),
+			wantScopeSpecSet: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := client.MigrateKey(ctx, tt.req)
+			require.NoError(t, err)
+			got := lastReq[*messages.MigrateKeyRequest](mock)
+			if tt.wantName != "" {
+				assert.Equal(t, tt.wantName, got.Name)
+			}
+			if tt.wantStrategy != 0 {
+				assert.Equal(t, tt.wantStrategy, got.Strategy)
+			}
+			if tt.wantTargetInstanceId != "" {
+				target, ok := got.Target.(*messages.MigrateKeyRequest_TargetInstanceId)
+				require.True(t, ok)
+				assert.Equal(t, tt.wantTargetInstanceId, target.TargetInstanceId)
+			}
+			if tt.wantTemplateId != "" {
+				spec, ok := got.KeySpecification.(*messages.MigrateKeyRequest_TemplateId)
+				require.True(t, ok)
+				assert.Equal(t, tt.wantTemplateId, spec.TemplateId)
+			}
+			if tt.wantScopeSpecSet {
+				assert.NotNil(t, got.KeySpecification)
+			}
+		})
+	}
+}
+
+// ── ValidateKeyOperation ──────────────────────────────────────────────────────
+
+func TestValidateKeyOperation(t *testing.T) {
+	conn, mock := startServer(t)
+	client := NewClient(conn)
+	ctx := context.Background()
+
+	tests := []struct {
+		name                string
+		req                 *ValidateKeyOperationRequest
+		wantName            string
+		wantTransformIntent bool
+		wantMigrateIntent   bool
+	}{
+		{
+			name:     "required_only",
+			req:      NewValidateKeyOperationRequest("k1"),
+			wantName: "k1",
+		},
+		{
+			name:                "with_transform_intent",
+			req:                 NewValidateKeyOperationRequest("k2").WithTransformIntent(&messages.ValidateTransformIntent{}),
+			wantTransformIntent: true,
+		},
+		{
+			name:              "with_migrate_intent",
+			req:               NewValidateKeyOperationRequest("k3").WithMigrateIntent(&messages.ValidateMigrateIntent{}),
+			wantMigrateIntent: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := client.ValidateKeyOperation(ctx, tt.req)
+			require.NoError(t, err)
+			got := lastReq[*messages.ValidateKeyOperationRequest](mock)
+			if tt.wantName != "" {
+				assert.Equal(t, tt.wantName, got.Name)
+			}
+			if tt.wantTransformIntent {
+				_, ok := got.Intent.(*messages.ValidateKeyOperationRequest_Transform)
+				assert.True(t, ok)
+			}
+			if tt.wantMigrateIntent {
+				_, ok := got.Intent.(*messages.ValidateKeyOperationRequest_Migrate)
+				assert.True(t, ok)
+			}
+		})
+	}
+}
+
+// ── ExportKey ─────────────────────────────────────────────────────────────────
+
+func TestExportKey(t *testing.T) {
+	conn, mock := startServer(t)
+	client := NewClient(conn)
+	ctx := context.Background()
+
+	tests := []struct {
+		name               string
+		req                *ExportKeyRequest
+		wantName           string
+		wantFormat         types.KeyFormat
+		wantWrappingKeyName string
+	}{
+		{
+			name:       "basic",
+			req:        NewExportKeyRequest("k1", types.KeyFormat_KEY_FORMAT_RAW),
+			wantName:   "k1",
+			wantFormat: types.KeyFormat_KEY_FORMAT_RAW,
+		},
+		{
+			name:                "with_wrapping_key",
+			req:                 NewExportKeyRequest("k2", types.KeyFormat_KEY_FORMAT_WRAPPED).WithWrappingKeyName("wrap-key"),
+			wantName:            "k2",
+			wantFormat:          types.KeyFormat_KEY_FORMAT_WRAPPED,
+			wantWrappingKeyName: "wrap-key",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := client.ExportKey(ctx, tt.req)
+			require.NoError(t, err)
+			got := lastReq[*messages.ExportKeyRequest](mock)
+			assert.Equal(t, tt.wantName, got.Name)
+			assert.Equal(t, tt.wantFormat, got.Format)
+			assert.Equal(t, tt.wantWrappingKeyName, got.WrappingKeyName)
+		})
+	}
+}
+
+// ── ImportKey ─────────────────────────────────────────────────────────────────
+
+func TestImportKey(t *testing.T) {
+	conn, mock := startServer(t)
+	client := NewClient(conn)
+	ctx := context.Background()
+
+	keyMaterial := []byte("raw-key-bytes")
+
+	tests := []struct {
+		name                  string
+		req                   *ImportKeyRequest
+		wantName              string
+		wantPolicyName        string
+		wantFormat            types.KeyFormat
+		wantUnwrappingKeyName string
+		wantProviderId        string
+		wantTemplateId        string
+		wantScopeSpecSet      bool
+		wantProviderCfgLen    int
+	}{
+		{
+			name:           "required_only",
+			req:            NewImportKeyRequest("k1", "pol1", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW),
+			wantName:       "k1",
+			wantPolicyName: "pol1",
+			wantFormat:     types.KeyFormat_KEY_FORMAT_RAW,
+		},
+		{
+			name:                  "with_unwrapping_key",
+			req:                   NewImportKeyRequest("k2", "pol2", keyMaterial, types.KeyFormat_KEY_FORMAT_WRAPPED).WithUnwrappingKeyName("unwrap-key"),
+			wantUnwrappingKeyName: "unwrap-key",
+		},
+		{
+			name:           "with_provider_id",
+			req:            NewImportKeyRequest("k3", "pol3", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW).WithProviderId("hsm-2"),
+			wantProviderId: "hsm-2",
+		},
+		{
+			name:           "with_template_id",
+			req:            NewImportKeyRequest("k4", "pol4", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW).WithTemplateId("aes-128"),
+			wantTemplateId: "aes-128",
+		},
+		{
+			name:             "with_scope_spec",
+			req:              NewImportKeyRequest("k5", "pol5", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW).WithScopeSpec(&types.ScopeSpecification{}),
+			wantScopeSpecSet: true,
+		},
+		{
+			name:               "with_provider_config",
+			req:                NewImportKeyRequest("k6", "pol6", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW).WithProviderConfiguration(map[string]string{"slot": "2"}),
+			wantProviderCfgLen: 1,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := client.ImportKey(ctx, tt.req)
+			require.NoError(t, err)
+			got := lastReq[*messages.ImportKeyRequest](mock)
+			if tt.wantName != "" {
+				assert.Equal(t, tt.wantName, got.Name)
+			}
+			if tt.wantPolicyName != "" {
+				assert.Equal(t, tt.wantPolicyName, got.PolicyName)
+			}
+			if tt.wantFormat != 0 {
+				assert.Equal(t, tt.wantFormat, got.Format)
+			}
+			assert.Equal(t, tt.wantUnwrappingKeyName, got.UnwrappingKeyName)
+			assert.Equal(t, tt.wantProviderId, got.ProviderId)
+			if tt.wantTemplateId != "" {
+				spec, ok := got.KeySpecification.(*messages.ImportKeyRequest_TemplateId)
+				require.True(t, ok)
+				assert.Equal(t, tt.wantTemplateId, spec.TemplateId)
+			}
+			if tt.wantScopeSpecSet {
+				assert.NotNil(t, got.KeySpecification)
+			}
+			assert.Len(t, got.ProviderConfiguration, tt.wantProviderCfgLen)
+		})
+	}
+}

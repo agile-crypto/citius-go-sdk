@@ -1,0 +1,9 @@
+default:
+  endpoint: "localhost:0"
+  tls:
+    insecure: true
+  auth:
+    enabled: false
+  timeout: "10s"
+
+streaming_crypto: {}
