@@ -1,0 +1,2 @@
+- Certificates generated with `./create.sh`
+- Both `create.sh` and `openssl.cnf` come from `grpc-go` examples ([link](https://github.com/grpc/grpc-go/tree/master/examples/data/x509))
