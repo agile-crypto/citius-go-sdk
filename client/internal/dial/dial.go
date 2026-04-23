@@ -51,7 +51,7 @@ func buildCredentials(cfg *config.TLSConfig) (credentials.TransportCredentials, 
 
 	tlsCfg := &tls.Config{}
 
-	switch cfg.MinTLSVersion {
+	switch cfg.MinVersion {
 	case string(config.TLS12):
 		tlsCfg.MinVersion = tls.VersionTLS12
 	case string(config.TLS13):

@@ -52,9 +52,9 @@ type TLSConfig struct {
 	ClientCert string `yaml:"client_cert"`
 	ClientKey  string `yaml:"client_key"`
 	// Insecure disables server certificate verification. Development only.
-	Insecure      bool   `yaml:"insecure"`
-	ServerName    string `yaml:"server_name"`
-	MinTLSVersion string `yaml:"min_version"`
+	Insecure   bool   `yaml:"insecure"`
+	ServerName string `yaml:"server_name"`
+	MinVersion string `yaml:"min_version"`
 }
 
 // AuthConfig controls whether and how requests are authenticated.
