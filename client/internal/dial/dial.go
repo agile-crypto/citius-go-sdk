@@ -49,7 +49,17 @@ func buildCredentials(cfg *config.TLSConfig) (credentials.TransportCredentials, 
 		return insecure.NewCredentials(), nil
 	}
 
-	tlsCfg := &tls.Config{MinVersion: tls.VersionTLS12}
+	tlsCfg := &tls.Config{}
+
+	switch cfg.MinTLSVersion {
+	case string(config.TLS12):
+		tlsCfg.MinVersion = tls.VersionTLS12
+	case string(config.TLS13):
+		tlsCfg.MinVersion = tls.VersionTLS13
+	default:
+		// Default to TLS 1.2 if not specified or unrecognized.
+		tlsCfg.MinVersion = tls.VersionTLS12
+	}
 
 	if cfg.CACert != "" {
 		pem, err := os.ReadFile(cfg.CACert)

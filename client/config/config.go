@@ -36,6 +36,13 @@ type ServiceOverride struct {
 	Timeout  string      `yaml:"timeout"`
 }
 
+type TLSVersion string
+
+const (
+	TLS12 TLSVersion = "1.2"
+	TLS13 TLSVersion = "1.3"
+)
+
 // TLSConfig holds TLS transport configuration.
 type TLSConfig struct {
 	// CACert is the path to the PEM-encoded CA certificate.
@@ -45,8 +52,9 @@ type TLSConfig struct {
 	ClientCert string `yaml:"client_cert"`
 	ClientKey  string `yaml:"client_key"`
 	// Insecure disables server certificate verification. Development only.
-	Insecure   bool   `yaml:"insecure"`
-	ServerName string `yaml:"server_name"`
+	Insecure      bool   `yaml:"insecure"`
+	ServerName    string `yaml:"server_name"`
+	MinTLSVersion string `yaml:"min_version"`
 }
 
 // AuthConfig controls whether and how requests are authenticated.
