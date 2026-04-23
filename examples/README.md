@@ -1,4 +1,4 @@
-### Running the test
+### Running the examples
 
 ```
 go run server/main.go
