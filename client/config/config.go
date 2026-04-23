@@ -7,8 +7,8 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// SDK holds the top-level SDK configuration loaded from a YAML file.
-type SDK struct {
+// Config holds the top-level Config configuration loaded from a YAML file.
+type Config struct {
 	Default          Service          `yaml:"default"`
 	KeyManagement    *ServiceOverride `yaml:"key_management"`
 	Crypto           *ServiceOverride `yaml:"crypto"`
@@ -67,12 +67,12 @@ type AuthConfig struct {
 }
 
 // Load reads a YAML file at path and returns the parsed SDK config.
-func Load(path string) (*SDK, error) {
+func Load(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("config: read %q: %w", path, err)
 	}
-	var cfg SDK
+	var cfg Config
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
 		return nil, fmt.Errorf("config: parse %q: %w", path, err)
 	}
@@ -81,7 +81,7 @@ func Load(path string) (*SDK, error) {
 
 // Resolve merges a per-service override onto the default configuration.
 // Returns nil if the override is nil, indicating the service is not configured.
-func (sdk *SDK) Resolve(override *ServiceOverride) *Service {
+func (sdk *Config) Resolve(override *ServiceOverride) *Service {
 	if override == nil {
 		return nil
 	}

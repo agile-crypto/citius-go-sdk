@@ -12,12 +12,12 @@ func TestLoad(t *testing.T) {
 		name    string
 		path    string
 		wantErr bool
-		check   func(t *testing.T, cfg *SDK)
+		check   func(t *testing.T, cfg *Config)
 	}{
 		{
 			name: "full_config",
 			path: "testdata/full.yaml",
-			check: func(t *testing.T, cfg *SDK) {
+			check: func(t *testing.T, cfg *Config) {
 				assert.Equal(t, "default.example.com:443", cfg.Default.Endpoint)
 				assert.Equal(t, "/etc/certs/ca.pem", cfg.Default.TLS.CACert)
 				assert.Equal(t, "/etc/certs/client.pem", cfg.Default.TLS.ClientCert)
@@ -38,7 +38,7 @@ func TestLoad(t *testing.T) {
 		{
 			name: "partial_config_absent_services_are_nil",
 			path: "testdata/partial.yaml",
-			check: func(t *testing.T, cfg *SDK) {
+			check: func(t *testing.T, cfg *Config) {
 				assert.NotNil(t, cfg.KeyManagement)
 				assert.NotNil(t, cfg.Crypto)
 				assert.Nil(t, cfg.CryptoPolicy)
