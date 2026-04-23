@@ -71,6 +71,10 @@ func buildCredentials(cfg *config.TLSConfig) (credentials.TransportCredentials, 
 		tlsCfg.Certificates = []tls.Certificate{cert}
 	}
 
+	if cfg.ServerName != "" {
+		tlsCfg.ServerName = cfg.ServerName
+	}
+
 	return credentials.NewTLS(tlsCfg), nil
 }
 

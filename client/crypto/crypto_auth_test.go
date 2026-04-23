@@ -102,7 +102,15 @@ func startInsecureServer(t *testing.T, srv services.CryptoServiceServer) string 
 	services.RegisterCryptoServiceServer(gs, srv)
 	lis, err := net.Listen("tcp", "localhost:0")
 	require.NoError(t, err)
-	go gs.Serve(lis) //nolint:errcheck
+	ch := make(chan error, 1)
+	go func() {
+		ch <- gs.Serve(lis)
+	}()
+	select {
+	case err := <-ch:
+		require.NoError(t, err, "server failed to start")
+	default:
+	}
 	t.Cleanup(gs.Stop)
 	return lis.Addr().String()
 }
@@ -116,9 +124,50 @@ func startTLSServer(t *testing.T, srv services.CryptoServiceServer, certFile, ke
 	services.RegisterCryptoServiceServer(gs, srv)
 	lis, err := net.Listen("tcp", "localhost:0")
 	require.NoError(t, err)
-	go gs.Serve(lis) //nolint:errcheck
+	ch := make(chan error, 1)
+	go func() {
+		ch <- gs.Serve(lis)
+	}()
+	select {
+	case err := <-ch:
+		require.NoError(t, err, "server failed to start")
+	default:
+	}
 	t.Cleanup(gs.Stop)
 	return lis.Addr().String()
+}
+
+func startmTLSServer(t *testing.T, srv services.CryptoServiceServer, certFile, keyFile, clientCaCertFile string) string {
+	t.Helper()
+	cert, err := tls.LoadX509KeyPair(certFile, keyFile)
+	require.NoError(t, err)
+
+	caCert, err := os.ReadFile(clientCaCertFile)
+	require.NoError(t, err)
+	caPool := x509.NewCertPool()
+	require.True(t, caPool.AppendCertsFromPEM(caCert))
+
+	creds := credentials.NewTLS(&tls.Config{
+		Certificates: []tls.Certificate{cert},
+		ClientCAs:    caPool,
+		ClientAuth:   tls.RequireAndVerifyClientCert,
+	})
+	gs := grpc.NewServer(grpc.Creds(creds))
+	services.RegisterCryptoServiceServer(gs, srv)
+	addr := "localhost:50051"
+	lis, err := net.Listen("tcp", addr)
+	require.NoError(t, err)
+	ch := make(chan error, 1)
+	go func() {
+		ch <- gs.Serve(lis)
+	}()
+	select {
+	case err := <-ch:
+		require.NoError(t, err, "server failed to start")
+	default:
+	}
+	t.Cleanup(gs.Stop)
+	return addr
 }
 
 // encryptRequest is a minimal valid Encrypt request for triggering an RPC.
@@ -218,12 +267,12 @@ func TestTokenInjection(t *testing.T) {
 // ── TLS tests ─────────────────────────────────────────────────────────────────
 
 func TestTLS(t *testing.T) {
-	const certFile = "testdata/server.crt"
-	const keyFile = "testdata/server.key"
+	const certFile = "testdata/server_cert.pem"
+	const keyFile = "testdata/server_key.pem"
+	const caCertFile = "testdata/ca_cert.pem"
 
 	// A passthrough server that always returns success (auth not checked here).
 	passthroughSrv := &authCheckServer{expectedToken: ""}
-
 	tests := []struct {
 		name     string
 		buildCfg func(addr string) *config.Service
@@ -243,7 +292,7 @@ func TestTLS(t *testing.T) {
 			buildCfg: func(addr string) *config.Service {
 				return &config.Service{
 					Endpoint: addr,
-					TLS:      config.TLSConfig{CACert: certFile},
+					TLS:      config.TLSConfig{CACert: caCertFile, ServerName: "crypto.test.example.com"},
 				}
 			},
 		},
@@ -299,14 +348,15 @@ func TestTLS(t *testing.T) {
 // TestTLS_ValidCA_ConnectsSuccessfully verifies end-to-end TLS with a correctly
 // configured CA cert and a server that accepts any call.
 func TestTLS_ValidCA_ConnectsSuccessfully(t *testing.T) {
-	const certFile = "testdata/server.crt"
-	const keyFile = "testdata/server.key"
+	const certFile = "testdata/server_cert.pem"
+	const keyFile = "testdata/server_key.pem"
+	const caCertFile = "testdata/ca_cert.pem"
 
 	// Server that accepts any token (including empty).
 	srv := &authCheckServer{expectedToken: ""}
 
 	// Load the cert PEM to build a custom CA pool matching the self-signed cert.
-	caCert, err := os.ReadFile(certFile)
+	caCert, err := os.ReadFile(caCertFile)
 	require.NoError(t, err)
 	pool := x509.NewCertPool()
 	require.True(t, pool.AppendCertsFromPEM(caCert))
@@ -316,7 +366,7 @@ func TestTLS_ValidCA_ConnectsSuccessfully(t *testing.T) {
 	// Connect using the self-signed cert as trusted CA.
 	tlsCreds := credentials.NewTLS(&tls.Config{
 		RootCAs:    pool,
-		ServerName: "localhost",
+		ServerName: "crypto.test.example.com",
 		MinVersion: tls.VersionTLS12,
 	})
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(tlsCreds))
@@ -379,6 +429,87 @@ func TestUnaryInterceptor_AttachesToken(t *testing.T) {
 				assert.Equal(t, codes.Unauthenticated, status.Code(err))
 			} else {
 				require.NoError(t, err)
+			}
+		})
+	}
+}
+
+func TestMutualTLS(t *testing.T) {
+	const clientCertFile = "testdata/client_cert.pem"
+	const clientKeyFile = "testdata/client_key.pem"
+	const serverCertFile = "testdata/server_cert.pem"
+	const serverKeyFile = "testdata/server_key.pem"
+
+	const clientCaCertFile = "testdata/client_ca_cert.pem"
+	const caCertFile = "testdata/ca_cert.pem"
+	const caKeyFile = "testdata/ca_key.pem"
+	const token = "mTLS_token"
+
+	server := &authCheckServer{expectedToken: token}
+
+	tests := []struct {
+		name      string
+		clientCfg func(addr string) *config.Service
+		wantErr   bool
+	}{
+		{
+			name: "tls_insecure",
+			clientCfg: func(addr string) *config.Service {
+				return &config.Service{
+					Endpoint: addr,
+					TLS:      config.TLSConfig{Insecure: true},
+				}
+			},
+		},
+		{
+			name: "tls_valid_ca",
+			clientCfg: func(addr string) *config.Service {
+				return &config.Service{
+					Endpoint: addr,
+					TLS:      config.TLSConfig{CACert: caCertFile, ClientCert: clientCertFile, ClientKey: clientKeyFile, ServerName: "crypto.test.example.com"},
+				}
+			},
+			wantErr: false,
+		},
+		{
+			name: "tls_missing_ca",
+			clientCfg: func(addr string) *config.Service {
+				return &config.Service{
+					Endpoint: addr,
+					TLS:      config.TLSConfig{Insecure: false}, // no CA → uses system roots
+				}
+			},
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var addr string
+			if tt.name == "tls_insecure" {
+				// TLS server — insecure client can still connect when server has TLS
+				// because insecure.NewCredentials() bypasses TLS entirely.
+				// Use a plain (non-TLS) server for the insecure case to keep it simple.
+				addr = startInsecureServer(t, server)
+			} else {
+				addr = startmTLSServer(t, server, serverCertFile, serverKeyFile, clientCaCertFile)
+			}
+
+			cfg := tt.clientCfg(addr)
+			conn, err := dial.Connect(cfg, auth.NewStaticToken(token))
+			require.NoError(t, err)
+			t.Cleanup(func() { conn.Close() })
+
+			client := services.NewCryptoServiceClient(conn)
+			// For the wrong-token server, pass expected="" so checkAuth will fail.
+			// But we only care about TLS errors here, so override with a fresh server
+			// that doesn't do auth.
+			_, callErr := client.Encrypt(context.Background(), encryptRequest())
+
+			if tt.wantErr {
+				require.Error(t, callErr)
+			} else {
+				require.NoError(t, callErr)
 			}
 		})
 	}
