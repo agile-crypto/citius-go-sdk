@@ -220,7 +220,9 @@ func TestDecrypt(t *testing.T) {
 	client := newClient(conn, 0)
 	ctx := context.Background()
 
-	meta := &messages.OperationMetadata{}
+	meta := NewMetadata(0, "")
+	vendorReq, err := NewDecryptRequest("k5", []byte("cipher"), meta).WithVendorParams("vendor", "RSA-OAEP")
+	require.NoError(t, err)
 
 	tests := []struct {
 		name          string
@@ -230,28 +232,28 @@ func TestDecrypt(t *testing.T) {
 	}{
 		{
 			name:          "with_no_params",
-			req:           NewDecryptRequest("k1", []byte("cipher"), meta).WithNoParams(),
+			req:           NewDecryptRequest("k1", []byte("cipher"), meta),
 			wantKeyName:   "k1",
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_aead_params",
-			req:           NewDecryptRequest("k2", []byte("cipher"), meta).WithAeadParams(&types.AeadEncryptParams{}),
+			req:           NewDecryptRequest("k2", []byte("cipher"), meta).WithAeadParams([]byte("aad")),
 			wantParamsSet: true,
 		},
 		{
-			name:          "with_xts_params",
-			req:           NewDecryptRequest("k3", []byte("cipher"), meta).WithXtsParams(&types.XtsEncryptParams{}),
+			name:          "with_disk_encryption_params",
+			req:           NewDecryptRequest("k3", []byte("cipher"), meta).WithDiskEncryptionParams(100),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_asymmetric_params",
-			req:           NewDecryptRequest("k4", []byte("cipher"), meta).WithAsymmetricParams(&types.AsymmetricEncryptParams{}),
+			req:           NewDecryptRequest("k4", []byte("cipher"), meta).WithAsymmetricParams([]byte("label")),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_vendor_params",
-			req:           NewDecryptRequest("k5", []byte("cipher"), meta).WithVendorParams(&types.VendorEncryptionParams{}),
+			req:           vendorReq,
 			wantParamsSet: true,
 		},
 	}
@@ -326,7 +328,7 @@ func TestVerify(t *testing.T) {
 	client := newClient(conn, 0)
 	ctx := context.Background()
 
-	meta := &messages.OperationMetadata{}
+	meta := NewMetadata(0, "")
 
 	tests := []struct {
 		name          string
@@ -420,7 +422,7 @@ func TestDigestVerify(t *testing.T) {
 	client := newClient(conn, 0)
 	ctx := context.Background()
 
-	meta := &messages.OperationMetadata{}
+	meta := NewMetadata(0, "")
 
 	tests := []struct {
 		name          string
@@ -504,7 +506,7 @@ func TestVerifyMAC(t *testing.T) {
 	client := newClient(conn, 0)
 	ctx := context.Background()
 
-	meta := &messages.OperationMetadata{}
+	meta := NewMetadata(0, "")
 
 	tests := []struct {
 		name          string

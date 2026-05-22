@@ -69,22 +69,40 @@ func newClient(conn grpc.ClientConnInterface, timeout time.Duration) *Client {
 	return &Client{grpc: services.NewCryptoServiceClient(conn), reqTimeout: timeout}
 }
 
-func (c *Client) Encrypt(ctx context.Context, req *EncryptRequest) (*messages.EncryptResponse, error) {
+func (c *Client) Encrypt(ctx context.Context, req *EncryptRequest) (*EncryptResponse, error) {
+	var (
+		resp *messages.EncryptResponse
+		err  error
+	)
 	if c.reqTimeout != 0 {
 		ctx0, cancel := context.WithTimeout(ctx, c.reqTimeout)
 		defer cancel()
-		return c.grpc.Encrypt(ctx0, req.build())
+		resp, err = c.grpc.Encrypt(ctx0, req.build())
+	} else {
+		resp, err = c.grpc.Encrypt(ctx, req.build())
 	}
-	return c.grpc.Encrypt(ctx, req.build())
+	if err != nil {
+		return nil, err
+	}
+	return newEncryptResponse(resp), nil
 }
 
-func (c *Client) Decrypt(ctx context.Context, req *DecryptRequest) (*messages.DecryptResponse, error) {
+func (c *Client) Decrypt(ctx context.Context, req *DecryptRequest) (*DecryptResponse, error) {
+	var (
+		resp *messages.DecryptResponse
+		err  error
+	)
 	if c.reqTimeout != 0 {
 		ctx0, cancel := context.WithTimeout(ctx, c.reqTimeout)
 		defer cancel()
-		return c.grpc.Decrypt(ctx0, req.build())
+		resp, err = c.grpc.Decrypt(ctx0, req.build())
+	} else {
+		resp, err = c.grpc.Decrypt(ctx, req.build())
 	}
-	return c.grpc.Decrypt(ctx, req.build())
+	if err != nil {
+		return nil, err
+	}
+	return newDecryptResponse(resp), nil
 }
 
 func (c *Client) Sign(ctx context.Context, req *SignRequest) (*messages.SignResponse, error) {

@@ -90,17 +90,8 @@ func (r *EncryptRequest) WithAsymmetricParams(label []byte) *EncryptRequest {
 	return r
 }
 
-// Sets vendor-specific parameters for encryption. If the algorithm is not vendor-specific, then
-// the vendor paramaters may be omitted (set to nil or empty). The algorithm name must be set and
-// must match the algorithm backed by the request's key.
-//
-// Available options:
-//   - WithGenericVendorParams(map\[string\]any): sets the vendor parameters with a generic map.
-//     The content of the map must be serializable to JSON. Cannot be used together with WithRawVendorParams.
-//   - WithRawVendorParams([]byte): sets the vendor parameters with a raw byte slice. Cannot be
-//     used together with WithGenericVendorParams.
-func (r *EncryptRequest) WithVendorParams(vendor string, algorithmName string, opts ...Option) (*EncryptRequest, error) {
-	const op = "crypto.(EncryptRequest).WithVendorParams"
+// map SDK-layer vendor parameters to the proto representation, validating the options in the process.
+func vendorParamsToProto(vendor string, algorithmName string, opts ...Option) (*types.CustomOperationParams, error) {
 	opt := getOpts(opts...)
 	vendor0 := ""
 	if len(vendor) > 0 {
@@ -128,6 +119,23 @@ func (r *EncryptRequest) WithVendorParams(vendor string, algorithmName string, o
 	}
 	if len(opt.withRawVendorParams) > 0 {
 		params.RawParams = opt.withRawVendorParams
+	}
+	return params, nil
+}
+
+// Sets vendor-specific parameters for encryption. If the algorithm is not vendor-specific, then
+// the vendor paramaters may be omitted (set to nil or empty). The algorithm name must be set and
+// must match the algorithm backed by the request's key.
+//
+// Available options:
+//   - WithGenericVendorParams(map\[string\]any): sets the vendor parameters with a generic map.
+//     The content of the map must be serializable to JSON. Cannot be used together with WithRawVendorParams.
+//   - WithRawVendorParams([]byte): sets the vendor parameters with a raw byte slice. Cannot be
+//     used together with WithGenericVendorParams.
+func (r *EncryptRequest) WithVendorParams(vendor string, algorithmName string, opts ...Option) (*EncryptRequest, error) {
+	params, err := vendorParamsToProto(vendor, algorithmName, opts...)
+	if err != nil {
+		return nil, err
 	}
 	vendorParams := &types.VendorEncryptionParams{Params: params}
 	r.inner.ScopeParams = &messages.EncryptRequest_VendorParams{VendorParams: vendorParams}
@@ -161,40 +169,57 @@ type DecryptRequest struct {
 // The method [WithUserContext] can be used to set optional user-defined context key-value pairs
 // for the request, which are intended for use in logging and auditing. They are not operational
 // parameters for the operation.
-func NewDecryptRequest(keyName string, ciphertext []byte, metadata *messages.OperationMetadata) *DecryptRequest {
+func NewDecryptRequest(keyName string, ciphertext []byte, metadata *Metadata) *DecryptRequest {
+	md := &messages.OperationMetadata{}
+	if metadata != nil {
+		md = metadata.build()
+	}
 	return &DecryptRequest{
 		inner: &messages.DecryptRequest{
 			KeyName:     keyName,
 			Ciphertext:  ciphertext,
-			Metadata:    metadata,
+			Metadata:    md,
 			ScopeParams: &messages.DecryptRequest_NoParams{},
 		},
 	}
 }
 
-func (r *DecryptRequest) WithNoParams() *DecryptRequest {
-	r.inner.ScopeParams = &messages.DecryptRequest_NoParams{NoParams: &types.NoParams{}}
+// Sets the parameters for AEAD decryption. AAD may be nil or empty to indicate no AAD,
+// but must match the AAD used during encryption.
+func (r *DecryptRequest) WithAeadParams(aad []byte) *DecryptRequest {
+	r.inner.ScopeParams = &messages.DecryptRequest_AeadParams{AeadParams: &types.AeadEncryptParams{Aad: aad}}
 	return r
 }
 
-func (r *DecryptRequest) WithAeadParams(p *types.AeadEncryptParams) *DecryptRequest {
-	r.inner.ScopeParams = &messages.DecryptRequest_AeadParams{AeadParams: p}
+// Sets the 128-bit tweak value for XTS decryption. Must match the tweak used during encryption.
+// See [EncryptRequest.WithDiskEncryptionParams] for option documentation.
+func (r *DecryptRequest) WithDiskEncryptionParams(tweak uint64, opts ...Option) *DecryptRequest {
+	opt := getOpts(opts...)
+	tweakBytes := make([]byte, tweakBytesLength)
+	if opt.withTweakBytes != nil {
+		copy(tweakBytes, opt.withTweakBytes)
+	} else {
+		binary.LittleEndian.PutUint64(tweakBytes, tweak)
+		binary.LittleEndian.PutUint64(tweakBytes[8:], opt.withTweakHigh)
+	}
+	r.inner.ScopeParams = &messages.DecryptRequest_XtsParams{XtsParams: &types.XtsEncryptParams{Tweak: tweakBytes}}
 	return r
 }
 
-func (r *DecryptRequest) WithXtsParams(p *types.XtsEncryptParams) *DecryptRequest {
-	r.inner.ScopeParams = &messages.DecryptRequest_XtsParams{XtsParams: p}
+// Sets the label for domain separation in asymmetric decryption. Must match the label used during encryption.
+func (r *DecryptRequest) WithAsymmetricParams(label []byte) *DecryptRequest {
+	r.inner.ScopeParams = &messages.DecryptRequest_AsymmetricParams{AsymmetricParams: &types.AsymmetricEncryptParams{Label: label}}
 	return r
 }
 
-func (r *DecryptRequest) WithAsymmetricParams(p *types.AsymmetricEncryptParams) *DecryptRequest {
-	r.inner.ScopeParams = &messages.DecryptRequest_AsymmetricParams{AsymmetricParams: p}
-	return r
-}
-
-func (r *DecryptRequest) WithVendorParams(p *types.VendorEncryptionParams) *DecryptRequest {
-	r.inner.ScopeParams = &messages.DecryptRequest_VendorParams{VendorParams: p}
-	return r
+// Sets vendor-specific parameters for decryption. See [EncryptRequest.WithVendorParams] for option documentation.
+func (r *DecryptRequest) WithVendorParams(vendor string, algorithmName string, opts ...Option) (*DecryptRequest, error) {
+	params, err := vendorParamsToProto(vendor, algorithmName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	r.inner.ScopeParams = &messages.DecryptRequest_VendorParams{VendorParams: &types.VendorEncryptionParams{Params: params}}
+	return r, nil
 }
 
 func (r *DecryptRequest) WithUserContext(ctx map[string]string) *DecryptRequest {
@@ -246,12 +271,12 @@ type VerifyRequest struct {
 	inner *messages.VerifyRequest
 }
 
-func NewVerifyRequest(keyName string, input, signature []byte, metadata *messages.OperationMetadata) *VerifyRequest {
+func NewVerifyRequest(keyName string, input, signature []byte, metadata *Metadata) *VerifyRequest {
 	return &VerifyRequest{inner: &messages.VerifyRequest{
 		KeyName:   keyName,
 		Input:     input,
 		Signature: signature,
-		Metadata:  metadata,
+		Metadata:  metadata.build(),
 	}}
 }
 
@@ -326,12 +351,12 @@ type DigestVerifyRequest struct {
 	inner *messages.DigestVerifyRequest
 }
 
-func NewDigestVerifyRequest(keyName string, digest, signature []byte, metadata *messages.OperationMetadata, hashAlgorithm types.HashAlgorithm) *DigestVerifyRequest {
+func NewDigestVerifyRequest(keyName string, digest, signature []byte, metadata *Metadata, hashAlgorithm types.HashAlgorithm) *DigestVerifyRequest {
 	return &DigestVerifyRequest{inner: &messages.DigestVerifyRequest{
 		KeyName:       keyName,
 		Digest:        digest,
 		Signature:     signature,
-		Metadata:      metadata,
+		Metadata:      metadata.build(),
 		HashAlgorithm: hashAlgorithm,
 	}}
 }
@@ -405,12 +430,12 @@ type VerifyMACRequest struct {
 	inner *messages.VerifyMACRequest
 }
 
-func NewVerifyMACRequest(keyName string, message, mac []byte, metadata *messages.OperationMetadata) *VerifyMACRequest {
+func NewVerifyMACRequest(keyName string, message, mac []byte, metadata *Metadata) *VerifyMACRequest {
 	return &VerifyMACRequest{inner: &messages.VerifyMACRequest{
 		KeyName:  keyName,
 		Message:  message,
 		Mac:      mac,
-		Metadata: metadata,
+		Metadata: metadata.build(),
 	}}
 }
 
