@@ -30,9 +30,7 @@ func main() {
 	// Example API calls
 	// 1. Encryption
 	encryptReq := crypto.NewEncryptRequest("test-key-name", []byte("example plaintext")).
-		WithAeadParams(&types.AeadEncryptParams{
-			Aad: []byte("test-aad"),
-		})
+		WithAeadParams([]byte("test-aad"))
 	res, err := cryptoClient.Encrypt(context.Background(), encryptReq)
 	if err != nil {
 		log.Fatalf("error while calling Encrypt: %v", err)

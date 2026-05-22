@@ -16,6 +16,25 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
+func Test_OperationMetadataPb_ToJSON(t *testing.T) {
+	md := &messages.OperationMetadata{
+		KeyVersion: 1,
+		ProviderOutput: &messages.ProviderOutput{
+			AlgorithmOutput: &messages.ProviderOutput_AeadOutput{
+				AeadOutput: &messages.AeadOutput{
+					Nonce:          []byte("nonce"),
+					TagLengthBytes: 12,
+				},
+			},
+		},
+		ApiVersion: "1.0",
+	}
+	md0 := &Metadata{inner: md}
+	json, err := md0.GetSystemParamsJSON()
+	require.NoError(t, err)
+	t.Log(string(json))
+}
+
 // ── Mock server ───────────────────────────────────────────────────────────────
 
 type mockCryptoServer struct {
@@ -134,6 +153,8 @@ func TestEncrypt(t *testing.T) {
 	conn, mock := startServer(t)
 	client := newClient(conn, 0)
 	ctx := context.Background()
+	vendorReq, err := NewEncryptRequest("k5", []byte("data")).WithVendorParams("vendor", "RSA-PSS", WithGenericVendorParams(map[string]any{"param1": "value1"}))
+	require.NoError(t, err)
 
 	tests := []struct {
 		name          string
@@ -144,33 +165,33 @@ func TestEncrypt(t *testing.T) {
 	}{
 		{
 			name:          "with_no_params",
-			req:           NewEncryptRequest("k1", []byte("data")).WithNoParams(),
+			req:           NewEncryptRequest("k1", []byte("data")),
 			wantKeyName:   "k1",
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_aead_params",
-			req:           NewEncryptRequest("k2", []byte("data")).WithAeadParams(&types.AeadEncryptParams{}),
+			req:           NewEncryptRequest("k2", []byte("data")).WithAeadParams([]byte("aad")),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_xts_params",
-			req:           NewEncryptRequest("k3", []byte("data")).WithXtsParams(&types.XtsEncryptParams{}),
+			req:           NewEncryptRequest("k3", []byte("data")).WithDiskEncryptionParams(100),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_asymmetric_params",
-			req:           NewEncryptRequest("k4", []byte("data")).WithAsymmetricParams(&types.AsymmetricEncryptParams{}),
+			req:           NewEncryptRequest("k4", []byte("data")).WithAsymmetricParams([]byte("label")),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_vendor_params",
-			req:           NewEncryptRequest("k5", []byte("data")).WithVendorParams(&types.VendorEncryptionParams{}),
+			req:           vendorReq,
 			wantParamsSet: true,
 		},
 		{
 			name:        "with_user_context",
-			req:         NewEncryptRequest("k6", []byte("data")).WithNoParams().WithUserContext(map[string]string{"app": "test"}),
+			req:         NewEncryptRequest("k6", []byte("data")).WithUserContext(map[string]string{"app": "test"}),
 			wantUserCtx: true,
 		},
 	}

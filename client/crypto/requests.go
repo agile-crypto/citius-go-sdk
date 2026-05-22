@@ -1,9 +1,15 @@
 package crypto
 
 import (
+	"encoding/binary"
+	"fmt"
+
 	"github.ibm.com/citius/go-sdk/gen/go/messages"
 	"github.ibm.com/citius/go-sdk/gen/go/types"
+	"google.golang.org/protobuf/types/known/structpb"
 )
+
+const tweakBytesLength = 16
 
 // ── Encrypt ───────────────────────────────────────────────────────────────────
 
@@ -13,35 +19,123 @@ type EncryptRequest struct {
 	inner *messages.EncryptRequest
 }
 
+// Creates a new EncryptRequest with the required parameters keyName and plaintext,
+// ready for performing an encryption operation without additional operational parameters.
+//
+// Scope-specific operational parameters can be set with the With*Params methods on [EncryptRequest].
+// Only one scope-specific set of parameters can be set. If multiple are set, the
+// last one takes precedence.
+
+// The method [WithUserContext] can be used to set optional user-defined context key-value pairs
+// for the request, which are intended for use in logging and auditing. They are not operational
+// parameters for the operation.
 func NewEncryptRequest(keyName string, plaintext []byte) *EncryptRequest {
-	return &EncryptRequest{inner: &messages.EncryptRequest{KeyName: keyName, Plaintext: plaintext}}
+	return &EncryptRequest{
+		inner: &messages.EncryptRequest{
+			KeyName:     keyName,
+			Plaintext:   plaintext,
+			ScopeParams: &messages.EncryptRequest_NoParams{},
+		},
+	}
 }
 
-func (r *EncryptRequest) WithNoParams() *EncryptRequest {
-	r.inner.ScopeParams = &messages.EncryptRequest_NoParams{NoParams: &types.NoParams{}}
+// Sets the parameters for AEAD encryption. AAD may by nil or empty to indicate no AAD.
+//
+// Available options: None
+func (r *EncryptRequest) WithAeadParams(aad []byte) *EncryptRequest {
+	lenPt := uint64(len(r.inner.Plaintext))
+	params := &types.AeadEncryptParams{
+		Aad:             aad,
+		PlaintextLength: &lenPt,
+	}
+	r.inner.ScopeParams = &messages.EncryptRequest_AeadParams{AeadParams: params}
 	return r
 }
 
-func (r *EncryptRequest) WithAeadParams(p *types.AeadEncryptParams) *EncryptRequest {
-	r.inner.ScopeParams = &messages.EncryptRequest_AeadParams{AeadParams: p}
+// Sets the 128-bit tweak value for XTS encryption. The tweak parameter is a 64-bit unsigned integer,
+// that can be extended to a 128-bit unsigned integer with the option WithTweakHigh, where the
+// high 64 bits are set to the provided value and the low 64 bits are set to the provided tweak value.
+//
+// Available options:
+//   - WithTweakHigh(uint64): sets the high 64 bits of the tweak, with the low 64 bits set to the provided tweak value.
+//   - WithTweakBytes([]byte): sets the full 128-bit tweak value directly with the provided 16-byte slice, overriding
+//     any WithTweakHigh or tweak uint64 values. If the provided slice is not 16 bytes long, it will be right-padded with
+//     0x00 bytes or truncated as needed.
+//
+// Example:
+//
+//	r := NewEncryptRequest("key-name", []byte("data"))
+//	smallTweak := r.WithDiskEncryptionParams(42)
+//	largeTweak := r.WithDiskEncryptionParams(42, WithTweakHigh(100))
+func (r *EncryptRequest) WithDiskEncryptionParams(tweak uint64, opts ...Option) *EncryptRequest {
+	opt := getOpts(opts...)
+	tweakBytes := make([]byte, tweakBytesLength) // 0x00 bytes
+	if opt.withTweakBytes != nil {
+		copy(tweakBytes, opt.withTweakBytes)
+	} else {
+		binary.LittleEndian.PutUint64(tweakBytes, tweak)
+		binary.LittleEndian.PutUint64(tweakBytes[8:], opt.withTweakHigh)
+	}
+	params := &types.XtsEncryptParams{Tweak: tweakBytes}
+	r.inner.ScopeParams = &messages.EncryptRequest_XtsParams{XtsParams: params}
 	return r
 }
 
-func (r *EncryptRequest) WithXtsParams(p *types.XtsEncryptParams) *EncryptRequest {
-	r.inner.ScopeParams = &messages.EncryptRequest_XtsParams{XtsParams: p}
+// Sets the label for domain separation in asymmetric encryption. The label may be nil or empty to indicate no label.
+//
+// Available options: None
+func (r *EncryptRequest) WithAsymmetricParams(label []byte) *EncryptRequest {
+	params := &types.AsymmetricEncryptParams{Label: label}
+	r.inner.ScopeParams = &messages.EncryptRequest_AsymmetricParams{AsymmetricParams: params}
 	return r
 }
 
-func (r *EncryptRequest) WithAsymmetricParams(p *types.AsymmetricEncryptParams) *EncryptRequest {
-	r.inner.ScopeParams = &messages.EncryptRequest_AsymmetricParams{AsymmetricParams: p}
-	return r
+// Sets vendor-specific parameters for encryption. If the algorithm is not vendor-specific, then
+// the vendor paramaters may be omitted (set to nil or empty). The algorithm name must be set and
+// must match the algorithm backed by the request's key.
+//
+// Available options:
+//   - WithGenericVendorParams(map\[string\]any): sets the vendor parameters with a generic map.
+//     The content of the map must be serializable to JSON. Cannot be used together with WithRawVendorParams.
+//   - WithRawVendorParams([]byte): sets the vendor parameters with a raw byte slice. Cannot be
+//     used together with WithGenericVendorParams.
+func (r *EncryptRequest) WithVendorParams(vendor string, algorithmName string, opts ...Option) (*EncryptRequest, error) {
+	const op = "crypto.(EncryptRequest).WithVendorParams"
+	opt := getOpts(opts...)
+	vendor0 := ""
+	if len(vendor) > 0 {
+		vendor0 = vendor
+	}
+	if len(algorithmName) == 0 {
+		return nil, fmt.Errorf("algorithm name is empty")
+	}
+	params := &types.CustomOperationParams{
+		Vendor:        vendor0,
+		AlgorithmName: algorithmName,
+	}
+	if len(opt.withGenericVendorParams) > 0 && len(opt.withRawVendorParams) > 0 {
+		return nil, fmt.Errorf("cannot use both generic and raw vendor params")
+	}
+	if len(opt.withGenericVendorParams) > 0 {
+		pbStruct, err := structpb.NewStruct(opt.withGenericVendorParams)
+		if err != nil {
+			return nil, fmt.Errorf("invalid generic vendor params: %w", err)
+		}
+		genericParams := types.CustomOperationParams_GenericParams{
+			GenericParams: pbStruct,
+		}
+		params.Params = &genericParams
+	}
+	if len(opt.withRawVendorParams) > 0 {
+		params.RawParams = opt.withRawVendorParams
+	}
+	vendorParams := &types.VendorEncryptionParams{Params: params}
+	r.inner.ScopeParams = &messages.EncryptRequest_VendorParams{VendorParams: vendorParams}
+	return r, nil
 }
 
-func (r *EncryptRequest) WithVendorParams(p *types.VendorEncryptionParams) *EncryptRequest {
-	r.inner.ScopeParams = &messages.EncryptRequest_VendorParams{VendorParams: p}
-	return r
-}
-
+// Sets user-defined context key-value pairs for the request. This context is intended
+// for use in logging and auditing, and should not contain sensitive information.
 func (r *EncryptRequest) WithUserContext(ctx map[string]string) *EncryptRequest {
 	r.inner.UserContext = ctx
 	return r
@@ -57,8 +151,25 @@ type DecryptRequest struct {
 	inner *messages.DecryptRequest
 }
 
+// Creates a new [DecryptRequest] with the required parameters keyName, ciphertext, and metadata,
+// ready for performing an encryption operation without additional operational parameters.
+//
+// Scope-specific operational parameters can be set with the With*Params methods on [DecryptRequest].
+// Only one scope-specific set of parameters can be set. If multiple are set, the
+// last one takes precedence.
+
+// The method [WithUserContext] can be used to set optional user-defined context key-value pairs
+// for the request, which are intended for use in logging and auditing. They are not operational
+// parameters for the operation.
 func NewDecryptRequest(keyName string, ciphertext []byte, metadata *messages.OperationMetadata) *DecryptRequest {
-	return &DecryptRequest{inner: &messages.DecryptRequest{KeyName: keyName, Ciphertext: ciphertext, Metadata: metadata}}
+	return &DecryptRequest{
+		inner: &messages.DecryptRequest{
+			KeyName:     keyName,
+			Ciphertext:  ciphertext,
+			Metadata:    metadata,
+			ScopeParams: &messages.DecryptRequest_NoParams{},
+		},
+	}
 }
 
 func (r *DecryptRequest) WithNoParams() *DecryptRequest {
