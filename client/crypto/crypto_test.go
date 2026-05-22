@@ -132,7 +132,7 @@ func TestConfig_Load(t *testing.T) {
 
 func TestEncrypt(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn, 0)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -196,7 +196,7 @@ func TestEncrypt(t *testing.T) {
 
 func TestDecrypt(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn, 0)
 	ctx := context.Background()
 
 	meta := &messages.OperationMetadata{}
@@ -253,7 +253,7 @@ func TestDecrypt(t *testing.T) {
 
 func TestSign(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn, 0)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -302,7 +302,7 @@ func TestSign(t *testing.T) {
 
 func TestVerify(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn, 0)
 	ctx := context.Background()
 
 	meta := &messages.OperationMetadata{}
@@ -344,7 +344,7 @@ func TestVerify(t *testing.T) {
 
 func TestDigestSign(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn, 0)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -396,7 +396,7 @@ func TestDigestSign(t *testing.T) {
 
 func TestDigestVerify(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn, 0)
 	ctx := context.Background()
 
 	meta := &messages.OperationMetadata{}
@@ -435,7 +435,7 @@ func TestDigestVerify(t *testing.T) {
 
 func TestGenerateMAC(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn, 0)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -480,7 +480,7 @@ func TestGenerateMAC(t *testing.T) {
 
 func TestVerifyMAC(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn, 0)
 	ctx := context.Background()
 
 	meta := &messages.OperationMetadata{}
@@ -527,7 +527,7 @@ func TestVerifyMAC(t *testing.T) {
 
 func TestDigest(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn, 0)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -584,7 +584,7 @@ func TestDigest(t *testing.T) {
 
 func TestXof(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn, 0)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -629,7 +629,7 @@ func TestXof(t *testing.T) {
 
 func TestGenerateRandom(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn, 0)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -682,7 +682,7 @@ func TestGenerateRandom(t *testing.T) {
 
 func TestSeedRandom(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn, 0)
 	ctx := context.Background()
 
 	tests := []struct {

@@ -3,9 +3,7 @@ package main
 import (
 	"context"
 	"log"
-	"time"
 
-	"github.ibm.com/citius/go-sdk/client/config"
 	"github.ibm.com/citius/go-sdk/client/crypto"
 	"github.ibm.com/citius/go-sdk/examples/resources"
 	"github.ibm.com/citius/go-sdk/gen/go/types"
@@ -13,31 +11,21 @@ import (
 
 const cfgFile = "config.yaml"
 
-func main() {
-	// Setting up clients
-	cfg, err := config.Load(resources.Path(cfgFile))
-	if err != nil {
-		log.Fatalf("error while loading configuration: %v", err)
-	}
-	if cfg.Crypto == nil {
-		log.Fatalf("crypto service is not configured")
-	}
-	cryptoCfg := cfg.Resolve(cfg.Crypto)
-	// static token from configuration file
-	cryptoClient, err := crypto.NewClientFromConfig(cryptoCfg, nil)
-	if err != nil {
-		log.Fatalf("error while creating crypto client: %v", err)
-	}
+var cryptoClient *crypto.Client
 
-	var timeout time.Duration = 0
-	if cryptoCfg.Timeout != "" {
-		timeout, err = time.ParseDuration(cryptoCfg.Timeout)
-		if err != nil {
-			log.Fatalf("error while parsing timeout: %v", err)
-		}
+func init() {
+	client, err := crypto.NewClientFromConfigFile(context.Background(), resources.Path(cfgFile))
+	if err != nil {
+		log.Fatalf("failed to create crypto client: %v", err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
+	cryptoClient = client
+}
+
+func main() {
+	cryptoClient, err := crypto.NewClientFromConfigFile(context.Background(), resources.Path(cfgFile))
+	if err != nil {
+		log.Fatalf("failed to create crypto client: %v", err)
+	}
 
 	// Example API calls
 	// 1. Encryption
@@ -45,7 +33,7 @@ func main() {
 		WithAeadParams(&types.AeadEncryptParams{
 			Aad: []byte("test-aad"),
 		})
-	res, err := cryptoClient.Encrypt(ctx, encryptReq)
+	res, err := cryptoClient.Encrypt(context.Background(), encryptReq)
 	if err != nil {
 		log.Fatalf("error while calling Encrypt: %v", err)
 	}
@@ -55,5 +43,5 @@ func main() {
 		WithAeadParams(&types.AeadEncryptParams{
 			Aad: []byte("test-aad"),
 		})
-	_, err = cryptoClient.Decrypt(ctx, decryptReq)
+	_, err = cryptoClient.Decrypt(context.Background(), decryptReq)
 }
