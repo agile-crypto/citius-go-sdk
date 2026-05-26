@@ -173,56 +173,110 @@ func (c *Client) DigestVerify(ctx context.Context, req *DigestVerifyRequest) (*D
 	return newDigestVerifyResponse(resp), nil
 }
 
-func (c *Client) GenerateMAC(ctx context.Context, req *GenerateMACRequest) (*messages.GenerateMACResponse, error) {
+func (c *Client) GenerateMAC(ctx context.Context, req *GenerateMACRequest) (*GenerateMACResponse, error) {
+	var (
+		resp *messages.GenerateMACResponse
+		err  error
+	)
 	if c.reqTimeout != 0 {
 		ctx0, cancel := context.WithTimeout(ctx, c.reqTimeout)
 		defer cancel()
-		return c.grpc.GenerateMAC(ctx0, req.build())
+		resp, err = c.grpc.GenerateMAC(ctx0, req.build())
+	} else {
+		resp, err = c.grpc.GenerateMAC(ctx, req.build())
 	}
-	return c.grpc.GenerateMAC(ctx, req.build())
+	if err != nil {
+		return nil, err
+	}
+	return newGenerateMACResponse(resp), nil
 }
 
-func (c *Client) VerifyMAC(ctx context.Context, req *VerifyMACRequest) (*messages.VerifyMACResponse, error) {
+func (c *Client) VerifyMAC(ctx context.Context, req *VerifyMACRequest) (*VerifyMACResponse, error) {
+	var (
+		resp *messages.VerifyMACResponse
+		err  error
+	)
 	if c.reqTimeout != 0 {
 		ctx0, cancel := context.WithTimeout(ctx, c.reqTimeout)
 		defer cancel()
-		return c.grpc.VerifyMAC(ctx0, req.build())
+		resp, err = c.grpc.VerifyMAC(ctx0, req.build())
+	} else {
+		resp, err = c.grpc.VerifyMAC(ctx, req.build())
 	}
-	return c.grpc.VerifyMAC(ctx, req.build())
+	if err != nil {
+		return nil, err
+	}
+	return newVerifyMACResponse(resp), nil
 }
 
-func (c *Client) Digest(ctx context.Context, req *DigestRequest) (*messages.DigestResponse, error) {
+func (c *Client) Digest(ctx context.Context, req *DigestRequest) (*DigestResponse, error) {
+	var (
+		resp *messages.DigestResponse
+		err  error
+	)
 	if c.reqTimeout != 0 {
 		ctx0, cancel := context.WithTimeout(ctx, c.reqTimeout)
 		defer cancel()
-		return c.grpc.Digest(ctx0, req.build())
+		resp, err = c.grpc.Digest(ctx0, req.build())
+	} else {
+		resp, err = c.grpc.Digest(ctx, req.build())
 	}
-	return c.grpc.Digest(ctx, req.build())
+	if err != nil {
+		return nil, err
+	}
+	return newDigestResponse(resp), nil
 }
 
-func (c *Client) Xof(ctx context.Context, req *XofRequest) (*messages.XofResponse, error) {
+func (c *Client) Xof(ctx context.Context, req *XofRequest) (*XofResponse, error) {
+	var (
+		resp *messages.XofResponse
+		err  error
+	)
 	if c.reqTimeout != 0 {
 		ctx0, cancel := context.WithTimeout(ctx, c.reqTimeout)
 		defer cancel()
-		return c.grpc.Xof(ctx0, req.build())
+		resp, err = c.grpc.Xof(ctx0, req.build())
+	} else {
+		resp, err = c.grpc.Xof(ctx, req.build())
 	}
-	return c.grpc.Xof(ctx, req.build())
+	if err != nil {
+		return nil, err
+	}
+	return newXofResponse(resp), nil
 }
 
-func (c *Client) GenerateRandom(ctx context.Context, req *GenerateRandomRequest) (*messages.GenerateRandomResponse, error) {
+func (c *Client) GenerateRandom(ctx context.Context, req *GenerateRandomRequest) (*GenerateRandomResponse, error) {
+	var (
+		resp *messages.GenerateRandomResponse
+		err  error
+	)
 	if c.reqTimeout != 0 {
 		ctx0, cancel := context.WithTimeout(ctx, c.reqTimeout)
 		defer cancel()
-		return c.grpc.GenerateRandom(ctx0, req.build())
+		resp, err = c.grpc.GenerateRandom(ctx0, req.build())
+	} else {
+		resp, err = c.grpc.GenerateRandom(ctx, req.build())
 	}
-	return c.grpc.GenerateRandom(ctx, req.build())
+	if err != nil {
+		return nil, err
+	}
+	return newGenerateRandomResponse(resp), nil
 }
 
-func (c *Client) SeedRandom(ctx context.Context, req *SeedRandomRequest) (*messages.SeedRandomResponse, error) {
+func (c *Client) SeedRandom(ctx context.Context, req *SeedRandomRequest) (*SeedRandomResponse, error) {
+	var (
+		resp *messages.SeedRandomResponse
+		err  error
+	)
 	if c.reqTimeout != 0 {
 		ctx0, cancel := context.WithTimeout(ctx, c.reqTimeout)
 		defer cancel()
-		return c.grpc.SeedRandom(ctx0, req.build())
+		resp, err = c.grpc.SeedRandom(ctx0, req.build())
+	} else {
+		resp, err = c.grpc.SeedRandom(ctx, req.build())
 	}
-	return c.grpc.SeedRandom(ctx, req.build())
+	if err != nil {
+		return nil, err
+	}
+	return newSeedRandomResponse(resp), nil
 }
