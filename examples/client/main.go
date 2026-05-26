@@ -6,7 +6,6 @@ import (
 
 	"github.ibm.com/citius/go-sdk/client/crypto"
 	"github.ibm.com/citius/go-sdk/examples/resources"
-	"github.ibm.com/citius/go-sdk/gen/go/types"
 )
 
 const cfgFile = "config.yaml"
@@ -37,9 +36,7 @@ func main() {
 	}
 
 	// 2. Decryption
-	decryptReq := crypto.NewDecryptRequest("test-key-name", res.Ciphertext, res.Metadata).
-		WithAeadParams(&types.AeadEncryptParams{
-			Aad: []byte("test-aad"),
-		})
+	decryptReq := crypto.NewDecryptRequest("test-key-name", res.Ciphertext(), res.Metadata()).
+		WithAeadParams([]byte("test-aad"))
 	_, err = cryptoClient.Decrypt(context.Background(), decryptReq)
 }

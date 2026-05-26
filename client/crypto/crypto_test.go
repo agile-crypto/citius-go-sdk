@@ -279,6 +279,9 @@ func TestSign(t *testing.T) {
 	client := newClient(conn, 0)
 	ctx := context.Background()
 
+	vendorReq, err := NewSignRequest("k3", []byte("input")).WithVendorParams("vendor", "Ed25519")
+	require.NoError(t, err)
+
 	tests := []struct {
 		name          string
 		req           *SignRequest
@@ -286,24 +289,24 @@ func TestSign(t *testing.T) {
 		wantParamsSet bool
 	}{
 		{
-			name:          "with_no_context",
-			req:           NewSignRequest("k1", []byte("input")).WithNoContext(),
+			name:          "with_no_params",
+			req:           NewSignRequest("k1", []byte("input")),
 			wantKeyName:   "k1",
 			wantParamsSet: true,
 		},
 		{
-			name:          "with_domain_context",
-			req:           NewSignRequest("k2", []byte("input")).WithDomainContext(&types.SignatureDomainContext{}),
+			name:          "with_domain_params",
+			req:           NewSignRequest("k2", []byte("input")).WithContextParams([]byte("my-protocol")),
 			wantParamsSet: true,
 		},
 		{
-			name:          "with_vendor_context",
-			req:           NewSignRequest("k3", []byte("input")).WithVendorContext(&types.VendorSignatureContext{}),
+			name:          "with_vendor_params",
+			req:           vendorReq,
 			wantParamsSet: true,
 		},
 		{
 			name: "with_user_context",
-			req:  NewSignRequest("k4", []byte("input")).WithNoContext().WithUserContext(map[string]string{"env": "prod"}),
+			req:  NewSignRequest("k4", []byte("input")).WithUserContext(map[string]string{"env": "prod"}),
 		},
 	}
 	for _, tt := range tests {
@@ -330,24 +333,27 @@ func TestVerify(t *testing.T) {
 
 	meta := NewMetadata(0, "")
 
+	vendorReq, err := NewVerifyRequest("k3", []byte("input"), []byte("sig"), meta).WithVendorParams("vendor", "Ed25519")
+	require.NoError(t, err)
+
 	tests := []struct {
 		name          string
 		req           *VerifyRequest
 		wantParamsSet bool
 	}{
 		{
-			name:          "with_no_context",
-			req:           NewVerifyRequest("k1", []byte("input"), []byte("sig"), meta).WithNoContext(),
+			name:          "with_no_params",
+			req:           NewVerifyRequest("k1", []byte("input"), []byte("sig"), meta),
 			wantParamsSet: true,
 		},
 		{
-			name:          "with_domain_context",
-			req:           NewVerifyRequest("k2", []byte("input"), []byte("sig"), meta).WithDomainContext(&types.SignatureDomainContext{}),
+			name:          "with_domain_params",
+			req:           NewVerifyRequest("k2", []byte("input"), []byte("sig"), meta).WithContextParams([]byte("my-protocol")),
 			wantParamsSet: true,
 		},
 		{
-			name:          "with_vendor_context",
-			req:           NewVerifyRequest("k3", []byte("input"), []byte("sig"), meta).WithVendorContext(&types.VendorSignatureContext{}),
+			name:          "with_vendor_params",
+			req:           vendorReq,
 			wantParamsSet: true,
 		},
 	}
@@ -379,23 +385,23 @@ func TestDigestSign(t *testing.T) {
 	}{
 		{
 			name:          "with_no_context",
-			req:           NewDigestSignRequest("k1", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithNoContext(),
+			req:           NewDigestSignRequest("k1", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256),
 			wantKeyName:   "k1",
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_domain_context",
-			req:           NewDigestSignRequest("k2", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithDomainContext(&types.SignatureDomainContext{}),
+			req:           NewDigestSignRequest("k2", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithContextParams(&types.SignatureDomainContext{}),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_vendor_context",
-			req:           NewDigestSignRequest("k3", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithVendorContext(&types.VendorSignatureContext{}),
+			req:           NewDigestSignRequest("k3", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithVendorParams(&types.VendorSignatureContext{}),
 			wantParamsSet: true,
 		},
 		{
 			name:    "with_hash_algorithm_oid",
-			req:     NewDigestSignRequest("k4", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithNoContext().WithHashAlgorithmOID("2.16.840.1.101.3.4.2.1"),
+			req:     NewDigestSignRequest("k4", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithHashAlgorithmOID("2.16.840.1.101.3.4.2.1"),
 			wantOID: "2.16.840.1.101.3.4.2.1",
 		},
 	}
@@ -432,12 +438,12 @@ func TestDigestVerify(t *testing.T) {
 	}{
 		{
 			name:          "with_no_context",
-			req:           NewDigestVerifyRequest("k1", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithNoContext(),
+			req:           NewDigestVerifyRequest("k1", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256),
 			wantParamsSet: true,
 		},
 		{
 			name:    "with_hash_oid",
-			req:     NewDigestVerifyRequest("k2", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithNoContext().WithHashAlgorithmOID("2.16.840.1.101.3.4.2.1"),
+			req:     NewDigestVerifyRequest("k2", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithHashAlgorithmOID("2.16.840.1.101.3.4.2.1"),
 			wantOID: "2.16.840.1.101.3.4.2.1",
 		},
 	}

@@ -105,40 +105,72 @@ func (c *Client) Decrypt(ctx context.Context, req *DecryptRequest) (*DecryptResp
 	return newDecryptResponse(resp), nil
 }
 
-func (c *Client) Sign(ctx context.Context, req *SignRequest) (*messages.SignResponse, error) {
+func (c *Client) Sign(ctx context.Context, req *SignRequest) (*SignResponse, error) {
+	var (
+		resp *messages.SignResponse
+		err  error
+	)
 	if c.reqTimeout != 0 {
 		ctx0, cancel := context.WithTimeout(ctx, c.reqTimeout)
 		defer cancel()
-		return c.grpc.Sign(ctx0, req.build())
+		resp, err = c.grpc.Sign(ctx0, req.build())
+	} else {
+		resp, err = c.grpc.Sign(ctx, req.build())
 	}
-	return c.grpc.Sign(ctx, req.build())
+	if err != nil {
+		return nil, err
+	}
+	return newSignResponse(resp), nil
 }
 
-func (c *Client) Verify(ctx context.Context, req *VerifyRequest) (*messages.VerifyResponse, error) {
+func (c *Client) Verify(ctx context.Context, req *VerifyRequest) (*VerifyResponse, error) {
+	var (
+		resp *messages.VerifyResponse
+		err  error
+	)
 	if c.reqTimeout != 0 {
 		ctx0, cancel := context.WithTimeout(ctx, c.reqTimeout)
 		defer cancel()
-		return c.grpc.Verify(ctx0, req.build())
+		resp, err = c.grpc.Verify(ctx0, req.build())
+	} else {
+		resp, err = c.grpc.Verify(ctx, req.build())
 	}
-	return c.grpc.Verify(ctx, req.build())
+	if err != nil {
+		return nil, err
+	}
+	return newVerifyResponse(resp), nil
 }
 
-func (c *Client) DigestSign(ctx context.Context, req *DigestSignRequest) (*messages.DigestSignResponse, error) {
+func (c *Client) DigestSign(ctx context.Context, req *DigestSignRequest) (*DigestSignResponse, error) {
+	var resp *messages.DigestSignResponse
+	var err error
 	if c.reqTimeout != 0 {
 		ctx0, cancel := context.WithTimeout(ctx, c.reqTimeout)
 		defer cancel()
-		return c.grpc.DigestSign(ctx0, req.build())
+		resp, err = c.grpc.DigestSign(ctx0, req.build())
+	} else {
+		resp, err = c.grpc.DigestSign(ctx, req.build())
 	}
-	return c.grpc.DigestSign(ctx, req.build())
+	if err != nil {
+		return nil, err
+	}
+	return newDigestSignResponse(resp), nil
 }
 
-func (c *Client) DigestVerify(ctx context.Context, req *DigestVerifyRequest) (*messages.DigestVerifyResponse, error) {
+func (c *Client) DigestVerify(ctx context.Context, req *DigestVerifyRequest) (*DigestVerifyResponse, error) {
+	var resp *messages.DigestVerifyResponse
+	var err error
 	if c.reqTimeout != 0 {
 		ctx0, cancel := context.WithTimeout(ctx, c.reqTimeout)
 		defer cancel()
-		return c.grpc.DigestVerify(ctx0, req.build())
+		resp, err = c.grpc.DigestVerify(ctx0, req.build())
+	} else {
+		resp, err = c.grpc.DigestVerify(ctx, req.build())
 	}
-	return c.grpc.DigestVerify(ctx, req.build())
+	if err != nil {
+		return nil, err
+	}
+	return newDigestVerifyResponse(resp), nil
 }
 
 func (c *Client) GenerateMAC(ctx context.Context, req *GenerateMACRequest) (*messages.GenerateMACResponse, error) {

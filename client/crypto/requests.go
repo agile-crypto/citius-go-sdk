@@ -13,7 +13,7 @@ const tweakBytesLength = 16
 
 // ── Encrypt ───────────────────────────────────────────────────────────────────
 
-// EncryptRequest builds an Encrypt request. Exactly one scope param With*
+// EncryptRequest builds an Encrypt request. Exactly one scope param With*Params
 // method must be called.
 type EncryptRequest struct {
 	inner *messages.EncryptRequest
@@ -25,7 +25,7 @@ type EncryptRequest struct {
 // Scope-specific operational parameters can be set with the With*Params methods on [EncryptRequest].
 // Only one scope-specific set of parameters can be set. If multiple are set, the
 // last one takes precedence.
-
+//
 // The method [WithUserContext] can be used to set optional user-defined context key-value pairs
 // for the request, which are intended for use in logging and auditing. They are not operational
 // parameters for the operation.
@@ -153,7 +153,7 @@ func (r *EncryptRequest) build() *messages.EncryptRequest { return r.inner }
 
 // ── Decrypt ───────────────────────────────────────────────────────────────────
 
-// DecryptRequest builds a Decrypt request. Exactly one scope param With*
+// DecryptRequest builds a Decrypt request. Exactly one scope param With*Params
 // method must be called, matching the encryption scope.
 type DecryptRequest struct {
 	inner *messages.DecryptRequest
@@ -165,20 +165,16 @@ type DecryptRequest struct {
 // Scope-specific operational parameters can be set with the With*Params methods on [DecryptRequest].
 // Only one scope-specific set of parameters can be set. If multiple are set, the
 // last one takes precedence.
-
+//
 // The method [WithUserContext] can be used to set optional user-defined context key-value pairs
 // for the request, which are intended for use in logging and auditing. They are not operational
 // parameters for the operation.
 func NewDecryptRequest(keyName string, ciphertext []byte, metadata *Metadata) *DecryptRequest {
-	md := &messages.OperationMetadata{}
-	if metadata != nil {
-		md = metadata.build()
-	}
 	return &DecryptRequest{
 		inner: &messages.DecryptRequest{
 			KeyName:     keyName,
 			Ciphertext:  ciphertext,
-			Metadata:    md,
+			Metadata:    metadata.build(),
 			ScopeParams: &messages.DecryptRequest_NoParams{},
 		},
 	}
@@ -222,6 +218,8 @@ func (r *DecryptRequest) WithVendorParams(vendor string, algorithmName string, o
 	return r, nil
 }
 
+// Sets user-defined context key-value pairs for the request. This context is intended
+// for use in logging and auditing, and should not contain sensitive information.
 func (r *DecryptRequest) WithUserContext(ctx map[string]string) *DecryptRequest {
 	r.inner.UserContext = ctx
 	return r
@@ -231,31 +229,63 @@ func (r *DecryptRequest) build() *messages.DecryptRequest { return r.inner }
 
 // ── Sign ──────────────────────────────────────────────────────────────────────
 
-// SignRequest builds a Sign request. Exactly one scope param With* method must
+// SignRequest builds a Sign request. Exactly one scope param With*Params method must
 // be called.
 type SignRequest struct {
 	inner *messages.SignRequest
 }
 
+// Creates a new [SignRequest] with the required parameters keyName and input,
+// ready for performing a signing operation without additional operational parameters.
+//
+// Scope-specific operational parameters can be set with the With*Params methods on [SignRequest].
+// Only one scope-specific set of parameters can be set. If multiple are set, the
+// last one takes precedence.
+//
+// The method [WithUserContext] can be used to set optional user-defined context key-value pairs
+// for the request, which are intended for use in logging and auditing. They are not operational
+// parameters for the operation.
 func NewSignRequest(keyName string, input []byte) *SignRequest {
-	return &SignRequest{inner: &messages.SignRequest{KeyName: keyName, Input: input}}
+	return &SignRequest{
+		inner: &messages.SignRequest{
+			KeyName: keyName,
+			Input:   input,
+			ScopeParams: &messages.SignRequest_NoContext{
+				NoContext: &types.NoParams{},
+			},
+		}}
 }
 
-func (r *SignRequest) WithNoContext() *SignRequest {
-	r.inner.ScopeParams = &messages.SignRequest_NoContext{NoContext: &types.NoParams{}}
+// Sets the domain separation context for signing. The context may be nil or empty.
+func (r *SignRequest) WithContextParams(context []byte) *SignRequest {
+	r.inner.ScopeParams = &messages.SignRequest_DomainContext{
+		DomainContext: &types.SignatureDomainContext{Context: context},
+	}
 	return r
 }
 
-func (r *SignRequest) WithDomainContext(ctx *types.SignatureDomainContext) *SignRequest {
-	r.inner.ScopeParams = &messages.SignRequest_DomainContext{DomainContext: ctx}
-	return r
+// Sets vendor-specific parameters for signature. If the algorithm is not vendor-specific, then
+// the vendor paramaters may be omitted (set to nil or empty). The algorithm name must be set and
+// must match the algorithm backed by the request's key.
+//
+// Available options:
+//   - WithGenericVendorParams(map\[string\]any): sets the vendor parameters with a generic map.
+//     The content of the map must be serializable to JSON. Cannot be used together with WithRawVendorParams.
+//   - WithRawVendorParams([]byte): sets the vendor parameters with a raw byte slice. Cannot be
+//     used together with WithGenericVendorParams.
+func (r *SignRequest) WithVendorParams(vendor string, algorithmName string, opts ...Option) (*SignRequest, error) {
+	params, err := vendorParamsToProto(vendor, algorithmName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	r.inner.ScopeParams = &messages.SignRequest_VendorContext{
+		VendorContext: &types.VendorSignatureContext{Params: params},
+	}
+	return r, nil
 }
 
-func (r *SignRequest) WithVendorContext(ctx *types.VendorSignatureContext) *SignRequest {
-	r.inner.ScopeParams = &messages.SignRequest_VendorContext{VendorContext: ctx}
-	return r
-}
-
+// Sets user-defined context key-value pairs for the request. This context is intended
+// for use in logging and auditing, and should not contain sensitive information.
 func (r *SignRequest) WithUserContext(ctx map[string]string) *SignRequest {
 	r.inner.UserContext = ctx
 	return r
@@ -265,34 +295,52 @@ func (r *SignRequest) build() *messages.SignRequest { return r.inner }
 
 // ── Verify ────────────────────────────────────────────────────────────────────
 
-// VerifyRequest builds a Verify request. Exactly one scope param With* method
+// VerifyRequest builds a Verify request. Exactly one scope param With*Params method
 // must be called, matching the signing scope.
 type VerifyRequest struct {
 	inner *messages.VerifyRequest
 }
 
+// Creates a new [VerifyRequest] with the required parameters keyName, input, signature, and metadata,
+// ready for performing a signature verification operation without additional operational parameters.
+//
+// Scope-specific operational parameters can be set with the With*Params methods on [VerifyRequest].
+// Only one scope-specific set of parameters can be set. If multiple are set, the
+// last one takes precedence.
+//
+// The method [WithUserContext] can be used to set optional user-defined context key-value pairs
+// for the request, which are intended for use in logging and auditing. They are not operational
+// parameters for the operation.
 func NewVerifyRequest(keyName string, input, signature []byte, metadata *Metadata) *VerifyRequest {
 	return &VerifyRequest{inner: &messages.VerifyRequest{
 		KeyName:   keyName,
 		Input:     input,
 		Signature: signature,
 		Metadata:  metadata.build(),
+		ScopeParams: &messages.VerifyRequest_NoContext{
+			NoContext: &types.NoParams{},
+		},
 	}}
 }
 
-func (r *VerifyRequest) WithNoContext() *VerifyRequest {
-	r.inner.ScopeParams = &messages.VerifyRequest_NoContext{NoContext: &types.NoParams{}}
+// Sets the domain separation context for verification. Must match the context used during signing.
+func (r *VerifyRequest) WithContextParams(context []byte) *VerifyRequest {
+	r.inner.ScopeParams = &messages.VerifyRequest_DomainContext{
+		DomainContext: &types.SignatureDomainContext{Context: context},
+	}
 	return r
 }
 
-func (r *VerifyRequest) WithDomainContext(ctx *types.SignatureDomainContext) *VerifyRequest {
-	r.inner.ScopeParams = &messages.VerifyRequest_DomainContext{DomainContext: ctx}
-	return r
-}
-
-func (r *VerifyRequest) WithVendorContext(ctx *types.VendorSignatureContext) *VerifyRequest {
-	r.inner.ScopeParams = &messages.VerifyRequest_VendorContext{VendorContext: ctx}
-	return r
+// Sets vendor-specific parameters for verification. See [SignRequest.WithVendorParams] for option documentation.
+func (r *VerifyRequest) WithVendorParams(vendor string, algorithmName string, opts ...Option) (*VerifyRequest, error) {
+	params, err := vendorParamsToProto(vendor, algorithmName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	r.inner.ScopeParams = &messages.VerifyRequest_VendorContext{
+		VendorContext: &types.VendorSignatureContext{Params: params},
+	}
+	return r, nil
 }
 
 func (r *VerifyRequest) WithUserContext(ctx map[string]string) *VerifyRequest {
@@ -310,34 +358,57 @@ type DigestSignRequest struct {
 	inner *messages.DigestSignRequest
 }
 
+// Creates a new [DigestSignRequest] with the required parameters keyName, digest, and hashAlgorithm,
+// ready for performing a digest signing operation without additional operational parameters.
+//
+// Scope-specific operational parameters can be set with the With*Params methods on [DigestSignRequest].
+// Only one scope-specific set of parameters can be set. If multiple are set, the
+// last one takes precedence.
+//
+// The method [WithUserContext] can be used to set optional user-defined context key-value pairs
+// for the request, which are intended for use in logging and auditing. They are not operational
+// parameters for the operation.
 func NewDigestSignRequest(keyName string, digest []byte, hashAlgorithm types.HashAlgorithm) *DigestSignRequest {
 	return &DigestSignRequest{inner: &messages.DigestSignRequest{
 		KeyName:       keyName,
 		Digest:        digest,
 		HashAlgorithm: hashAlgorithm,
+		ScopeParams: &messages.DigestSignRequest_NoContext{
+			NoContext: &types.NoParams{},
+		},
 	}}
 }
 
-func (r *DigestSignRequest) WithNoContext() *DigestSignRequest {
-	r.inner.ScopeParams = &messages.DigestSignRequest_NoContext{NoContext: &types.NoParams{}}
-	return r
-}
-
-func (r *DigestSignRequest) WithDomainContext(ctx *types.SignatureDomainContext) *DigestSignRequest {
+// Sets the domain separation context for signing. The context may be nil or empty.
+func (r *DigestSignRequest) WithContextParams(ctx *types.SignatureDomainContext) *DigestSignRequest {
 	r.inner.ScopeParams = &messages.DigestSignRequest_DomainContext{DomainContext: ctx}
 	return r
 }
 
-func (r *DigestSignRequest) WithVendorContext(ctx *types.VendorSignatureContext) *DigestSignRequest {
+// Sets vendor-specific parameters for signature. If the algorithm is not vendor-specific, then
+// the vendor paramaters may be omitted (set to nil or empty). The algorithm name must be set and
+// must match the algorithm backed by the request's key.
+//
+// Available options:
+//   - WithGenericVendorParams(map\[string\]any): sets the vendor parameters with a generic map.
+//     The content of the map must be serializable to JSON. Cannot be used together with WithRawVendorParams.
+//   - WithRawVendorParams([]byte): sets the vendor parameters with a raw byte slice. Cannot be
+//     used together with WithGenericVendorParams.
+func (r *DigestSignRequest) WithVendorParams(ctx *types.VendorSignatureContext) *DigestSignRequest {
 	r.inner.ScopeParams = &messages.DigestSignRequest_VendorContext{VendorContext: ctx}
 	return r
 }
 
+// Set the hash algorithm OID for signing, for algorithms that are not defined as part of
+// the standard set of hash algorithms. The OID must match the hash algorithm used to produce the digest.
+// The hash algorithm must be [types.HashAlgorithm_HASH_ALGORITHM_OTHER] for the OID to be considered.
 func (r *DigestSignRequest) WithHashAlgorithmOID(oid string) *DigestSignRequest {
 	r.inner.HashAlgorithmOid = oid
 	return r
 }
 
+// Sets user-defined context key-value pairs for the request. This context is intended
+// for use in logging and auditing, and should not contain sensitive information.
 func (r *DigestSignRequest) WithUserContext(ctx map[string]string) *DigestSignRequest {
 	r.inner.UserContext = ctx
 	return r
@@ -347,10 +418,23 @@ func (r *DigestSignRequest) build() *messages.DigestSignRequest { return r.inner
 
 // ── DigestVerify ──────────────────────────────────────────────────────────────
 
+// DigestVerifyRequest builds a DigestVerify request. Exactly one scope param
+// With* method must be called.
 type DigestVerifyRequest struct {
 	inner *messages.DigestVerifyRequest
 }
 
+// Creates a new [DigestVerifyRequest] with the required parameters keyName, digest, signature,
+// metadata, and hashAlgorithm, ready for performing a digest signing operation without additional
+// operational parameters.
+//
+// Scope-specific operational parameters can be set with the With*Params methods on [DigestSignRequest].
+// Only one scope-specific set of parameters can be set. If multiple are set, the
+// last one takes precedence.
+//
+// The method [WithUserContext] can be used to set optional user-defined context key-value pairs
+// for the request, which are intended for use in logging and auditing. They are not operational
+// parameters for the operation.
 func NewDigestVerifyRequest(keyName string, digest, signature []byte, metadata *Metadata, hashAlgorithm types.HashAlgorithm) *DigestVerifyRequest {
 	return &DigestVerifyRequest{inner: &messages.DigestVerifyRequest{
 		KeyName:       keyName,
@@ -358,29 +442,34 @@ func NewDigestVerifyRequest(keyName string, digest, signature []byte, metadata *
 		Signature:     signature,
 		Metadata:      metadata.build(),
 		HashAlgorithm: hashAlgorithm,
+		ScopeParams: &messages.DigestVerifyRequest_NoContext{
+			NoContext: &types.NoParams{},
+		},
 	}}
 }
 
-func (r *DigestVerifyRequest) WithNoContext() *DigestVerifyRequest {
-	r.inner.ScopeParams = &messages.DigestVerifyRequest_NoContext{NoContext: &types.NoParams{}}
-	return r
-}
-
+// Sets the domain separation context for verification. Must match the context used during signing.
 func (r *DigestVerifyRequest) WithDomainContext(ctx *types.SignatureDomainContext) *DigestVerifyRequest {
 	r.inner.ScopeParams = &messages.DigestVerifyRequest_DomainContext{DomainContext: ctx}
 	return r
 }
 
+// Sets vendor-specific parameters for verification. See [VerifyRequest.WithVendorParams] for option documentation.
 func (r *DigestVerifyRequest) WithVendorContext(ctx *types.VendorSignatureContext) *DigestVerifyRequest {
 	r.inner.ScopeParams = &messages.DigestVerifyRequest_VendorContext{VendorContext: ctx}
 	return r
 }
 
+// Set the hash algorithm OID for verification, for algorithms that are not defined as part of
+// the standard set of hash algorithms. The OID must match the hash algorithm used to produce the digest.
+// The hash algorithm must be [types.HashAlgorithm_HASH_ALGORITHM_OTHER] for the OID to be considered.
 func (r *DigestVerifyRequest) WithHashAlgorithmOID(oid string) *DigestVerifyRequest {
 	r.inner.HashAlgorithmOid = oid
 	return r
 }
 
+// Sets user-defined context key-value pairs for the request. This context is intended
+// for use in logging and auditing, and should not contain sensitive information.
 func (r *DigestVerifyRequest) WithUserContext(ctx map[string]string) *DigestVerifyRequest {
 	r.inner.UserContext = ctx
 	return r
