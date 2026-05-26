@@ -2,6 +2,7 @@ package crypto
 
 import (
 	"context"
+	"encoding/binary"
 	"net"
 	"sync"
 	"testing"
@@ -157,38 +158,62 @@ func TestEncrypt(t *testing.T) {
 	vendorReq, err := NewEncryptRequest("k5", []byte("data")).WithVendorParams("vendor", "RSA-PSS", WithGenericVendorParams(map[string]any{"param1": "value1"}))
 	require.NoError(t, err)
 
+	tweakFor100 := make([]byte, 16)
+	binary.LittleEndian.PutUint64(tweakFor100, 100)
+
 	tests := []struct {
-		name          string
-		req           *EncryptRequest
-		wantKeyName   string
-		wantParamsSet bool
-		wantUserCtx   bool
+		name        string
+		req         *EncryptRequest
+		wantKeyName string
+		wantUserCtx bool
+		checkScope  func(*testing.T, *messages.EncryptRequest)
 	}{
 		{
-			name:          "with_no_params",
-			req:           NewEncryptRequest("k1", []byte("data")),
-			wantKeyName:   "k1",
-			wantParamsSet: true,
+			name:        "with_no_params",
+			req:         NewEncryptRequest("k1", []byte("data")),
+			wantKeyName: "k1",
+			checkScope: func(t *testing.T, got *messages.EncryptRequest) {
+				_, ok := got.ScopeParams.(*messages.EncryptRequest_NoParams)
+				assert.True(t, ok, "expected NoParams scope")
+			},
 		},
 		{
-			name:          "with_aead_params",
-			req:           NewEncryptRequest("k2", []byte("data")).WithAeadParams([]byte("aad")),
-			wantParamsSet: true,
+			name: "with_aead_params",
+			req:  NewEncryptRequest("k2", []byte("data")).WithAeadParams([]byte("aad")),
+			checkScope: func(t *testing.T, got *messages.EncryptRequest) {
+				p, ok := got.ScopeParams.(*messages.EncryptRequest_AeadParams)
+				require.True(t, ok, "expected AeadParams scope")
+				assert.Equal(t, []byte("aad"), p.AeadParams.Aad)
+			},
 		},
 		{
-			name:          "with_xts_params",
-			req:           NewEncryptRequest("k3", []byte("data")).WithDiskEncryptionParams(100),
-			wantParamsSet: true,
+			name: "with_xts_params",
+			req:  NewEncryptRequest("k3", []byte("data")).WithDiskEncryptionParams(100),
+			checkScope: func(t *testing.T, got *messages.EncryptRequest) {
+				p, ok := got.ScopeParams.(*messages.EncryptRequest_XtsParams)
+				require.True(t, ok, "expected XtsParams scope")
+				assert.Equal(t, tweakFor100, p.XtsParams.Tweak)
+			},
 		},
 		{
-			name:          "with_asymmetric_params",
-			req:           NewEncryptRequest("k4", []byte("data")).WithAsymmetricParams([]byte("label")),
-			wantParamsSet: true,
+			name: "with_asymmetric_params",
+			req:  NewEncryptRequest("k4", []byte("data")).WithAsymmetricParams([]byte("label")),
+			checkScope: func(t *testing.T, got *messages.EncryptRequest) {
+				p, ok := got.ScopeParams.(*messages.EncryptRequest_AsymmetricParams)
+				require.True(t, ok, "expected AsymmetricParams scope")
+				assert.Equal(t, []byte("label"), p.AsymmetricParams.Label)
+			},
 		},
 		{
-			name:          "with_vendor_params",
-			req:           vendorReq,
-			wantParamsSet: true,
+			name: "with_vendor_params",
+			req:  vendorReq,
+			checkScope: func(t *testing.T, got *messages.EncryptRequest) {
+				p, ok := got.ScopeParams.(*messages.EncryptRequest_VendorParams)
+				require.True(t, ok, "expected VendorParams scope")
+				assert.Equal(t, "vendor", p.VendorParams.Params.Vendor)
+				assert.Equal(t, "RSA-PSS", p.VendorParams.Params.AlgorithmName)
+				assert.NotNil(t, p.VendorParams.Params.Params)
+			},
 		},
 		{
 			name:        "with_user_context",
@@ -204,8 +229,8 @@ func TestEncrypt(t *testing.T) {
 			if tt.wantKeyName != "" {
 				assert.Equal(t, tt.wantKeyName, got.KeyName)
 			}
-			if tt.wantParamsSet {
-				assert.NotNil(t, got.ScopeParams)
+			if tt.checkScope != nil {
+				tt.checkScope(t, got)
 			}
 			if tt.wantUserCtx {
 				assert.NotEmpty(t, got.UserContext)
@@ -225,37 +250,60 @@ func TestDecrypt(t *testing.T) {
 	vendorReq, err := NewDecryptRequest("k5", []byte("cipher"), meta).WithVendorParams("vendor", "RSA-OAEP")
 	require.NoError(t, err)
 
+	tweakFor100 := make([]byte, 16)
+	binary.LittleEndian.PutUint64(tweakFor100, 100)
+
 	tests := []struct {
-		name          string
-		req           *DecryptRequest
-		wantKeyName   string
-		wantParamsSet bool
+		name        string
+		req         *DecryptRequest
+		wantKeyName string
+		checkScope  func(*testing.T, *messages.DecryptRequest)
 	}{
 		{
-			name:          "with_no_params",
-			req:           NewDecryptRequest("k1", []byte("cipher"), meta),
-			wantKeyName:   "k1",
-			wantParamsSet: true,
+			name:        "with_no_params",
+			req:         NewDecryptRequest("k1", []byte("cipher"), meta),
+			wantKeyName: "k1",
+			checkScope: func(t *testing.T, got *messages.DecryptRequest) {
+				_, ok := got.ScopeParams.(*messages.DecryptRequest_NoParams)
+				assert.True(t, ok, "expected NoParams scope")
+			},
 		},
 		{
-			name:          "with_aead_params",
-			req:           NewDecryptRequest("k2", []byte("cipher"), meta).WithAeadParams([]byte("aad")),
-			wantParamsSet: true,
+			name: "with_aead_params",
+			req:  NewDecryptRequest("k2", []byte("cipher"), meta).WithAeadParams([]byte("aad")),
+			checkScope: func(t *testing.T, got *messages.DecryptRequest) {
+				p, ok := got.ScopeParams.(*messages.DecryptRequest_AeadParams)
+				require.True(t, ok, "expected AeadParams scope")
+				assert.Equal(t, []byte("aad"), p.AeadParams.Aad)
+			},
 		},
 		{
-			name:          "with_disk_encryption_params",
-			req:           NewDecryptRequest("k3", []byte("cipher"), meta).WithDiskEncryptionParams(100),
-			wantParamsSet: true,
+			name: "with_disk_encryption_params",
+			req:  NewDecryptRequest("k3", []byte("cipher"), meta).WithDiskEncryptionParams(100),
+			checkScope: func(t *testing.T, got *messages.DecryptRequest) {
+				p, ok := got.ScopeParams.(*messages.DecryptRequest_XtsParams)
+				require.True(t, ok, "expected XtsParams scope")
+				assert.Equal(t, tweakFor100, p.XtsParams.Tweak)
+			},
 		},
 		{
-			name:          "with_asymmetric_params",
-			req:           NewDecryptRequest("k4", []byte("cipher"), meta).WithAsymmetricParams([]byte("label")),
-			wantParamsSet: true,
+			name: "with_asymmetric_params",
+			req:  NewDecryptRequest("k4", []byte("cipher"), meta).WithAsymmetricParams([]byte("label")),
+			checkScope: func(t *testing.T, got *messages.DecryptRequest) {
+				p, ok := got.ScopeParams.(*messages.DecryptRequest_AsymmetricParams)
+				require.True(t, ok, "expected AsymmetricParams scope")
+				assert.Equal(t, []byte("label"), p.AsymmetricParams.Label)
+			},
 		},
 		{
-			name:          "with_vendor_params",
-			req:           vendorReq,
-			wantParamsSet: true,
+			name: "with_vendor_params",
+			req:  vendorReq,
+			checkScope: func(t *testing.T, got *messages.DecryptRequest) {
+				p, ok := got.ScopeParams.(*messages.DecryptRequest_VendorParams)
+				require.True(t, ok, "expected VendorParams scope")
+				assert.Equal(t, "vendor", p.VendorParams.Params.Vendor)
+				assert.Equal(t, "RSA-OAEP", p.VendorParams.Params.AlgorithmName)
+			},
 		},
 	}
 	for _, tt := range tests {
@@ -266,8 +314,8 @@ func TestDecrypt(t *testing.T) {
 			if tt.wantKeyName != "" {
 				assert.Equal(t, tt.wantKeyName, got.KeyName)
 			}
-			if tt.wantParamsSet {
-				assert.NotNil(t, got.ScopeParams)
+			if tt.checkScope != nil {
+				tt.checkScope(t, got)
 			}
 		})
 	}
@@ -284,30 +332,44 @@ func TestSign(t *testing.T) {
 	require.NoError(t, err)
 
 	tests := []struct {
-		name          string
-		req           *SignRequest
-		wantKeyName   string
-		wantParamsSet bool
+		name        string
+		req         *SignRequest
+		wantKeyName string
+		wantUserCtx bool
+		checkScope  func(*testing.T, *messages.SignRequest)
 	}{
 		{
-			name:          "with_no_params",
-			req:           NewSignRequest("k1", []byte("input")),
-			wantKeyName:   "k1",
-			wantParamsSet: true,
+			name:        "with_no_params",
+			req:         NewSignRequest("k1", []byte("input")),
+			wantKeyName: "k1",
+			checkScope: func(t *testing.T, got *messages.SignRequest) {
+				_, ok := got.ScopeParams.(*messages.SignRequest_NoContext)
+				assert.True(t, ok, "expected NoContext scope")
+			},
 		},
 		{
-			name:          "with_domain_params",
-			req:           NewSignRequest("k2", []byte("input")).WithContextParams([]byte("my-protocol")),
-			wantParamsSet: true,
+			name: "with_domain_params",
+			req:  NewSignRequest("k2", []byte("input")).WithContextParams([]byte("my-protocol")),
+			checkScope: func(t *testing.T, got *messages.SignRequest) {
+				p, ok := got.ScopeParams.(*messages.SignRequest_DomainContext)
+				require.True(t, ok, "expected DomainContext scope")
+				assert.Equal(t, []byte("my-protocol"), p.DomainContext.Context)
+			},
 		},
 		{
-			name:          "with_vendor_params",
-			req:           vendorReq,
-			wantParamsSet: true,
+			name: "with_vendor_params",
+			req:  vendorReq,
+			checkScope: func(t *testing.T, got *messages.SignRequest) {
+				p, ok := got.ScopeParams.(*messages.SignRequest_VendorContext)
+				require.True(t, ok, "expected VendorContext scope")
+				assert.Equal(t, "vendor", p.VendorContext.Params.Vendor)
+				assert.Equal(t, "Ed25519", p.VendorContext.Params.AlgorithmName)
+			},
 		},
 		{
-			name: "with_user_context",
-			req:  NewSignRequest("k4", []byte("input")).WithUserContext(map[string]string{"env": "prod"}),
+			name:        "with_user_context",
+			req:         NewSignRequest("k4", []byte("input")).WithUserContext(map[string]string{"env": "prod"}),
+			wantUserCtx: true,
 		},
 	}
 	for _, tt := range tests {
@@ -318,8 +380,11 @@ func TestSign(t *testing.T) {
 			if tt.wantKeyName != "" {
 				assert.Equal(t, tt.wantKeyName, got.KeyName)
 			}
-			if tt.wantParamsSet {
-				assert.NotNil(t, got.ScopeParams)
+			if tt.checkScope != nil {
+				tt.checkScope(t, got)
+			}
+			if tt.wantUserCtx {
+				assert.NotEmpty(t, got.UserContext)
 			}
 		})
 	}
@@ -338,24 +403,36 @@ func TestVerify(t *testing.T) {
 	require.NoError(t, err)
 
 	tests := []struct {
-		name          string
-		req           *VerifyRequest
-		wantParamsSet bool
+		name       string
+		req        *VerifyRequest
+		checkScope func(*testing.T, *messages.VerifyRequest)
 	}{
 		{
-			name:          "with_no_params",
-			req:           NewVerifyRequest("k1", []byte("input"), []byte("sig"), meta),
-			wantParamsSet: true,
+			name: "with_no_params",
+			req:  NewVerifyRequest("k1", []byte("input"), []byte("sig"), meta),
+			checkScope: func(t *testing.T, got *messages.VerifyRequest) {
+				_, ok := got.ScopeParams.(*messages.VerifyRequest_NoContext)
+				assert.True(t, ok, "expected NoContext scope")
+			},
 		},
 		{
-			name:          "with_domain_params",
-			req:           NewVerifyRequest("k2", []byte("input"), []byte("sig"), meta).WithContextParams([]byte("my-protocol")),
-			wantParamsSet: true,
+			name: "with_domain_params",
+			req:  NewVerifyRequest("k2", []byte("input"), []byte("sig"), meta).WithContextParams([]byte("my-protocol")),
+			checkScope: func(t *testing.T, got *messages.VerifyRequest) {
+				p, ok := got.ScopeParams.(*messages.VerifyRequest_DomainContext)
+				require.True(t, ok, "expected DomainContext scope")
+				assert.Equal(t, []byte("my-protocol"), p.DomainContext.Context)
+			},
 		},
 		{
-			name:          "with_vendor_params",
-			req:           vendorReq,
-			wantParamsSet: true,
+			name: "with_vendor_params",
+			req:  vendorReq,
+			checkScope: func(t *testing.T, got *messages.VerifyRequest) {
+				p, ok := got.ScopeParams.(*messages.VerifyRequest_VendorContext)
+				require.True(t, ok, "expected VendorContext scope")
+				assert.Equal(t, "vendor", p.VendorContext.Params.Vendor)
+				assert.Equal(t, "Ed25519", p.VendorContext.Params.AlgorithmName)
+			},
 		},
 	}
 	for _, tt := range tests {
@@ -363,8 +440,8 @@ func TestVerify(t *testing.T) {
 			_, err := client.Verify(ctx, tt.req)
 			require.NoError(t, err)
 			got := lastReq[*messages.VerifyRequest](mock)
-			if tt.wantParamsSet {
-				assert.NotNil(t, got.ScopeParams)
+			if tt.checkScope != nil {
+				tt.checkScope(t, got)
 			}
 		})
 	}
@@ -380,27 +457,39 @@ func TestDigestSign(t *testing.T) {
 	vendorReq, err := NewDigestSignRequest("k3", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithVendorParams("vendor", "Ed25519")
 	require.NoError(t, err)
 	tests := []struct {
-		name          string
-		req           *DigestSignRequest
-		wantKeyName   string
-		wantParamsSet bool
-		wantOID       string
+		name        string
+		req         *DigestSignRequest
+		wantKeyName string
+		wantOID     string
+		checkScope  func(*testing.T, *messages.DigestSignRequest)
 	}{
 		{
-			name:          "with_no_context",
-			req:           NewDigestSignRequest("k1", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256),
-			wantKeyName:   "k1",
-			wantParamsSet: true,
+			name:        "with_no_context",
+			req:         NewDigestSignRequest("k1", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256),
+			wantKeyName: "k1",
+			checkScope: func(t *testing.T, got *messages.DigestSignRequest) {
+				_, ok := got.ScopeParams.(*messages.DigestSignRequest_NoContext)
+				assert.True(t, ok, "expected NoContext scope")
+			},
 		},
 		{
-			name:          "with_domain_context",
-			req:           NewDigestSignRequest("k2", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithContextParams([]byte("my-protocol")),
-			wantParamsSet: true,
+			name: "with_domain_context",
+			req:  NewDigestSignRequest("k2", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithContextParams([]byte("my-protocol")),
+			checkScope: func(t *testing.T, got *messages.DigestSignRequest) {
+				p, ok := got.ScopeParams.(*messages.DigestSignRequest_DomainContext)
+				require.True(t, ok, "expected DomainContext scope")
+				assert.Equal(t, []byte("my-protocol"), p.DomainContext.Context)
+			},
 		},
 		{
-			name:          "with_vendor_context",
-			req:           vendorReq,
-			wantParamsSet: true,
+			name: "with_vendor_context",
+			req:  vendorReq,
+			checkScope: func(t *testing.T, got *messages.DigestSignRequest) {
+				p, ok := got.ScopeParams.(*messages.DigestSignRequest_VendorContext)
+				require.True(t, ok, "expected VendorContext scope")
+				assert.Equal(t, "vendor", p.VendorContext.Params.Vendor)
+				assert.Equal(t, "Ed25519", p.VendorContext.Params.AlgorithmName)
+			},
 		},
 		{
 			name:    "with_hash_algorithm_oid",
@@ -416,8 +505,8 @@ func TestDigestSign(t *testing.T) {
 			if tt.wantKeyName != "" {
 				assert.Equal(t, tt.wantKeyName, got.KeyName)
 			}
-			if tt.wantParamsSet {
-				assert.NotNil(t, got.ScopeParams)
+			if tt.checkScope != nil {
+				tt.checkScope(t, got)
 			}
 			assert.Equal(t, tt.wantOID, got.HashAlgorithmOid)
 		})
@@ -437,15 +526,18 @@ func TestDigestVerify(t *testing.T) {
 	require.NoError(t, err)
 
 	tests := []struct {
-		name          string
-		req           *DigestVerifyRequest
-		wantParamsSet bool
-		wantOID       string
+		name       string
+		req        *DigestVerifyRequest
+		wantOID    string
+		checkScope func(*testing.T, *messages.DigestVerifyRequest)
 	}{
 		{
-			name:          "with_no_context",
-			req:           NewDigestVerifyRequest("k1", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256),
-			wantParamsSet: true,
+			name: "with_no_context",
+			req:  NewDigestVerifyRequest("k1", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256),
+			checkScope: func(t *testing.T, got *messages.DigestVerifyRequest) {
+				_, ok := got.ScopeParams.(*messages.DigestVerifyRequest_NoContext)
+				assert.True(t, ok, "expected NoContext scope")
+			},
 		},
 		{
 			name:    "with_hash_oid",
@@ -453,14 +545,23 @@ func TestDigestVerify(t *testing.T) {
 			wantOID: "2.16.840.1.101.3.4.2.1",
 		},
 		{
-			name:          "with_domain_context",
-			req:           NewDigestVerifyRequest("k2", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithContextParams([]byte("my-protocol")),
-			wantParamsSet: true,
+			name: "with_domain_context",
+			req:  NewDigestVerifyRequest("k2", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithContextParams([]byte("my-protocol")),
+			checkScope: func(t *testing.T, got *messages.DigestVerifyRequest) {
+				p, ok := got.ScopeParams.(*messages.DigestVerifyRequest_DomainContext)
+				require.True(t, ok, "expected DomainContext scope")
+				assert.Equal(t, []byte("my-protocol"), p.DomainContext.Context)
+			},
 		},
 		{
-			name:          "with_vendor_context",
-			req:           vendorReq,
-			wantParamsSet: true,
+			name: "with_vendor_context",
+			req:  vendorReq,
+			checkScope: func(t *testing.T, got *messages.DigestVerifyRequest) {
+				p, ok := got.ScopeParams.(*messages.DigestVerifyRequest_VendorContext)
+				require.True(t, ok, "expected VendorContext scope")
+				assert.Equal(t, "vendor", p.VendorContext.Params.Vendor)
+				assert.Equal(t, "Ed25519", p.VendorContext.Params.AlgorithmName)
+			},
 		},
 	}
 	for _, tt := range tests {
@@ -468,8 +569,8 @@ func TestDigestVerify(t *testing.T) {
 			_, err := client.DigestVerify(ctx, tt.req)
 			require.NoError(t, err)
 			got := lastReq[*messages.DigestVerifyRequest](mock)
-			if tt.wantParamsSet {
-				assert.NotNil(t, got.ScopeParams)
+			if tt.checkScope != nil {
+				tt.checkScope(t, got)
 			}
 			assert.Equal(t, tt.wantOID, got.HashAlgorithmOid)
 		})
@@ -486,21 +587,29 @@ func TestGenerateMAC(t *testing.T) {
 	vendorReq, err := NewGenerateMACRequest("k3", []byte("msg")).WithVendorParams("vendor", "HMAC")
 	require.NoError(t, err)
 	tests := []struct {
-		name          string
-		req           *GenerateMACRequest
-		wantKeyName   string
-		wantParamsSet bool
+		name        string
+		req         *GenerateMACRequest
+		wantKeyName string
+		checkScope  func(*testing.T, *messages.GenerateMACRequest)
 	}{
 		{
-			name:          "with_no_params",
-			req:           NewGenerateMACRequest("k1", []byte("msg")),
-			wantKeyName:   "k1",
-			wantParamsSet: true,
+			name:        "with_no_params",
+			req:         NewGenerateMACRequest("k1", []byte("msg")),
+			wantKeyName: "k1",
+			checkScope: func(t *testing.T, got *messages.GenerateMACRequest) {
+				_, ok := got.ScopeParams.(*messages.GenerateMACRequest_NoParams)
+				assert.True(t, ok, "expected NoParams scope")
+			},
 		},
 		{
-			name:          "with_vendor_params",
-			req:           vendorReq,
-			wantParamsSet: true,
+			name: "with_vendor_params",
+			req:  vendorReq,
+			checkScope: func(t *testing.T, got *messages.GenerateMACRequest) {
+				p, ok := got.ScopeParams.(*messages.GenerateMACRequest_VendorParams)
+				require.True(t, ok, "expected VendorParams scope")
+				assert.Equal(t, "vendor", p.VendorParams.Params.Vendor)
+				assert.Equal(t, "HMAC", p.VendorParams.Params.AlgorithmName)
+			},
 		},
 	}
 	for _, tt := range tests {
@@ -511,8 +620,8 @@ func TestGenerateMAC(t *testing.T) {
 			if tt.wantKeyName != "" {
 				assert.Equal(t, tt.wantKeyName, got.KeyName)
 			}
-			if tt.wantParamsSet {
-				assert.NotNil(t, got.ScopeParams)
+			if tt.checkScope != nil {
+				tt.checkScope(t, got)
 			}
 		})
 	}
@@ -530,21 +639,29 @@ func TestVerifyMAC(t *testing.T) {
 	vendorReq, err := NewVerifyMACRequest("k3", []byte("msg"), []byte("mac"), meta).WithVendorParams("vendor", "HMAC")
 	require.NoError(t, err)
 	tests := []struct {
-		name          string
-		req           *VerifyMACRequest
-		wantKeyName   string
-		wantParamsSet bool
+		name        string
+		req         *VerifyMACRequest
+		wantKeyName string
+		checkScope  func(*testing.T, *messages.VerifyMACRequest)
 	}{
 		{
-			name:          "with_no_params",
-			req:           NewVerifyMACRequest("k1", []byte("msg"), []byte("mac"), meta),
-			wantKeyName:   "k1",
-			wantParamsSet: true,
+			name:        "with_no_params",
+			req:         NewVerifyMACRequest("k1", []byte("msg"), []byte("mac"), meta),
+			wantKeyName: "k1",
+			checkScope: func(t *testing.T, got *messages.VerifyMACRequest) {
+				_, ok := got.ScopeParams.(*messages.VerifyMACRequest_NoParams)
+				assert.True(t, ok, "expected NoParams scope")
+			},
 		},
 		{
-			name:          "with_vendor_params",
-			req:           vendorReq,
-			wantParamsSet: true,
+			name: "with_vendor_params",
+			req:  vendorReq,
+			checkScope: func(t *testing.T, got *messages.VerifyMACRequest) {
+				p, ok := got.ScopeParams.(*messages.VerifyMACRequest_VendorParams)
+				require.True(t, ok, "expected VendorParams scope")
+				assert.Equal(t, "vendor", p.VendorParams.Params.Vendor)
+				assert.Equal(t, "HMAC", p.VendorParams.Params.AlgorithmName)
+			},
 		},
 	}
 	for _, tt := range tests {
@@ -555,8 +672,8 @@ func TestVerifyMAC(t *testing.T) {
 			if tt.wantKeyName != "" {
 				assert.Equal(t, tt.wantKeyName, got.KeyName)
 			}
-			if tt.wantParamsSet {
-				assert.NotNil(t, got.ScopeParams)
+			if tt.checkScope != nil {
+				tt.checkScope(t, got)
 			}
 		})
 	}
