@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"fmt"
 
+	"github.ibm.com/citius/go-sdk/client/common"
 	"github.ibm.com/citius/go-sdk/gen/go/messages"
 	"github.ibm.com/citius/go-sdk/gen/go/types"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -368,7 +369,13 @@ type DigestSignRequest struct {
 // The method [WithUserContext] can be used to set optional user-defined context key-value pairs
 // for the request, which are intended for use in logging and auditing. They are not operational
 // parameters for the operation.
-func NewDigestSignRequest(keyName string, digest []byte, hashAlgorithm types.HashAlgorithm) *DigestSignRequest {
+//
+// Available options:
+//   - WithHashAlgorithmOID(string): sets the hash algorithm OID for signing, for algorithms that are not defined as part of
+//     the standard set of hash algorithms. The OID must match the hash algorithm used to produce the digest. The OID must be
+//     set if the hash algorithm is set to [types.HashAlgorithm_HASH_ALGORITHM_OTHER].
+func NewDigestSignRequest(keyName string, digest []byte, hashAlgorithm types.HashAlgorithm, opts ...Option) *DigestSignRequest {
+	opt := getOpts(opts...)
 	return &DigestSignRequest{inner: &messages.DigestSignRequest{
 		KeyName:       keyName,
 		Digest:        digest,
@@ -376,12 +383,17 @@ func NewDigestSignRequest(keyName string, digest []byte, hashAlgorithm types.Has
 		ScopeParams: &messages.DigestSignRequest_NoContext{
 			NoContext: &types.NoParams{},
 		},
+		HashAlgorithmOid: opt.withHashAlgorithmOID,
 	}}
 }
 
 // Sets the domain separation context for signing. The context may be nil or empty.
-func (r *DigestSignRequest) WithContextParams(ctx *types.SignatureDomainContext) *DigestSignRequest {
-	r.inner.ScopeParams = &messages.DigestSignRequest_DomainContext{DomainContext: ctx}
+func (r *DigestSignRequest) WithContextParams(context []byte) *DigestSignRequest {
+	r.inner.ScopeParams = &messages.DigestSignRequest_DomainContext{
+		DomainContext: &types.SignatureDomainContext{
+			Context: context,
+		},
+	}
 	return r
 }
 
@@ -394,17 +406,15 @@ func (r *DigestSignRequest) WithContextParams(ctx *types.SignatureDomainContext)
 //     The content of the map must be serializable to JSON. Cannot be used together with WithRawVendorParams.
 //   - WithRawVendorParams([]byte): sets the vendor parameters with a raw byte slice. Cannot be
 //     used together with WithGenericVendorParams.
-func (r *DigestSignRequest) WithVendorParams(ctx *types.VendorSignatureContext) *DigestSignRequest {
-	r.inner.ScopeParams = &messages.DigestSignRequest_VendorContext{VendorContext: ctx}
-	return r
-}
-
-// Set the hash algorithm OID for signing, for algorithms that are not defined as part of
-// the standard set of hash algorithms. The OID must match the hash algorithm used to produce the digest.
-// The hash algorithm must be [types.HashAlgorithm_HASH_ALGORITHM_OTHER] for the OID to be considered.
-func (r *DigestSignRequest) WithHashAlgorithmOID(oid string) *DigestSignRequest {
-	r.inner.HashAlgorithmOid = oid
-	return r
+func (r *DigestSignRequest) WithVendorParams(vendor string, algorithmName string, opts ...Option) (*DigestSignRequest, error) {
+	params, err := vendorParamsToProto(vendor, algorithmName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	r.inner.ScopeParams = &messages.DigestSignRequest_VendorContext{
+		VendorContext: &types.VendorSignatureContext{Params: params},
+	}
+	return r, nil
 }
 
 // Sets user-defined context key-value pairs for the request. This context is intended
@@ -432,16 +442,23 @@ type DigestVerifyRequest struct {
 // Only one scope-specific set of parameters can be set. If multiple are set, the
 // last one takes precedence.
 //
+// Available options:
+//   - WithHashAlgorithmOID(string): sets the hash algorithm OID for signing, for algorithms that are not defined as part of
+//     the standard set of hash algorithms. The OID must match the hash algorithm used to produce the digest. The OID must be
+//     set if the hash algorithm is set to [types.HashAlgorithm_HASH_ALGORITHM_OTHER].
+//
 // The method [WithUserContext] can be used to set optional user-defined context key-value pairs
 // for the request, which are intended for use in logging and auditing. They are not operational
 // parameters for the operation.
-func NewDigestVerifyRequest(keyName string, digest, signature []byte, metadata *Metadata, hashAlgorithm types.HashAlgorithm) *DigestVerifyRequest {
+func NewDigestVerifyRequest(keyName string, digest, signature []byte, metadata *Metadata, hashAlgorithm types.HashAlgorithm, opts ...Option) *DigestVerifyRequest {
+	opt := getOpts(opts...)
 	return &DigestVerifyRequest{inner: &messages.DigestVerifyRequest{
-		KeyName:       keyName,
-		Digest:        digest,
-		Signature:     signature,
-		Metadata:      metadata.build(),
-		HashAlgorithm: hashAlgorithm,
+		KeyName:          keyName,
+		Digest:           digest,
+		Signature:        signature,
+		Metadata:         metadata.build(),
+		HashAlgorithm:    hashAlgorithm,
+		HashAlgorithmOid: opt.withHashAlgorithmOID,
 		ScopeParams: &messages.DigestVerifyRequest_NoContext{
 			NoContext: &types.NoParams{},
 		},
@@ -449,23 +466,19 @@ func NewDigestVerifyRequest(keyName string, digest, signature []byte, metadata *
 }
 
 // Sets the domain separation context for verification. Must match the context used during signing.
-func (r *DigestVerifyRequest) WithDomainContext(ctx *types.SignatureDomainContext) *DigestVerifyRequest {
-	r.inner.ScopeParams = &messages.DigestVerifyRequest_DomainContext{DomainContext: ctx}
+func (r *DigestVerifyRequest) WithContextParams(context []byte) *DigestVerifyRequest {
+	r.inner.ScopeParams = &messages.DigestVerifyRequest_DomainContext{DomainContext: &types.SignatureDomainContext{Context: context}}
 	return r
 }
 
 // Sets vendor-specific parameters for verification. See [VerifyRequest.WithVendorParams] for option documentation.
-func (r *DigestVerifyRequest) WithVendorContext(ctx *types.VendorSignatureContext) *DigestVerifyRequest {
-	r.inner.ScopeParams = &messages.DigestVerifyRequest_VendorContext{VendorContext: ctx}
-	return r
-}
-
-// Set the hash algorithm OID for verification, for algorithms that are not defined as part of
-// the standard set of hash algorithms. The OID must match the hash algorithm used to produce the digest.
-// The hash algorithm must be [types.HashAlgorithm_HASH_ALGORITHM_OTHER] for the OID to be considered.
-func (r *DigestVerifyRequest) WithHashAlgorithmOID(oid string) *DigestVerifyRequest {
-	r.inner.HashAlgorithmOid = oid
-	return r
+func (r *DigestVerifyRequest) WithVendorParams(vendor string, algorithmName string, opts ...Option) (*DigestVerifyRequest, error) {
+	params, err := vendorParamsToProto(vendor, algorithmName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	r.inner.ScopeParams = &messages.DigestVerifyRequest_VendorContext{VendorContext: &types.VendorSignatureContext{Params: params}}
+	return r, nil
 }
 
 // Sets user-defined context key-value pairs for the request. This context is intended
@@ -480,30 +493,53 @@ func (r *DigestVerifyRequest) build() *messages.DigestVerifyRequest { return r.i
 // ── GenerateMAC ───────────────────────────────────────────────────────────────
 
 // GenerateMACRequest builds a GenerateMAC request. Exactly one scope param
-// With* method must be called.
+// With*Params method must be called.
 type GenerateMACRequest struct {
 	inner *messages.GenerateMACRequest
 }
 
+// Creates a new [GenerateMACRequest] with the required parameters keyName, and message
+// ready for performing a MAC signing operation without additional operational parameters.
+//
+// Scope-specific operational parameters can be set with the With*Params methods on [GenerateMACRequest].
+// Only one scope-specific set of parameters can be set. If multiple are set, the
+// last one takes precedence.
+//
+// The method [WithUserContext] can be used to set optional user-defined context key-value pairs
+// for the request, which are intended for use in logging and auditing. They are not operational
+// parameters for the operation.
 func NewGenerateMACRequest(keyName string, message []byte) *GenerateMACRequest {
-	return &GenerateMACRequest{inner: &messages.GenerateMACRequest{KeyName: keyName, Message: message}}
+	return &GenerateMACRequest{
+		inner: &messages.GenerateMACRequest{
+			KeyName: keyName,
+			Message: message,
+			ScopeParams: &messages.GenerateMACRequest_NoParams{
+				NoParams: &types.NoParams{},
+			},
+		},
+	}
 }
 
-func (r *GenerateMACRequest) WithNoParams() *GenerateMACRequest {
-	r.inner.ScopeParams = &messages.GenerateMACRequest_NoParams{NoParams: &types.NoParams{}}
-	return r
+// Sets vendor-specific parameters for MAC signature. If the algorithm is not vendor-specific, then
+// the vendor paramaters may be omitted (set to nil or empty). The algorithm name must be set and
+// must match the algorithm backed by the request's key.
+//
+// Available options:
+//   - WithGenericVendorParams(map\[string\]any): sets the vendor parameters with a generic map.
+//     The content of the map must be serializable to JSON. Cannot be used together with WithRawVendorParams.
+//   - WithRawVendorParams([]byte): sets the vendor parameters with a raw byte slice. Cannot be
+//     used together with WithGenericVendorParams.
+func (r *GenerateMACRequest) WithVendorParams(vendor string, algorithmName string, opts ...Option) (*GenerateMACRequest, error) {
+	params, err := vendorParamsToProto(vendor, algorithmName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	r.inner.ScopeParams = &messages.GenerateMACRequest_VendorParams{VendorParams: &types.VendorMacParams{Params: params}}
+	return r, nil
 }
 
-func (r *GenerateMACRequest) WithCustomizableParams(p *types.CustomizableMacParams) *GenerateMACRequest {
-	r.inner.ScopeParams = &messages.GenerateMACRequest_CustomizableParams{CustomizableParams: p}
-	return r
-}
-
-func (r *GenerateMACRequest) WithVendorParams(p *types.VendorMacParams) *GenerateMACRequest {
-	r.inner.ScopeParams = &messages.GenerateMACRequest_VendorParams{VendorParams: p}
-	return r
-}
-
+// Sets user-defined context key-value pairs for the request. This context is intended
+// for use in logging and auditing, and should not contain sensitive information.
 func (r *GenerateMACRequest) WithUserContext(ctx map[string]string) *GenerateMACRequest {
 	r.inner.UserContext = ctx
 	return r
@@ -519,30 +555,40 @@ type VerifyMACRequest struct {
 	inner *messages.VerifyMACRequest
 }
 
+// Creates a new [VerifyMACRequest] with the required parameters keyName, and message
+// ready for performing a MAC verification operation without additional operational parameters.
+//
+// Scope-specific operational parameters can be set with the With*Params methods on [VerifyMACRequest].
+// Only one scope-specific set of parameters can be set. If multiple are set, the
+// last one takes precedence.
+//
+// The method [WithUserContext] can be used to set optional user-defined context key-value pairs
+// for the request, which are intended for use in logging and auditing. They are not operational
+// parameters for the operation.
 func NewVerifyMACRequest(keyName string, message, mac []byte, metadata *Metadata) *VerifyMACRequest {
 	return &VerifyMACRequest{inner: &messages.VerifyMACRequest{
 		KeyName:  keyName,
 		Message:  message,
 		Mac:      mac,
 		Metadata: metadata.build(),
+		ScopeParams: &messages.VerifyMACRequest_NoParams{
+			NoParams: &types.NoParams{},
+		},
 	}}
 }
 
-func (r *VerifyMACRequest) WithNoParams() *VerifyMACRequest {
-	r.inner.ScopeParams = &messages.VerifyMACRequest_NoParams{NoParams: &types.NoParams{}}
-	return r
+// Sets vendor-specific parameters for MAC verification. See [GenerateMACRequest.WithVendorParams] for option documentation.
+func (r *VerifyMACRequest) WithVendorParams(vendor string, algorithmName string, opts ...Option) (*VerifyMACRequest, error) {
+	params, err := vendorParamsToProto(vendor, algorithmName, opts...)
+	if err != nil {
+		return nil, err
+	}
+	r.inner.ScopeParams = &messages.VerifyMACRequest_VendorParams{VendorParams: &types.VendorMacParams{Params: params}}
+	return r, nil
 }
 
-func (r *VerifyMACRequest) WithCustomizableParams(p *types.CustomizableMacParams) *VerifyMACRequest {
-	r.inner.ScopeParams = &messages.VerifyMACRequest_CustomizableParams{CustomizableParams: p}
-	return r
-}
-
-func (r *VerifyMACRequest) WithVendorParams(p *types.VendorMacParams) *VerifyMACRequest {
-	r.inner.ScopeParams = &messages.VerifyMACRequest_VendorParams{VendorParams: p}
-	return r
-}
-
+// Sets user-defined context key-value pairs for the request. This context is intended
+// for use in logging and auditing, and should not contain sensitive information.
 func (r *VerifyMACRequest) WithUserContext(ctx map[string]string) *VerifyMACRequest {
 	r.inner.UserContext = ctx
 	return r
@@ -552,92 +598,167 @@ func (r *VerifyMACRequest) build() *messages.VerifyMACRequest { return r.inner }
 
 // ── Digest ────────────────────────────────────────────────────────────────────
 
-// DigestRequest builds a Digest request. Exactly one of WithTemplateId or
-// WithScopeSpec must be called.
+// DigestRequest builds a Digest request.
 type DigestRequest struct {
-	inner *messages.DigestRequest
+	data          []byte
+	templateId    string
+	policyName    string
+	securityProps *common.SecurityProperties
+	userContext   map[string]string
 }
 
-func NewDigestRequest(data []byte) *DigestRequest {
-	return &DigestRequest{inner: &messages.DigestRequest{Data: data}}
+// Creates a new DigestRequest with the required parameter data.
+// At least one option must be set for the request to be valid.
+//
+// Available options:
+//   - WithTemplateId(string): sets the template ID for algorithm selection.
+//   - WithPolicy(string): sets the policy name for algorithm selection.
+//   - WithSecurityProperties(*common.SecurityProperties): sets the minimum security requirements for algorithm selection.
+func NewDigestRequest(data []byte, opts ...Option) (*DigestRequest, error) {
+	opt := getOpts(opts...)
+	if opt.withTemplateId == "" && opt.withPolicy == "" && opt.withSecurityProperties == nil {
+		return nil, fmt.Errorf("at least one of template ID, policy name or security properties must be set for DigestRequest")
+	}
+	// TODO: Update when API supports optional template IDs together with scope spec
+	if opt.withTemplateId != "" && (opt.withPolicy != "" || opt.withSecurityProperties != nil) {
+		return nil, fmt.Errorf("template ID cannot be used together with policy name or security properties for DigestRequest")
+	}
+	return &DigestRequest{
+		data:          data,
+		templateId:    opt.withTemplateId,
+		policyName:    opt.withPolicy,
+		securityProps: opt.withSecurityProperties,
+	}, nil
 }
 
-func (r *DigestRequest) WithTemplateId(id string) *DigestRequest {
-	r.inner.AlgorithmSelection = &messages.DigestRequest_TemplateId{TemplateId: id}
-	return r
-}
-
-func (r *DigestRequest) WithScopeSpec(s *types.ScopeSpecification) *DigestRequest {
-	r.inner.AlgorithmSelection = &messages.DigestRequest_ScopeSpec{ScopeSpec: s}
-	return r
-}
-
-func (r *DigestRequest) WithPolicyName(policy string) *DigestRequest {
-	r.inner.PolicyName = policy
-	return r
-}
-
+// Sets user-defined context key-value pairs for the request. This context is intended
+// for use in logging and auditing, and should not contain sensitive information.
 func (r *DigestRequest) WithUserContext(ctx map[string]string) *DigestRequest {
-	r.inner.UserContext = ctx
+	r.userContext = ctx
 	return r
 }
 
-func (r *DigestRequest) build() *messages.DigestRequest { return r.inner }
+func (r *DigestRequest) build() *messages.DigestRequest {
+	res := &messages.DigestRequest{
+		Data:        r.data,
+		PolicyName:  r.policyName,
+		UserContext: r.userContext,
+	}
+	if r.templateId != "" {
+		res.AlgorithmSelection = &messages.DigestRequest_TemplateId{TemplateId: r.templateId}
+	} else {
+		res.AlgorithmSelection = &messages.DigestRequest_ScopeSpec{
+			ScopeSpec: &types.ScopeSpecification{
+				ScopeSpec: &types.ScopeSpecification_Hash{
+					Hash: &types.HashScopeSpec{
+						Scope:    types.HashScope_HASH_SCOPE_STANDARD,
+						Security: r.securityProps.ToProto(),
+					},
+				},
+			},
+		}
+	}
+	return res
+}
 
 // ── Xof ───────────────────────────────────────────────────────────────────────
 
-// XofRequest builds an Xof request. Exactly one of WithTemplateId or
-// WithScopeSpec must be called.
+// XofRequest builds a Xof request, which is used for performing arbitrary extendable-output function computations,
+// such as XOF-based hashing or KDF operations.
 type XofRequest struct {
-	inner *messages.XofRequest
+	data              []byte
+	outputLengthBytes uint32
+	templateId        string
+	policyName        string
+	securityProps     *common.SecurityProperties
+	userContext       map[string]string
 }
 
-func NewXofRequest(data []byte, outputLengthBytes uint32) *XofRequest {
-	return &XofRequest{inner: &messages.XofRequest{Data: data, OutputLengthBytes: outputLengthBytes}}
+// Creates a new XofRequest with the required parameter data, and output length in bytes.
+// At least one option must be set for the request to be valid.
+//
+// Available options:
+//   - WithTemplateId(string): sets the template ID for algorithm selection.
+//   - WithPolicy(string): sets the policy name for algorithm selection.
+//   - WithSecurityProperties(*common.SecurityProperties): sets the minimum security requirements for algorithm selection.
+func NewXofRequest(data []byte, outputLengthBytes uint32, opts ...Option) (*XofRequest, error) {
+	opt := getOpts(opts...)
+	if opt.withTemplateId == "" && opt.withPolicy == "" && opt.withSecurityProperties == nil {
+		return nil, fmt.Errorf("at least one of template ID, policy name or security properties must be set for XofRequest")
+	}
+	// TODO: Update when API supports optional template IDs together with scope spec
+	if opt.withTemplateId != "" && (opt.withPolicy != "" || opt.withSecurityProperties != nil) {
+		return nil, fmt.Errorf("template ID cannot be used together with policy name or security properties for XofRequest")
+	}
+	return &XofRequest{
+		data:              data,
+		outputLengthBytes: outputLengthBytes,
+		templateId:        opt.withTemplateId,
+		policyName:        opt.withPolicy,
+		securityProps:     opt.withSecurityProperties,
+	}, nil
 }
 
-func (r *XofRequest) WithTemplateId(id string) *XofRequest {
-	r.inner.AlgorithmSelection = &messages.XofRequest_TemplateId{TemplateId: id}
-	return r
-}
-
-func (r *XofRequest) WithScopeSpec(s *types.ScopeSpecification) *XofRequest {
-	r.inner.AlgorithmSelection = &messages.XofRequest_ScopeSpec{ScopeSpec: s}
-	return r
-}
-
-func (r *XofRequest) WithPolicyName(policy string) *XofRequest {
-	r.inner.PolicyName = policy
-	return r
-}
-
+// Sets user-defined context key-value pairs for the request. This context is intended
+// for use in logging and auditing, and should not contain sensitive information.
 func (r *XofRequest) WithUserContext(ctx map[string]string) *XofRequest {
-	r.inner.UserContext = ctx
+	r.userContext = ctx
 	return r
 }
 
-func (r *XofRequest) build() *messages.XofRequest { return r.inner }
+func (r *XofRequest) build() *messages.XofRequest {
+	res := &messages.XofRequest{
+		Data:              r.data,
+		OutputLengthBytes: r.outputLengthBytes,
+		PolicyName:        r.policyName,
+		UserContext:       r.userContext,
+	}
+	if r.templateId != "" {
+		res.AlgorithmSelection = &messages.XofRequest_TemplateId{TemplateId: r.templateId}
+		return res
+	}
+	res.AlgorithmSelection = &messages.XofRequest_ScopeSpec{
+		ScopeSpec: &types.ScopeSpecification{
+			ScopeSpec: &types.ScopeSpecification_Hash{
+				Hash: &types.HashScopeSpec{
+					Scope:    types.HashScope_HASH_SCOPE_XOF,
+					Security: r.securityProps.ToProto(),
+				},
+			},
+		},
+	}
+	return res
+}
 
 // ── GenerateRandom ────────────────────────────────────────────────────────────
 
+// GenerateRandomRequest builds a GenerateRandom request, which is used for generating random bytes.
 type GenerateRandomRequest struct {
 	inner *messages.GenerateRandomRequest
 }
 
-func NewGenerateRandomRequest(numBytes uint32) *GenerateRandomRequest {
-	return &GenerateRandomRequest{inner: &messages.GenerateRandomRequest{NumBytes: numBytes}}
+// Creates a new [GenerateRandomRequest] with the required parameter numBytes.
+// At least one option must be set for the request to be valid.
+//
+// Available options:
+//   - WithProviderId(string): sets the provider ID for RNG implementation selection.
+//   - WithPolicy(string): sets the policy name for algorithm selection.
+func NewGenerateRandomRequest(numBytes uint32, opts ...Option) (*GenerateRandomRequest, error) {
+	opt := getOpts(opts...)
+	if opt.withProviderId == "" && opt.withPolicy == "" {
+		return nil, fmt.Errorf("at least one of provider ID or policy name must be set for GenerateRandomRequest")
+	}
+	return &GenerateRandomRequest{
+		inner: &messages.GenerateRandomRequest{
+			NumBytes:   numBytes,
+			PolicyName: opt.withPolicy,
+			ProviderId: opt.withProviderId,
+		},
+	}, nil
 }
 
-func (r *GenerateRandomRequest) WithProviderId(id string) *GenerateRandomRequest {
-	r.inner.ProviderId = id
-	return r
-}
-
-func (r *GenerateRandomRequest) WithPolicyName(policy string) *GenerateRandomRequest {
-	r.inner.PolicyName = policy
-	return r
-}
-
+// Sets the user-defined context key-value pairs for the request. This context is intended
+// for use in logging and auditing, and should not contain sensitive information.
 func (r *GenerateRandomRequest) WithUserContext(ctx map[string]string) *GenerateRandomRequest {
 	r.inner.UserContext = ctx
 	return r
@@ -647,24 +768,30 @@ func (r *GenerateRandomRequest) build() *messages.GenerateRandomRequest { return
 
 // ── SeedRandom ────────────────────────────────────────────────────────────────
 
+// SeedRandomRequest builds a SeedRandom request, which is used for seeding a random
+// number generator's entropy pool.
 type SeedRandomRequest struct {
 	inner *messages.SeedRandomRequest
 }
 
-func NewSeedRandomRequest(seed []byte) *SeedRandomRequest {
-	return &SeedRandomRequest{inner: &messages.SeedRandomRequest{Seed: seed}}
+// Creates a new [SeedRandomRequest] with the required parameter seed, and provider ID,
+// ready to seed the provider RNG's entropy pool with the provided seed without additional parameters.
+//
+// Available options:
+//   - WithPolicy(string): sets the policy name for the request, which is used for governance over seeding.
+func NewSeedRandomRequest(seed []byte, providerID string, opts ...Option) *SeedRandomRequest {
+	opt := getOpts(opts...)
+	return &SeedRandomRequest{
+		inner: &messages.SeedRandomRequest{
+			Seed:       seed,
+			ProviderId: providerID,
+			PolicyName: opt.withPolicy,
+		},
+	}
 }
 
-func (r *SeedRandomRequest) WithProviderId(id string) *SeedRandomRequest {
-	r.inner.ProviderId = id
-	return r
-}
-
-func (r *SeedRandomRequest) WithPolicyName(policy string) *SeedRandomRequest {
-	r.inner.PolicyName = policy
-	return r
-}
-
+// Sets the user-defined context key-value pairs for the request. This context is intended
+// for use in logging and auditing, and should not contain sensitive information.
 func (r *SeedRandomRequest) WithUserContext(ctx map[string]string) *SeedRandomRequest {
 	r.inner.UserContext = ctx
 	return r

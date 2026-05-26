@@ -1,5 +1,7 @@
 package crypto
 
+import "github.ibm.com/citius/go-sdk/client/common"
+
 func getOpts(opt ...Option) options {
 	opts := getDefaultOptions()
 	for _, o := range opt {
@@ -21,6 +23,13 @@ type options struct {
 	// Vendor-specific options
 	withGenericVendorParams map[string]any
 	withRawVendorParams     []byte
+
+	// keyless operations specific options
+	withSecurityProperties *common.SecurityProperties
+	withPolicy             string
+	withTemplateId         string
+	withProviderId         string
+	withHashAlgorithmOID   string
 }
 
 func getDefaultOptions() options {
@@ -30,6 +39,11 @@ func getDefaultOptions() options {
 		withTweakBytes:          nil,
 		withGenericVendorParams: nil,
 		withRawVendorParams:     nil,
+		withSecurityProperties:  nil,
+		withPolicy:              "",
+		withTemplateId:          "",
+		withProviderId:          "",
+		withHashAlgorithmOID:    "",
 	}
 }
 
@@ -66,5 +80,43 @@ func WithGenericVendorParams(params map[string]any) Option {
 func WithRawVendorParams(params []byte) Option {
 	return func(o *options) {
 		o.withRawVendorParams = params
+	}
+}
+
+// WithSecurityProperties sets the security properties for the operation,
+// which may be used to select among multiple implementations of a cryptographic primitive.
+func WithSecurityProperties(props *common.SecurityProperties) Option {
+	return func(o *options) {
+		o.withSecurityProperties = props
+	}
+}
+
+// WithPolicy sets the policy name to select a specific implementation of a cryptographic primitive.
+func WithPolicy(policy string) Option {
+	return func(o *options) {
+		o.withPolicy = policy
+	}
+}
+
+// WithTemplateId sets the template ID to select a specific algorithm of a cryptographic primitive.
+func WithTemplateId(id string) Option {
+	return func(o *options) {
+		o.withTemplateId = id
+	}
+}
+
+// WithProviderId sets the provider ID to select a specific provider implementation for the operation.
+func WithProviderId(id string) Option {
+	return func(o *options) {
+		o.withProviderId = id
+	}
+}
+
+// WithHashAlgorithmOID sets the hash algorithm OID for signing, for algorithms that are not defined as part of
+// the standard set of hash algorithms. The OID must match the hash algorithm used to produce the digest. The OID must be
+// set if the hash algorithm is set to [types.HashAlgorithm_HASH_ALGORITHM_OTHER].
+func WithHashAlgorithmOID(oid string) Option {
+	return func(o *options) {
+		o.withHashAlgorithmOID = oid
 	}
 }

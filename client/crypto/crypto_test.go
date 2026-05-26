@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.ibm.com/citius/go-sdk/client/common"
 	"github.ibm.com/citius/go-sdk/client/config"
 	"github.ibm.com/citius/go-sdk/gen/go/messages"
 	"github.ibm.com/citius/go-sdk/gen/go/services"
@@ -376,6 +377,8 @@ func TestDigestSign(t *testing.T) {
 	client := newClient(conn, 0)
 	ctx := context.Background()
 
+	vendorReq, err := NewDigestSignRequest("k3", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithVendorParams("vendor", "Ed25519")
+	require.NoError(t, err)
 	tests := []struct {
 		name          string
 		req           *DigestSignRequest
@@ -391,17 +394,17 @@ func TestDigestSign(t *testing.T) {
 		},
 		{
 			name:          "with_domain_context",
-			req:           NewDigestSignRequest("k2", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithContextParams(&types.SignatureDomainContext{}),
+			req:           NewDigestSignRequest("k2", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithContextParams([]byte("my-protocol")),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_vendor_context",
-			req:           NewDigestSignRequest("k3", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithVendorParams(&types.VendorSignatureContext{}),
+			req:           vendorReq,
 			wantParamsSet: true,
 		},
 		{
 			name:    "with_hash_algorithm_oid",
-			req:     NewDigestSignRequest("k4", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithHashAlgorithmOID("2.16.840.1.101.3.4.2.1"),
+			req:     NewDigestSignRequest("k4", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256, WithHashAlgorithmOID("2.16.840.1.101.3.4.2.1")),
 			wantOID: "2.16.840.1.101.3.4.2.1",
 		},
 	}
@@ -430,6 +433,9 @@ func TestDigestVerify(t *testing.T) {
 
 	meta := NewMetadata(0, "")
 
+	vendorReq, err := NewDigestVerifyRequest("k3", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithVendorParams("vendor", "Ed25519")
+	require.NoError(t, err)
+
 	tests := []struct {
 		name          string
 		req           *DigestVerifyRequest
@@ -443,8 +449,18 @@ func TestDigestVerify(t *testing.T) {
 		},
 		{
 			name:    "with_hash_oid",
-			req:     NewDigestVerifyRequest("k2", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithHashAlgorithmOID("2.16.840.1.101.3.4.2.1"),
+			req:     NewDigestVerifyRequest("k2", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256, WithHashAlgorithmOID("2.16.840.1.101.3.4.2.1")),
 			wantOID: "2.16.840.1.101.3.4.2.1",
+		},
+		{
+			name:          "with_domain_context",
+			req:           NewDigestVerifyRequest("k2", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithContextParams([]byte("my-protocol")),
+			wantParamsSet: true,
+		},
+		{
+			name:          "with_vendor_context",
+			req:           vendorReq,
+			wantParamsSet: true,
 		},
 	}
 	for _, tt := range tests {
@@ -467,6 +483,8 @@ func TestGenerateMAC(t *testing.T) {
 	client := newClient(conn, 0)
 	ctx := context.Background()
 
+	vendorReq, err := NewGenerateMACRequest("k3", []byte("msg")).WithVendorParams("vendor", "HMAC")
+	require.NoError(t, err)
 	tests := []struct {
 		name          string
 		req           *GenerateMACRequest
@@ -475,18 +493,13 @@ func TestGenerateMAC(t *testing.T) {
 	}{
 		{
 			name:          "with_no_params",
-			req:           NewGenerateMACRequest("k1", []byte("msg")).WithNoParams(),
+			req:           NewGenerateMACRequest("k1", []byte("msg")),
 			wantKeyName:   "k1",
 			wantParamsSet: true,
 		},
 		{
-			name:          "with_customizable_params",
-			req:           NewGenerateMACRequest("k2", []byte("msg")).WithCustomizableParams(&types.CustomizableMacParams{}),
-			wantParamsSet: true,
-		},
-		{
 			name:          "with_vendor_params",
-			req:           NewGenerateMACRequest("k3", []byte("msg")).WithVendorParams(&types.VendorMacParams{}),
+			req:           vendorReq,
 			wantParamsSet: true,
 		},
 	}
@@ -514,6 +527,8 @@ func TestVerifyMAC(t *testing.T) {
 
 	meta := NewMetadata(0, "")
 
+	vendorReq, err := NewVerifyMACRequest("k3", []byte("msg"), []byte("mac"), meta).WithVendorParams("vendor", "HMAC")
+	require.NoError(t, err)
 	tests := []struct {
 		name          string
 		req           *VerifyMACRequest
@@ -522,18 +537,13 @@ func TestVerifyMAC(t *testing.T) {
 	}{
 		{
 			name:          "with_no_params",
-			req:           NewVerifyMACRequest("k1", []byte("msg"), []byte("mac"), meta).WithNoParams(),
+			req:           NewVerifyMACRequest("k1", []byte("msg"), []byte("mac"), meta),
 			wantKeyName:   "k1",
 			wantParamsSet: true,
 		},
 		{
-			name:          "with_customizable_params",
-			req:           NewVerifyMACRequest("k2", []byte("msg"), []byte("mac"), meta).WithCustomizableParams(&types.CustomizableMacParams{}),
-			wantParamsSet: true,
-		},
-		{
 			name:          "with_vendor_params",
-			req:           NewVerifyMACRequest("k3", []byte("msg"), []byte("mac"), meta).WithVendorParams(&types.VendorMacParams{}),
+			req:           vendorReq,
 			wantParamsSet: true,
 		},
 	}
@@ -559,32 +569,38 @@ func TestDigest(t *testing.T) {
 	client := newClient(conn, 0)
 	ctx := context.Background()
 
+	mustCreateReq := func(data []byte, opts ...Option) *DigestRequest {
+		req, err := NewDigestRequest(data, opts...)
+		require.NoError(t, err)
+		return req
+	}
+
 	tests := []struct {
-		name             string
-		req              *DigestRequest
-		wantTemplateId   string
-		wantScopeSpecSet bool
-		wantPolicyName   string
-		wantUserCtx      bool
+		name              string
+		req               *DigestRequest
+		wantTemplateId    string
+		wantSecurityProps *common.SecurityProperties
+		wantPolicyName    string
+		wantUserCtx       bool
 	}{
 		{
 			name:           "with_template_id",
-			req:            NewDigestRequest([]byte("data")).WithTemplateId("sha256-tmpl"),
+			req:            mustCreateReq([]byte("data"), WithTemplateId("sha256-tmpl")),
 			wantTemplateId: "sha256-tmpl",
 		},
 		{
-			name:             "with_scope_spec",
-			req:              NewDigestRequest([]byte("data")).WithScopeSpec(&types.ScopeSpecification{}),
-			wantScopeSpecSet: true,
+			name:           "with_policy",
+			req:            mustCreateReq([]byte("data"), WithPolicy("policy")),
+			wantPolicyName: "policy",
 		},
 		{
-			name:           "with_policy_name",
-			req:            NewDigestRequest([]byte("data")).WithTemplateId("t").WithPolicyName("pol-1"),
-			wantPolicyName: "pol-1",
+			name:              "with_security_props",
+			req:               mustCreateReq([]byte("data"), WithSecurityProperties(&common.SecurityProperties{SecurityStrength: 128})),
+			wantSecurityProps: &common.SecurityProperties{SecurityStrength: 128},
 		},
 		{
 			name:        "with_user_context",
-			req:         NewDigestRequest([]byte("data")).WithTemplateId("t").WithUserContext(map[string]string{"k": "v"}),
+			req:         mustCreateReq([]byte("data"), WithTemplateId("t")).WithUserContext(map[string]string{"k": "v"}),
 			wantUserCtx: true,
 		},
 	}
@@ -598,8 +614,12 @@ func TestDigest(t *testing.T) {
 				require.True(t, ok)
 				assert.Equal(t, tt.wantTemplateId, sel.TemplateId)
 			}
-			if tt.wantScopeSpecSet {
-				assert.NotNil(t, got.AlgorithmSelection)
+			if tt.wantSecurityProps != nil {
+				scopeSpec, ok := got.AlgorithmSelection.(*messages.DigestRequest_ScopeSpec)
+				require.True(t, ok)
+				hashSpec, ok := scopeSpec.ScopeSpec.ScopeSpec.(*types.ScopeSpecification_Hash)
+				require.True(t, ok)
+				assert.Equal(t, tt.wantSecurityProps.ToProto(), hashSpec.Hash.Security)
 			}
 			assert.Equal(t, tt.wantPolicyName, got.PolicyName)
 			if tt.wantUserCtx {
@@ -609,6 +629,20 @@ func TestDigest(t *testing.T) {
 	}
 }
 
+func TestDigest_FailsIfMissingParams(t *testing.T) {
+	req, err := NewDigestRequest([]byte("data"))
+	require.Error(t, err)
+	assert.Nil(t, req)
+}
+
+func TestDigest_FailsIfTemplateIdWithOtherParams(t *testing.T) {
+	// TODO: Update when API supports optional template IDs together with scope spec
+	_, err := NewDigestRequest([]byte("data"), WithTemplateId("t"), WithPolicy("p"))
+	require.Error(t, err)
+	_, err = NewDigestRequest([]byte("data"), WithTemplateId("t"), WithSecurityProperties(&common.SecurityProperties{SecurityStrength: 128}))
+	require.Error(t, err)
+}
+
 // ── Xof ───────────────────────────────────────────────────────────────────────
 
 func TestXof(t *testing.T) {
@@ -616,24 +650,36 @@ func TestXof(t *testing.T) {
 	client := newClient(conn, 0)
 	ctx := context.Background()
 
+	mustCreateReq := func(data []byte, outputLen uint32, opts ...Option) *XofRequest {
+		req, err := NewXofRequest(data, outputLen, opts...)
+		require.NoError(t, err)
+		return req
+	}
 	tests := []struct {
-		name             string
-		req              *XofRequest
-		wantOutputLen    uint32
-		wantTemplateId   string
-		wantScopeSpecSet bool
+		name              string
+		req               *XofRequest
+		wantOutputLen     uint32
+		wantTemplateId    string
+		wantSecurityProps *common.SecurityProperties
+		wantPolicyName    string
 	}{
 		{
 			name:           "with_template_id",
-			req:            NewXofRequest([]byte("data"), 32).WithTemplateId("shake256"),
+			req:            mustCreateReq([]byte("data"), 32, WithTemplateId("shake256")),
 			wantOutputLen:  32,
 			wantTemplateId: "shake256",
 		},
 		{
-			name:             "with_scope_spec",
-			req:              NewXofRequest([]byte("data"), 64).WithScopeSpec(&types.ScopeSpecification{}),
-			wantOutputLen:    64,
-			wantScopeSpecSet: true,
+			name:              "with_security_props",
+			req:               mustCreateReq([]byte("data"), 64, WithSecurityProperties(&common.SecurityProperties{SecurityStrength: 128})),
+			wantOutputLen:     64,
+			wantSecurityProps: &common.SecurityProperties{SecurityStrength: 128},
+		},
+		{
+			name:           "with_policy",
+			req:            mustCreateReq([]byte("data"), 64, WithPolicy("pol")),
+			wantOutputLen:  64,
+			wantPolicyName: "pol",
 		},
 	}
 	for _, tt := range tests {
@@ -647,11 +693,30 @@ func TestXof(t *testing.T) {
 				require.True(t, ok)
 				assert.Equal(t, tt.wantTemplateId, sel.TemplateId)
 			}
-			if tt.wantScopeSpecSet {
-				assert.NotNil(t, got.AlgorithmSelection)
+			if tt.wantSecurityProps != nil {
+				scopeSpec, ok := got.AlgorithmSelection.(*messages.XofRequest_ScopeSpec)
+				require.True(t, ok)
+				hashSpec, ok := scopeSpec.ScopeSpec.ScopeSpec.(*types.ScopeSpecification_Hash)
+				require.True(t, ok)
+				assert.Equal(t, tt.wantSecurityProps.ToProto(), hashSpec.Hash.Security)
 			}
+			assert.Equal(t, tt.wantPolicyName, got.PolicyName)
 		})
 	}
+}
+
+func TestXof_FailsIfMissingParams(t *testing.T) {
+	req, err := NewXofRequest([]byte("data"), 32)
+	require.Error(t, err)
+	assert.Nil(t, req)
+}
+
+func TestXof_FailsIfTemplateIdWithOtherParams(t *testing.T) {
+	// TODO: Update when API supports optional template IDs together with scope spec
+	_, err := NewXofRequest([]byte("data"), 32, WithTemplateId("t"), WithPolicy("p"))
+	require.Error(t, err)
+	_, err = NewXofRequest([]byte("data"), 32, WithTemplateId("t"), WithSecurityProperties(&common.SecurityProperties{SecurityStrength: 128}))
+	require.Error(t, err)
 }
 
 // ── GenerateRandom ────────────────────────────────────────────────────────────
@@ -660,6 +725,12 @@ func TestGenerateRandom(t *testing.T) {
 	conn, mock := startServer(t)
 	client := newClient(conn, 0)
 	ctx := context.Background()
+
+	mustCreateReq := func(numBytes uint32, opts ...Option) *GenerateRandomRequest {
+		req, err := NewGenerateRandomRequest(numBytes, opts...)
+		require.NoError(t, err)
+		return req
+	}
 
 	tests := []struct {
 		name           string
@@ -670,24 +741,30 @@ func TestGenerateRandom(t *testing.T) {
 		wantUserCtx    bool
 	}{
 		{
-			name:         "required_only",
-			req:          NewGenerateRandomRequest(32),
-			wantNumBytes: 32,
-		},
-		{
 			name:           "with_provider_id",
-			req:            NewGenerateRandomRequest(16).WithProviderId("hsm-1"),
+			req:            mustCreateReq(16, WithProviderId("hsm-1")),
 			wantProviderId: "hsm-1",
+			wantNumBytes:   16,
 		},
 		{
-			name:       "with_policy_name",
-			req:        NewGenerateRandomRequest(16).WithPolicyName("pol-rng"),
-			wantPolicy: "pol-rng",
+			name:         "with_policy_name",
+			req:          mustCreateReq(16, WithPolicy("pol-rng")),
+			wantPolicy:   "pol-rng",
+			wantNumBytes: 16,
 		},
 		{
-			name:        "with_user_context",
-			req:         NewGenerateRandomRequest(16).WithUserContext(map[string]string{"src": "test"}),
-			wantUserCtx: true,
+			name:           "with_policy_and_provider_id",
+			req:            mustCreateReq(16, WithPolicy("pol-rng"), WithProviderId("hsm-0")),
+			wantPolicy:     "pol-rng",
+			wantNumBytes:   16,
+			wantProviderId: "hsm-0",
+		},
+		{
+			name:           "with_user_context",
+			req:            mustCreateReq(16, WithProviderId("hsm-2")).WithUserContext(map[string]string{"src": "test"}),
+			wantUserCtx:    true,
+			wantNumBytes:   16,
+			wantProviderId: "hsm-2",
 		},
 	}
 	for _, tt := range tests {
@@ -721,18 +798,15 @@ func TestSeedRandom(t *testing.T) {
 		wantPolicy     string
 	}{
 		{
-			name: "required_only",
-			req:  NewSeedRandomRequest([]byte("seed-bytes")),
+			name:           "required_only",
+			req:            NewSeedRandomRequest([]byte("seed-bytes"), "hsm-1"),
+			wantProviderId: "hsm-1",
 		},
 		{
-			name:           "with_provider_id",
-			req:            NewSeedRandomRequest([]byte("seed")).WithProviderId("hsm-2"),
-			wantProviderId: "hsm-2",
-		},
-		{
-			name:       "with_policy_name",
-			req:        NewSeedRandomRequest([]byte("seed")).WithPolicyName("pol-seed"),
-			wantPolicy: "pol-seed",
+			name:           "with_policy_name",
+			req:            NewSeedRandomRequest([]byte("seed"), "hsm-1", WithPolicy("pol-seed")),
+			wantPolicy:     "pol-seed",
+			wantProviderId: "hsm-1",
 		},
 	}
 	for _, tt := range tests {
