@@ -32,7 +32,11 @@ func NewClient(conn grpc.ClientConnInterface) *Client {
 }
 
 func (c *Client) CreateKey(ctx context.Context, req *CreateKeyRequest) (*messages.CreateKeyResponse, error) {
-	return c.grpc.CreateKey(ctx, req.build())
+	req0, err := req.build()
+	if err != nil {
+		return nil, err
+	}
+	return c.grpc.CreateKey(ctx, req0)
 }
 
 func (c *Client) ReadKey(ctx context.Context, req *ReadKeyRequest) (*messages.ReadKeyResponse, error) {
@@ -52,7 +56,11 @@ func (c *Client) RotateKey(ctx context.Context, req *RotateKeyRequest) (*message
 }
 
 func (c *Client) TransformKey(ctx context.Context, req *TransformKeyRequest) (*messages.TransformKeyResponse, error) {
-	return c.grpc.TransformKey(ctx, req.build())
+	req0, err := req.build()
+	if err != nil {
+		return nil, err
+	}
+	return c.grpc.TransformKey(ctx, req0)
 }
 
 func (c *Client) UpdateKeyPolicy(ctx context.Context, req *UpdateKeyPolicyRequest) (*messages.UpdateKeyPolicyResponse, error) {
@@ -60,7 +68,11 @@ func (c *Client) UpdateKeyPolicy(ctx context.Context, req *UpdateKeyPolicyReques
 }
 
 func (c *Client) MigrateKey(ctx context.Context, req *MigrateKeyRequest) (*messages.MigrateKeyResponse, error) {
-	return c.grpc.MigrateKey(ctx, req.build())
+	req0, err := req.build()
+	if err != nil {
+		return nil, err
+	}
+	return c.grpc.MigrateKey(ctx, req0)
 }
 
 func (c *Client) ValidateKeyOperation(ctx context.Context, req *ValidateKeyOperationRequest) (*messages.ValidateKeyOperationResponse, error) {

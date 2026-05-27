@@ -39,4 +39,5 @@ func main() {
 	decryptReq := crypto.NewDecryptRequest("test-key-name", res.Ciphertext(), res.Metadata()).
 		WithAeadParams([]byte("test-aad"))
 	_, err = cryptoClient.Decrypt(context.Background(), decryptReq)
+
 }

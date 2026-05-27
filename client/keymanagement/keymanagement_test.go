@@ -8,6 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.ibm.com/citius/go-sdk/client/common"
+	"github.ibm.com/citius/go-sdk/client/common/scope"
 	"github.ibm.com/citius/go-sdk/client/config"
 	"github.ibm.com/citius/go-sdk/gen/go/messages"
 	"github.ibm.com/citius/go-sdk/gen/go/services"
@@ -130,9 +132,6 @@ func TestCreateKey(t *testing.T) {
 	client := NewClient(conn)
 	ctx := context.Background()
 
-	scopeSpec := &types.ScopeSpecification{}
-	providerReqs := &types.ProviderRequirements{}
-
 	tests := []struct {
 		name               string
 		req                *CreateKeyRequest
@@ -146,37 +145,41 @@ func TestCreateKey(t *testing.T) {
 	}{
 		{
 			name:       "required_only",
-			req:        NewCreateKeyRequest("k1", "pol1"),
+			req:        NewCreateKeyRequest("k1", "pol1", scope.SignatureStandard),
 			wantName:   "k1",
 			wantPolicy: "pol1",
 		},
 		{
 			name:           "with_provider_id",
-			req:            NewCreateKeyRequest("k2", "pol2").WithProviderId("hsm-1"),
+			req:            NewCreateKeyRequest("k2", "pol2", scope.SignatureStandard).WithProviderID("hsm-1"),
 			wantName:       "k2",
 			wantPolicy:     "pol2",
 			wantProviderId: "hsm-1",
 		},
 		{
-			name:             "with_template_id",
-			req:              NewCreateKeyRequest("k3", "pol3").WithTemplateId("aes-256"),
-			wantName:         "k3",
-			wantPolicy:       "pol3",
-			wantTemplateId:   "aes-256",
+			name:           "with_template_id",
+			req:            NewCreateKeyRequest("k3", "pol3", scope.SignatureStandard).WithTemplateID("aes-256"),
+			wantName:       "k3",
+			wantPolicy:     "pol3",
+			wantTemplateId: "aes-256",
 		},
 		{
-			name:             "with_scope_spec",
-			req:              NewCreateKeyRequest("k4", "pol4").WithScopeSpec(scopeSpec),
+			name: "with_scope_spec",
+			req: NewCreateKeyRequest("k4", "pol4", scope.SignatureStandard).WithScopeSpec(WithSecurityProperties(&common.SecurityProperties{
+				SecurityStrength: 128,
+			})),
 			wantScopeSpecSet: true,
 		},
 		{
-			name:               "with_provider_requirements",
-			req:                NewCreateKeyRequest("k5", "pol5").WithProviderRequirements(providerReqs),
+			name: "with_provider_requirements",
+			req: NewCreateKeyRequest("k5", "pol5", scope.SignatureStandard).WithProviderRequirements(&common.ProviderRequirements{
+				ConstantTime: true,
+			}),
 			wantProviderReqSet: true,
 		},
 		{
 			name:               "with_provider_config",
-			req:                NewCreateKeyRequest("k6", "pol6").WithProviderConfiguration(map[string]string{"slot": "1"}),
+			req:                NewCreateKeyRequest("k6", "pol6", scope.SignatureStandard).WithProviderConfiguration(map[string]string{"slot": "1"}),
 			wantProviderCfgLen: 1,
 		},
 	}
@@ -239,17 +242,15 @@ func TestListKeys(t *testing.T) {
 	client := NewClient(conn)
 	ctx := context.Background()
 
-	scope := &types.ScopeSpecification{}
-
 	tests := []struct {
-		name                string
-		req                 *ListKeysRequest
-		wantProviderId      string
-		wantPolicy          string
-		wantLifecycleState  types.KeyLifecycleState
-		wantPageSize        int32
-		wantPageToken       string
-		wantScopeSpecSet    bool
+		name               string
+		req                *ListKeysRequest
+		wantProviderId     string
+		wantPolicy         string
+		wantLifecycleState types.KeyLifecycleState
+		wantPageSize       int32
+		wantPageToken      string
+		wantScopeSpecSet   bool
 	}{
 		{
 			name: "no_filters",
@@ -257,7 +258,7 @@ func TestListKeys(t *testing.T) {
 		},
 		{
 			name:           "with_provider_id",
-			req:            NewListKeysRequest().WithProviderId("hsm-1"),
+			req:            NewListKeysRequest().WithProviderID("hsm-1"),
 			wantProviderId: "hsm-1",
 		},
 		{
@@ -282,7 +283,7 @@ func TestListKeys(t *testing.T) {
 		},
 		{
 			name:             "with_scope_spec",
-			req:              NewListKeysRequest().WithScopeSpec(scope),
+			req:              NewListKeysRequest().WithScopeSpec(scope.SignatureStandard),
 			wantScopeSpecSet: true,
 		},
 	}
@@ -358,8 +359,6 @@ func TestTransformKey(t *testing.T) {
 	client := NewClient(conn)
 	ctx := context.Background()
 
-	scope := &types.ScopeSpecification{}
-
 	tests := []struct {
 		name             string
 		req              *TransformKeyRequest
@@ -370,23 +369,23 @@ func TestTransformKey(t *testing.T) {
 	}{
 		{
 			name:     "required_only",
-			req:      NewTransformKeyRequest("k1"),
+			req:      NewTransformKeyRequest("k1", scope.SignatureStandard),
 			wantName: "k1",
 		},
 		{
 			name:       "with_retain",
-			req:        NewTransformKeyRequest("k2").WithRetainKeyBytes(true),
+			req:        NewTransformKeyRequest("k2", scope.SignatureStandard).WithRetainKeyBytes(true),
 			wantName:   "k2",
 			wantRetain: true,
 		},
 		{
 			name:           "with_template_id",
-			req:            NewTransformKeyRequest("k3").WithTemplateId("rsa-2048"),
+			req:            NewTransformKeyRequest("k3", scope.SignatureStandard).WithTemplateID("rsa-2048"),
 			wantTemplateId: "rsa-2048",
 		},
 		{
 			name:             "with_scope_spec",
-			req:              NewTransformKeyRequest("k4").WithScopeSpec(scope),
+			req:              NewTransformKeyRequest("k4", scope.SignatureStandard).WithScopeSpec(WithNonMalleable()),
 			wantScopeSpecSet: true,
 		},
 	}
@@ -450,34 +449,34 @@ func TestMigrateKey(t *testing.T) {
 	ctx := context.Background()
 
 	tests := []struct {
-		name                   string
-		req                    *MigrateKeyRequest
-		wantName               string
-		wantStrategy           messages.MigrationStrategy
-		wantTargetInstanceId   string
-		wantScopeSpecSet       bool
-		wantTemplateId         string
+		name                 string
+		req                  *MigrateKeyRequest
+		wantName             string
+		wantStrategy         messages.MigrationStrategy
+		wantTargetInstanceId string
+		wantScopeSpecSet     bool
+		wantTemplateId       string
 	}{
 		{
 			name:         "required_only",
-			req:          NewMigrateKeyRequest("k1", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH),
+			req:          NewMigrateKeyRequest("k1", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithProviderTarget("hsm-1", nil),
 			wantName:     "k1",
 			wantStrategy: messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH,
 		},
 		{
 			name:                 "with_target_instance",
-			req:                  NewMigrateKeyRequest("k2", messages.MigrationStrategy_MIGRATION_STRATEGY_EXTRACT_AND_IMPORT).WithTargetInstanceId("inst-1"),
+			req:                  NewMigrateKeyRequest("k2", messages.MigrationStrategy_MIGRATION_STRATEGY_EXTRACT_AND_IMPORT).WithTargetInstanceID("inst-1"),
 			wantName:             "k2",
 			wantTargetInstanceId: "inst-1",
 		},
 		{
 			name:           "with_template_id",
-			req:            NewMigrateKeyRequest("k3", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithTemplateId("ec-p256"),
+			req:            NewMigrateKeyRequest("k3", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithTemplateID("ec-p256").WithTargetInstanceID("inst-1"),
 			wantTemplateId: "ec-p256",
 		},
 		{
 			name:             "with_scope_spec",
-			req:              NewMigrateKeyRequest("k4", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithScopeSpec(&types.ScopeSpecification{}),
+			req:              NewMigrateKeyRequest("k4", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithScopeSpec(scope.SignatureStandard).WithTargetInstanceID("inst-1"),
 			wantScopeSpecSet: true,
 		},
 	}
@@ -567,10 +566,10 @@ func TestExportKey(t *testing.T) {
 	ctx := context.Background()
 
 	tests := []struct {
-		name               string
-		req                *ExportKeyRequest
-		wantName           string
-		wantFormat         types.KeyFormat
+		name                string
+		req                 *ExportKeyRequest
+		wantName            string
+		wantFormat          types.KeyFormat
 		wantWrappingKeyName string
 	}{
 		{
@@ -634,12 +633,12 @@ func TestImportKey(t *testing.T) {
 		},
 		{
 			name:           "with_provider_id",
-			req:            NewImportKeyRequest("k3", "pol3", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW).WithProviderId("hsm-2"),
+			req:            NewImportKeyRequest("k3", "pol3", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW).WithProviderID("hsm-2"),
 			wantProviderId: "hsm-2",
 		},
 		{
 			name:           "with_template_id",
-			req:            NewImportKeyRequest("k4", "pol4", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW).WithTemplateId("aes-128"),
+			req:            NewImportKeyRequest("k4", "pol4", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW).WithTemplateID("aes-128"),
 			wantTemplateId: "aes-128",
 		},
 		{
