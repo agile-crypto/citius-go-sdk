@@ -132,6 +132,12 @@ func TestCreateKey(t *testing.T) {
 	client := NewClient(conn)
 	ctx := context.Background()
 
+	secProps := &common.SecurityProperties{
+		SecurityStrength: 256,
+	}
+	provReqs := &common.ProviderRequirements{
+		ConstantTime: true,
+	}
 	tests := []struct {
 		name               string
 		req                *CreateKeyRequest
@@ -140,7 +146,12 @@ func TestCreateKey(t *testing.T) {
 		wantProviderId     string
 		wantTemplateId     string
 		wantScopeSpecSet   bool
+		wantSecurity       *common.SecurityProperties
+		wantScope          scope.Scope
+		wantAdditional     map[string]string
+		wantProviderCfg    map[string]string
 		wantProviderReqSet bool
+		wantProviderReqs   *common.ProviderRequirements
 		wantProviderCfgLen int
 	}{
 		{
@@ -148,6 +159,7 @@ func TestCreateKey(t *testing.T) {
 			req:        NewCreateKeyRequest("k1", "pol1", scope.SignatureStandard),
 			wantName:   "k1",
 			wantPolicy: "pol1",
+			wantScope:  scope.SignatureStandard,
 		},
 		{
 			name:           "with_provider_id",
@@ -155,6 +167,7 @@ func TestCreateKey(t *testing.T) {
 			wantName:       "k2",
 			wantPolicy:     "pol2",
 			wantProviderId: "hsm-1",
+			wantScope:      scope.SignatureStandard,
 		},
 		{
 			name:           "with_template_id",
@@ -162,25 +175,27 @@ func TestCreateKey(t *testing.T) {
 			wantName:       "k3",
 			wantPolicy:     "pol3",
 			wantTemplateId: "aes-256",
+			wantScope:      scope.SignatureStandard,
 		},
 		{
-			name: "with_scope_spec",
-			req: NewCreateKeyRequest("k4", "pol4", scope.SignatureStandard).WithScopeSpec(WithSecurityProperties(&common.SecurityProperties{
-				SecurityStrength: 128,
-			})),
+			name:             "with_scope_spec",
+			req:              NewCreateKeyRequest("k4", "pol4", scope.SignatureStandard).WithScopeSpec(WithSecurityProperties(secProps)),
 			wantScopeSpecSet: true,
+			wantScope:        scope.SignatureStandard,
+			wantSecurity:     secProps,
 		},
 		{
-			name: "with_provider_requirements",
-			req: NewCreateKeyRequest("k5", "pol5", scope.SignatureStandard).WithProviderRequirements(&common.ProviderRequirements{
-				ConstantTime: true,
-			}),
+			name:               "with_provider_requirements",
+			req:                NewCreateKeyRequest("k5", "pol5", scope.SignatureStandard).WithProviderRequirements(provReqs),
 			wantProviderReqSet: true,
+			wantProviderReqs:   provReqs,
+			wantScope:          scope.SignatureStandard,
 		},
 		{
 			name:               "with_provider_config",
 			req:                NewCreateKeyRequest("k6", "pol6", scope.SignatureStandard).WithProviderConfiguration(map[string]string{"slot": "1"}),
 			wantProviderCfgLen: 1,
+			wantProviderCfg:    map[string]string{"slot": "1"},
 		},
 	}
 	for _, tt := range tests {
@@ -199,14 +214,27 @@ func TestCreateKey(t *testing.T) {
 				spec, ok := got.KeySpecification.(*messages.CreateKeyRequest_TemplateId)
 				require.True(t, ok)
 				assert.Equal(t, tt.wantTemplateId, spec.TemplateId)
-			}
-			if tt.wantScopeSpecSet {
-				assert.NotNil(t, got.KeySpecification)
+			} else {
+				// TODO: once template is only optional, update
+				spec, ok := got.KeySpecification.(*messages.CreateKeyRequest_ScopeSpec)
+				require.True(t, ok)
+				scope, security, additional := extractScopeSpecFields(spec.ScopeSpec)
+				require.Equal(t, tt.wantScope.ToProto(), scope)
+				if tt.wantSecurity != nil {
+					require.Equal(t, tt.wantSecurity.ToProto(), security)
+				}
+				if len(tt.wantAdditional) > 0 {
+					require.Equal(t, tt.wantAdditional, additional)
+				}
 			}
 			if tt.wantProviderReqSet {
 				assert.NotNil(t, got.ProviderRequirements)
+				require.Equal(t, tt.wantProviderReqs.ToProto(), got.ProviderRequirements)
 			}
 			assert.Len(t, got.ProviderConfiguration, tt.wantProviderCfgLen)
+			if tt.wantProviderCfgLen > 0 {
+				assert.Equal(t, tt.wantProviderCfg, got.ProviderConfiguration)
+			}
 		})
 	}
 }
@@ -242,6 +270,10 @@ func TestListKeys(t *testing.T) {
 	client := NewClient(conn)
 	ctx := context.Background()
 
+	secProps := &common.SecurityProperties{
+		SecurityStrength: 256,
+	}
+
 	tests := []struct {
 		name               string
 		req                *ListKeysRequest
@@ -251,6 +283,9 @@ func TestListKeys(t *testing.T) {
 		wantPageSize       int32
 		wantPageToken      string
 		wantScopeSpecSet   bool
+		wantScope          scope.Scope
+		wantSecurity       *common.SecurityProperties
+		wantAdditional     map[string]string
 	}{
 		{
 			name: "no_filters",
@@ -282,9 +317,14 @@ func TestListKeys(t *testing.T) {
 			wantPageToken: "tok-abc",
 		},
 		{
-			name:             "with_scope_spec",
-			req:              NewListKeysRequest().WithScopeSpec(scope.SignatureStandard),
+			name: "with_scope_spec",
+			req: NewListKeysRequest().WithScopeSpec(scope.SignatureStandard,
+				WithSecurityProperties(secProps),
+				WithAdditionalProperties(map[string]string{"env": "prod"})),
 			wantScopeSpecSet: true,
+			wantScope:        scope.SignatureStandard,
+			wantSecurity:     secProps,
+			wantAdditional:   map[string]string{"env": "prod"},
 		},
 	}
 	for _, tt := range tests {
@@ -299,6 +339,14 @@ func TestListKeys(t *testing.T) {
 			assert.Equal(t, tt.wantPageToken, got.PageToken)
 			if tt.wantScopeSpecSet {
 				assert.NotNil(t, got.ScopeSpec)
+				scope, security, additional := extractScopeSpecFields(got.ScopeSpec)
+				require.Equal(t, tt.wantScope.ToProto(), scope)
+				if tt.wantSecurity != nil {
+					require.Equal(t, tt.wantSecurity.ToProto(), security)
+				}
+				if len(tt.wantAdditional) > 0 {
+					require.Equal(t, tt.wantAdditional, additional)
+				}
 			}
 		})
 	}
@@ -359,6 +407,10 @@ func TestTransformKey(t *testing.T) {
 	client := NewClient(conn)
 	ctx := context.Background()
 
+	secProps := &common.SecurityProperties{
+		SecurityStrength: 256,
+	}
+
 	tests := []struct {
 		name             string
 		req              *TransformKeyRequest
@@ -366,6 +418,9 @@ func TestTransformKey(t *testing.T) {
 		wantRetain       bool
 		wantTemplateId   string
 		wantScopeSpecSet bool
+		wantScope        scope.Scope
+		wantSecurity     *common.SecurityProperties
+		wantNonMalleable bool
 	}{
 		{
 			name:     "required_only",
@@ -384,9 +439,15 @@ func TestTransformKey(t *testing.T) {
 			wantTemplateId: "rsa-2048",
 		},
 		{
-			name:             "with_scope_spec",
-			req:              NewTransformKeyRequest("k4", scope.SignatureStandard).WithScopeSpec(WithNonMalleable()),
+			name: "with_scope_spec",
+			req: NewTransformKeyRequest("k4", scope.SignatureStandard).WithScopeSpec(
+				WithNonMalleable(),
+				WithSecurityProperties(secProps),
+			),
 			wantScopeSpecSet: true,
+			wantScope:        scope.SignatureStandard,
+			wantNonMalleable: true,
+			wantSecurity:     secProps,
 		},
 	}
 	for _, tt := range tests {
@@ -405,6 +466,18 @@ func TestTransformKey(t *testing.T) {
 			}
 			if tt.wantScopeSpecSet {
 				assert.NotNil(t, got.KeySpecification)
+				spec, ok := got.KeySpecification.(*messages.TransformKeyRequest_ScopeSpec)
+				require.True(t, ok)
+				scope, security, _ := extractScopeSpecFields(spec.ScopeSpec)
+				require.Equal(t, tt.wantScope.ToProto(), scope)
+				if tt.wantSecurity != nil {
+					require.Equal(t, tt.wantSecurity.ToProto(), security)
+				}
+				if tt.wantNonMalleable {
+					signatureSpec, ok := spec.ScopeSpec.ScopeSpec.(*types.ScopeSpecification_Signature)
+					require.True(t, ok)
+					require.True(t, *signatureSpec.Signature.NonMalleable)
+				}
 			}
 		})
 	}
@@ -448,6 +521,9 @@ func TestMigrateKey(t *testing.T) {
 	client := NewClient(conn)
 	ctx := context.Background()
 
+	props := &common.SecurityProperties{
+		SecurityStrength: 256,
+	}
 	tests := []struct {
 		name                 string
 		req                  *MigrateKeyRequest
@@ -455,7 +531,11 @@ func TestMigrateKey(t *testing.T) {
 		wantStrategy         messages.MigrationStrategy
 		wantTargetInstanceId string
 		wantScopeSpecSet     bool
+		wantScope            scope.Scope
+		wantSecurity         *common.SecurityProperties
 		wantTemplateId       string
+		wantTargetId         string
+		wantTargetCfg        map[string]string
 	}{
 		{
 			name:         "required_only",
@@ -475,9 +555,20 @@ func TestMigrateKey(t *testing.T) {
 			wantTemplateId: "ec-p256",
 		},
 		{
-			name:             "with_scope_spec",
-			req:              NewMigrateKeyRequest("k4", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithScopeSpec(scope.SignatureStandard).WithTargetInstanceID("inst-1"),
+			name: "with_scope_spec",
+			req: NewMigrateKeyRequest("k4", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).
+				WithScopeSpec(scope.SignatureStandard, WithSecurityProperties(props)).WithTargetInstanceID("inst-1"),
 			wantScopeSpecSet: true,
+			wantScope:        scope.SignatureStandard,
+			wantSecurity:     props,
+		},
+		{
+			name: "with_provider_target",
+			req: NewMigrateKeyRequest("k5", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).
+				WithProviderTarget("hsm-2", map[string]string{"slot": "2"}),
+			wantStrategy:  messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH,
+			wantTargetId:  "hsm-2",
+			wantTargetCfg: map[string]string{"slot": "2"},
 		},
 	}
 	for _, tt := range tests {
@@ -496,6 +587,12 @@ func TestMigrateKey(t *testing.T) {
 				require.True(t, ok)
 				assert.Equal(t, tt.wantTargetInstanceId, target.TargetInstanceId)
 			}
+			if tt.wantTargetId != "" {
+				target, ok := got.Target.(*messages.MigrateKeyRequest_ProviderTarget)
+				require.True(t, ok)
+				require.Equal(t, tt.wantTargetId, target.ProviderTarget.ProviderId)
+				assert.Equal(t, tt.wantTargetCfg, target.ProviderTarget.Configuration)
+			}
 			if tt.wantTemplateId != "" {
 				spec, ok := got.KeySpecification.(*messages.MigrateKeyRequest_TemplateId)
 				require.True(t, ok)
@@ -503,6 +600,13 @@ func TestMigrateKey(t *testing.T) {
 			}
 			if tt.wantScopeSpecSet {
 				assert.NotNil(t, got.KeySpecification)
+				spec, ok := got.KeySpecification.(*messages.MigrateKeyRequest_ScopeSpec)
+				require.True(t, ok)
+				scope, security, _ := extractScopeSpecFields(spec.ScopeSpec)
+				require.Equal(t, tt.wantScope.ToProto(), scope)
+				if tt.wantSecurity != nil {
+					require.Equal(t, tt.wantSecurity.ToProto(), security)
+				}
 			}
 		})
 	}

@@ -10,32 +10,32 @@ import (
 )
 
 // extractScopeSpecFields returns (Security, AdditionalProperties) from any ScopeSpec variant.
-func extractScopeSpecFields(s *types.ScopeSpecification) (*types.UniversalSecurityProperties, map[string]string) {
+func extractScopeSpecFields(s *types.ScopeSpecification) (any, *types.UniversalSecurityProperties, map[string]string) {
 	switch v := s.ScopeSpec.(type) {
 	case *types.ScopeSpecification_Aead:
-		return v.Aead.Security, v.Aead.AdditionalProperties
+		return v.Aead.Scope, v.Aead.Security, v.Aead.AdditionalProperties
 	case *types.ScopeSpecification_DiskEncryption:
-		return v.DiskEncryption.Security, v.DiskEncryption.AdditionalProperties
+		return v.DiskEncryption.Scope, v.DiskEncryption.Security, v.DiskEncryption.AdditionalProperties
 	case *types.ScopeSpecification_GenericSecret:
-		return v.GenericSecret.Security, v.GenericSecret.AdditionalProperties
+		return v.GenericSecret.Scope, v.GenericSecret.Security, v.GenericSecret.AdditionalProperties
 	case *types.ScopeSpecification_KeyAgreement:
-		return v.KeyAgreement.Security, v.KeyAgreement.AdditionalProperties
+		return v.KeyAgreement.Scope, v.KeyAgreement.Security, v.KeyAgreement.AdditionalProperties
 	case *types.ScopeSpecification_Hash:
-		return v.Hash.Security, v.Hash.AdditionalProperties
+		return v.Hash.Scope, v.Hash.Security, v.Hash.AdditionalProperties
 	case *types.ScopeSpecification_Kdf:
-		return v.Kdf.Security, v.Kdf.AdditionalProperties
+		return v.Kdf.Scope, v.Kdf.Security, v.Kdf.AdditionalProperties
 	case *types.ScopeSpecification_Kem:
-		return v.Kem.Security, v.Kem.AdditionalProperties
+		return v.Kem.Scope, v.Kem.Security, v.Kem.AdditionalProperties
 	case *types.ScopeSpecification_KeyWrapping:
-		return v.KeyWrapping.Security, v.KeyWrapping.AdditionalProperties
+		return v.KeyWrapping.Scope, v.KeyWrapping.Security, v.KeyWrapping.AdditionalProperties
 	case *types.ScopeSpecification_Mac:
-		return v.Mac.Security, v.Mac.AdditionalProperties
+		return v.Mac.Scope, v.Mac.Security, v.Mac.AdditionalProperties
 	case *types.ScopeSpecification_Signature:
-		return v.Signature.Security, v.Signature.AdditionalProperties
+		return v.Signature.Scope, v.Signature.Security, v.Signature.AdditionalProperties
 	case *types.ScopeSpecification_SymmetricCipher:
-		return v.SymmetricCipher.Security, v.SymmetricCipher.AdditionalProperties
+		return v.SymmetricCipher.Scope, v.SymmetricCipher.Security, v.SymmetricCipher.AdditionalProperties
 	default:
-		return nil, nil
+		return nil, nil, nil
 	}
 }
 func TestScopeSpecification_Completeness(t *testing.T) {
@@ -78,7 +78,9 @@ func TestScopeSpecification_Completeness(t *testing.T) {
 			for _, scope := range scope.ListScopes() {
 				spec := buildScopeSpecification(scope, WithSecurityProperties(tt.securityProps), WithAdditionalProperties(tt.additionalProps))
 				require.NotNil(t, spec, "Scope specification for scope %v is nil", scope.String())
-				security, additional := extractScopeSpecFields(spec)
+				pScope, security, additional := extractScopeSpecFields(spec)
+				require.NotNil(t, pScope, "Scope field is nil for scope %v", scope.String())
+				require.Equal(t, scope.ToProto(), pScope, "Scope does not match for scope %v", scope.String())
 				require.Equal(t, tt.securityProps.ToProto(), security)
 				require.Equal(t, tt.additionalProps, additional)
 			}
