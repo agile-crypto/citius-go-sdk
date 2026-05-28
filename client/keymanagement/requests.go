@@ -289,6 +289,9 @@ func (r *TransformKeyRequest) WithScopeSpec(opts ...Option) *TransformKeyRequest
 	return r
 }
 
+// WithTemplateId sets the ID of the key template to use for transformation. If set,
+// it will be used to select the algorithm template for the key after transformation.
+// Cannot be used together with WithScopeSpec.
 func (r *TransformKeyRequest) WithTemplateID(id string) *TransformKeyRequest {
 	r.templateID = id
 	return r
@@ -399,7 +402,8 @@ func (r *MigrateKeyRequest) WithScopeSpec(scope scope.Scope, opts ...Option) *Mi
 }
 
 // WithTemplateId sets the ID of the key template to use for migration. If set,
-// the template will be used to select
+// the template will be used to select the algorithm template for the migrated key.
+// Cannot be used together with WithScopeSpec.
 func (r *MigrateKeyRequest) WithTemplateID(id string) *MigrateKeyRequest {
 	r.templateID = id
 	return r
@@ -533,6 +537,9 @@ type ExportKeyRequest struct {
 	inner *messages.ExportKeyRequest
 }
 
+// NewExportKeyRequest creates an ExportKeyRequest for the specified key name and format,
+// ready to be used for exporting the key. If the format is KEY_FORMAT_WRAPPED, the wrapping key name
+// must be set using WithWrappingKeyName.
 func NewExportKeyRequest(name string, format types.KeyFormat) *ExportKeyRequest {
 	return &ExportKeyRequest{inner: &messages.ExportKeyRequest{Name: name, Format: format}}
 }
@@ -543,23 +550,42 @@ func (r *ExportKeyRequest) WithWrappingKeyName(keyName string) *ExportKeyRequest
 	return r
 }
 
-func (r *ExportKeyRequest) build() *messages.ExportKeyRequest { return r.inner }
+func (r *ExportKeyRequest) build() (*messages.ExportKeyRequest, error) {
+	if r.inner.Format == types.KeyFormat_KEY_FORMAT_WRAPPED && r.inner.WrappingKeyName == "" {
+		return nil, fmt.Errorf("wrapping key name must be set when format is KEY_FORMAT_WRAPPED")
+	}
+	if r.inner.Format != types.KeyFormat_KEY_FORMAT_WRAPPED && r.inner.WrappingKeyName != "" {
+		return nil, fmt.Errorf("wrapping key name should not be set when format is not KEY_FORMAT_WRAPPED")
+	}
+	return r.inner, nil
+}
 
 // ── ImportKey ─────────────────────────────────────────────────────────────────
 
 // ImportKeyRequest builds an ImportKey request. Exactly one of WithScopeSpec or
 // WithTemplateId must be called.
 type ImportKeyRequest struct {
-	inner *messages.ImportKeyRequest
+	scope      scope.Scope
+	templateID string
+	scopeSpec  *types.ScopeSpecification
+	inner      *messages.ImportKeyRequest
 }
 
-func NewImportKeyRequest(name, policyName string, keyMaterial []byte, format types.KeyFormat) *ImportKeyRequest {
-	return &ImportKeyRequest{inner: &messages.ImportKeyRequest{
-		Name:        name,
-		PolicyName:  policyName,
-		KeyMaterial: keyMaterial,
-		Format:      format,
-	}}
+// NewImportKeyRequest creates an ImportKeyRequest with the specified key name, policy name, scope, key material, and format,
+// ready to be used for importing the key. If the format is KEY_FORMAT_WRAPPED, the unwrapping key name must be set using WithUnwrappingKeyName.
+// Additional parameters for the import can be set using the available builder methods.
+func NewImportKeyRequest(name, policyName string, scope scope.Scope, keyMaterial []byte, format types.KeyFormat) *ImportKeyRequest {
+	return &ImportKeyRequest{
+		inner: &messages.ImportKeyRequest{
+			Name:        name,
+			PolicyName:  policyName,
+			KeyMaterial: keyMaterial,
+			Format:      format,
+		},
+		scope:      scope,
+		templateID: "",
+		scopeSpec:  nil,
+	}
 }
 
 // WithUnwrappingKeyName is required when format is KEY_FORMAT_WRAPPED.
@@ -578,14 +604,65 @@ func (r *ImportKeyRequest) WithProviderConfiguration(cfg map[string]string) *Imp
 	return r
 }
 
-func (r *ImportKeyRequest) WithScopeSpec(s *types.ScopeSpecification) *ImportKeyRequest {
-	r.inner.KeySpecification = &messages.ImportKeyRequest_ScopeSpec{ScopeSpec: s}
+// WithScopeSpec sets the scope specification for the key to be imported.
+// Such specification behaves as a filter on the set of key templates considered for the creation.
+//
+// Options available depends on the primitive associated with the scope. Options are not checked,
+// meaning that it is possible to set signature-specific options (eg. non-malleability) on a non-signature scope,
+// but such options will be ignored.
+//
+// Available options for all primitives:
+//   - WithSecurityProperties: sets the security properties the key template must satisfy.
+//   - WithAdditionalProperties: sets additional properties (eg. vendor-specific) to be sent with the request.
+//
+// Signature-specific options:
+//   - WithNonMalleable: indicates that the signatures produced by the key should be non-malleable.
+//   - WithDeterministic: indicates that the signatures produced by the key should be deterministic.
+//
+// AEAD-specific options:
+//   - WithNonceMisuseResistance: indicates that the key should be resistant to nonce misuse.
+//
+// Key agreement-specific options:
+//   - WithForwardSecrecy: indicates that the key should provide forward secrecy.
+//
+// KDF-specific options:
+//   - WithMemoryHard: indicates that the key should be memory-hard.
+func (r *ImportKeyRequest) WithScopeSpec(opts ...Option) *ImportKeyRequest {
+	r.scopeSpec = buildScopeSpecification(r.scope, opts...)
 	return r
 }
 
+// WithTemplateID sets the ID of the key template to use for the imported key material. If not set,
+// a template will be automatically selected based on the scope and policy.
+// Cannot be used together with WithScopeSpecification.
 func (r *ImportKeyRequest) WithTemplateID(id string) *ImportKeyRequest {
-	r.inner.KeySpecification = &messages.ImportKeyRequest_TemplateId{TemplateId: id}
+	r.templateID = id
 	return r
 }
 
-func (r *ImportKeyRequest) build() *messages.ImportKeyRequest { return r.inner }
+func (r *ImportKeyRequest) build() (*messages.ImportKeyRequest, error) {
+	if r.templateID != "" && r.scopeSpec != nil {
+		// TODO: Update once template ID is only optional
+		return nil, fmt.Errorf("template ID and scope specification cannot be used together")
+	}
+	if r.inner.Format == types.KeyFormat_KEY_FORMAT_WRAPPED && r.inner.UnwrappingKeyName == "" {
+		return nil, fmt.Errorf("unwrapping key name must be set when format is KEY_FORMAT_WRAPPED")
+	}
+	if r.inner.Format != types.KeyFormat_KEY_FORMAT_WRAPPED && r.inner.UnwrappingKeyName != "" {
+		return nil, fmt.Errorf("unwrapping key name should not be set when format is not KEY_FORMAT_WRAPPED")
+	}
+	if r.scopeSpec != nil {
+		r.inner.KeySpecification = &messages.ImportKeyRequest_ScopeSpec{
+			ScopeSpec: r.scopeSpec,
+		}
+	} else if r.templateID != "" {
+		r.inner.KeySpecification = &messages.ImportKeyRequest_TemplateId{
+			TemplateId: r.templateID,
+		}
+	} else {
+		r.inner.KeySpecification = &messages.ImportKeyRequest_ScopeSpec{
+			ScopeSpec: buildScopeSpecification(r.scope),
+		}
+	}
+	return r.inner, nil
+}

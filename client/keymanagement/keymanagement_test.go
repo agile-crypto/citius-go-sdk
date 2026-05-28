@@ -180,6 +180,8 @@ func TestCreateKey(t *testing.T) {
 		{
 			name:             "with_scope_spec",
 			req:              NewCreateKeyRequest("k4", "pol4", scope.SignatureStandard).WithScopeSpec(WithSecurityProperties(secProps)),
+			wantName:         "k4",
+			wantPolicy:       "pol4",
 			wantScopeSpecSet: true,
 			wantScope:        scope.SignatureStandard,
 			wantSecurity:     secProps,
@@ -187,6 +189,8 @@ func TestCreateKey(t *testing.T) {
 		{
 			name:               "with_provider_requirements",
 			req:                NewCreateKeyRequest("k5", "pol5", scope.SignatureStandard).WithProviderRequirements(provReqs),
+			wantName:           "k5",
+			wantPolicy:         "pol5",
 			wantProviderReqSet: true,
 			wantProviderReqs:   provReqs,
 			wantScope:          scope.SignatureStandard,
@@ -194,6 +198,8 @@ func TestCreateKey(t *testing.T) {
 		{
 			name:               "with_provider_config",
 			req:                NewCreateKeyRequest("k6", "pol6", scope.SignatureStandard).WithProviderConfiguration(map[string]string{"slot": "1"}),
+			wantName:           "k6",
+			wantPolicy:         "pol6",
 			wantProviderCfgLen: 1,
 			wantProviderCfg:    map[string]string{"slot": "1"},
 			wantScope:          scope.SignatureStandard,
@@ -852,50 +858,92 @@ func TestImportKey(t *testing.T) {
 	ctx := context.Background()
 
 	keyMaterial := []byte("raw-key-bytes")
-
+	secProps := &common.SecurityProperties{
+		SecurityStrength: 256,
+	}
 	tests := []struct {
 		name                  string
 		req                   *ImportKeyRequest
 		wantName              string
-		wantPolicyName        string
+		wantPolicy            string
 		wantFormat            types.KeyFormat
 		wantUnwrappingKeyName string
+		wantKeyMaterial       []byte
 		wantProviderId        string
 		wantTemplateId        string
 		wantScopeSpecSet      bool
+		wantSecurity          *common.SecurityProperties
+		wantScope             scope.Scope
+		wantAdditional        map[string]string
+		wantProviderCfg       map[string]string
 		wantProviderCfgLen    int
 	}{
 		{
-			name:           "required_only",
-			req:            NewImportKeyRequest("k1", "pol1", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW),
-			wantName:       "k1",
-			wantPolicyName: "pol1",
-			wantFormat:     types.KeyFormat_KEY_FORMAT_RAW,
+			name:            "required_only",
+			req:             NewImportKeyRequest("k1", "pol1", scope.SignatureStandard, keyMaterial, types.KeyFormat_KEY_FORMAT_RAW),
+			wantName:        "k1",
+			wantPolicy:      "pol1",
+			wantScope:       scope.SignatureStandard,
+			wantFormat:      types.KeyFormat_KEY_FORMAT_RAW,
+			wantKeyMaterial: keyMaterial,
 		},
 		{
-			name:                  "with_unwrapping_key",
-			req:                   NewImportKeyRequest("k2", "pol2", keyMaterial, types.KeyFormat_KEY_FORMAT_WRAPPED).WithUnwrappingKeyName("unwrap-key"),
+			name: "with_unwrapping_key",
+			req: NewImportKeyRequest("k2", "pol2", scope.SignatureStandard, keyMaterial, types.KeyFormat_KEY_FORMAT_WRAPPED).
+				WithUnwrappingKeyName("unwrap-key"),
 			wantUnwrappingKeyName: "unwrap-key",
+			wantFormat:            types.KeyFormat_KEY_FORMAT_WRAPPED,
+			wantKeyMaterial:       keyMaterial,
+			wantScope:             scope.SignatureStandard,
 		},
 		{
-			name:           "with_provider_id",
-			req:            NewImportKeyRequest("k3", "pol3", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW).WithProviderID("hsm-2"),
-			wantProviderId: "hsm-2",
+			name: "with_provider_id",
+			req: NewImportKeyRequest("k2", "pol2", scope.SignatureStandard, keyMaterial,
+				types.KeyFormat_KEY_FORMAT_RAW).WithProviderID("hsm-1"),
+			wantName:        "k2",
+			wantPolicy:      "pol2",
+			wantProviderId:  "hsm-1",
+			wantScope:       scope.SignatureStandard,
+			wantFormat:      types.KeyFormat_KEY_FORMAT_RAW,
+			wantKeyMaterial: keyMaterial,
 		},
 		{
-			name:           "with_template_id",
-			req:            NewImportKeyRequest("k4", "pol4", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW).WithTemplateID("aes-128"),
-			wantTemplateId: "aes-128",
+			name: "with_template_id",
+			req: NewImportKeyRequest("k3", "pol3", scope.SignatureStandard, keyMaterial,
+				types.KeyFormat_KEY_FORMAT_RAW).WithTemplateID("aes-256"),
+			wantName:        "k3",
+			wantPolicy:      "pol3",
+			wantTemplateId:  "aes-256",
+			wantScope:       scope.SignatureStandard,
+			wantKeyMaterial: keyMaterial,
+			wantFormat:      types.KeyFormat_KEY_FORMAT_RAW,
 		},
 		{
-			name:             "with_scope_spec",
-			req:              NewImportKeyRequest("k5", "pol5", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW).WithScopeSpec(&types.ScopeSpecification{}),
+			name: "with_scope_spec",
+			req: NewImportKeyRequest("k4", "pol4", scope.SignatureStandard, keyMaterial,
+				types.KeyFormat_KEY_FORMAT_RAW).WithScopeSpec(WithSecurityProperties(secProps)),
+			wantName:         "k4",
+			wantPolicy:       "pol4",
 			wantScopeSpecSet: true,
+			wantScope:        scope.SignatureStandard,
+			wantSecurity:     secProps,
+			wantKeyMaterial:  keyMaterial,
+			wantFormat:       types.KeyFormat_KEY_FORMAT_RAW,
 		},
 		{
-			name:               "with_provider_config",
-			req:                NewImportKeyRequest("k6", "pol6", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW).WithProviderConfiguration(map[string]string{"slot": "2"}),
+			name: "with_provider_ID_and_config",
+			req: NewImportKeyRequest("k5", "pol5", scope.SignatureStandard, keyMaterial,
+				types.KeyFormat_KEY_FORMAT_RAW).
+				WithProviderID("hsm-1").
+				WithProviderConfiguration(map[string]string{"slot": "1"}),
+			wantName:           "k5",
+			wantPolicy:         "pol5",
+			wantScope:          scope.SignatureStandard,
+			wantKeyMaterial:    keyMaterial,
+			wantFormat:         types.KeyFormat_KEY_FORMAT_RAW,
+			wantProviderId:     "hsm-1",
 			wantProviderCfgLen: 1,
+			wantProviderCfg:    map[string]string{"slot": "1"},
 		},
 	}
 	for _, tt := range tests {
@@ -906,23 +954,39 @@ func TestImportKey(t *testing.T) {
 			if tt.wantName != "" {
 				assert.Equal(t, tt.wantName, got.Name)
 			}
-			if tt.wantPolicyName != "" {
-				assert.Equal(t, tt.wantPolicyName, got.PolicyName)
+			if tt.wantPolicy != "" {
+				assert.Equal(t, tt.wantPolicy, got.PolicyName)
 			}
-			if tt.wantFormat != 0 {
-				assert.Equal(t, tt.wantFormat, got.Format)
+			require.Equal(t, tt.wantFormat, got.Format)
+			require.Equal(t, tt.wantKeyMaterial, got.KeyMaterial)
+			if len(tt.wantUnwrappingKeyName) > 0 {
+				require.Equal(t, tt.wantUnwrappingKeyName, got.UnwrappingKeyName)
+			} else {
+				require.Empty(t, got.UnwrappingKeyName)
 			}
-			assert.Equal(t, tt.wantUnwrappingKeyName, got.UnwrappingKeyName)
 			assert.Equal(t, tt.wantProviderId, got.ProviderId)
 			if tt.wantTemplateId != "" {
 				spec, ok := got.KeySpecification.(*messages.ImportKeyRequest_TemplateId)
 				require.True(t, ok)
 				assert.Equal(t, tt.wantTemplateId, spec.TemplateId)
-			}
-			if tt.wantScopeSpecSet {
-				assert.NotNil(t, got.KeySpecification)
+			} else {
+				require.NotNil(t, got.KeySpecification)
+				// TODO: once template is only optional, update
+				spec, ok := got.KeySpecification.(*messages.ImportKeyRequest_ScopeSpec)
+				require.True(t, ok)
+				scope, security, additional := extractScopeSpecFields(spec.ScopeSpec)
+				require.Equal(t, tt.wantScope.ToProto(), scope)
+				if tt.wantSecurity != nil {
+					require.Equal(t, tt.wantSecurity.ToProto(), security)
+				}
+				if len(tt.wantAdditional) > 0 {
+					require.Equal(t, tt.wantAdditional, additional)
+				}
 			}
 			assert.Len(t, got.ProviderConfiguration, tt.wantProviderCfgLen)
+			if tt.wantProviderCfgLen > 0 {
+				assert.Equal(t, tt.wantProviderCfg, got.ProviderConfiguration)
+			}
 		})
 	}
 }

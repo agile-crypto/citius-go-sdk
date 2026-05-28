@@ -80,9 +80,17 @@ func (c *Client) ValidateKeyOperation(ctx context.Context, req *ValidateKeyOpera
 }
 
 func (c *Client) ExportKey(ctx context.Context, req *ExportKeyRequest) (*messages.ExportKeyResponse, error) {
-	return c.grpc.ExportKey(ctx, req.build())
+	req0, err := req.build()
+	if err != nil {
+		return nil, err
+	}
+	return c.grpc.ExportKey(ctx, req0)
 }
 
 func (c *Client) ImportKey(ctx context.Context, req *ImportKeyRequest) (*messages.ImportKeyResponse, error) {
-	return c.grpc.ImportKey(ctx, req.build())
+	req0, err := req.build()
+	if err != nil {
+		return nil, err
+	}
+	return c.grpc.ImportKey(ctx, req0)
 }
