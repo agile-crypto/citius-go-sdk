@@ -453,18 +453,76 @@ type ValidateKeyOperationRequest struct {
 	inner *messages.ValidateKeyOperationRequest
 }
 
-func NewValidateKeyOperationRequest(name string) *ValidateKeyOperationRequest {
-	return &ValidateKeyOperationRequest{inner: &messages.ValidateKeyOperationRequest{Name: name}}
+// NewValidateTransformKeyRequest creates a ValidateKeyOperationRequest for validating a key transformation operation,
+// based on the provided TransformKeyRequest.
+func NewValidateTransformKeyRequest(transformReq *TransformKeyRequest) (*ValidateKeyOperationRequest, error) {
+	if transformReq == nil {
+		return nil, fmt.Errorf("transform request cannot be nil")
+	}
+	transformReqProto, err := transformReq.build()
+	if err != nil {
+		return nil, fmt.Errorf("failed to create a validate transform key request: %w", err)
+	}
+	transformIntent := &messages.ValidateTransformIntent{
+		PreferRetainBytes: transformReqProto.RetainKeyBytes,
+	}
+	switch spec := transformReqProto.KeySpecification.(type) {
+	case *messages.TransformKeyRequest_ScopeSpec:
+		transformIntent.KeySpecification = &messages.ValidateTransformIntent_ScopeSpec{
+			ScopeSpec: spec.ScopeSpec,
+		}
+	case *messages.TransformKeyRequest_TemplateId:
+		transformIntent.KeySpecification = &messages.ValidateTransformIntent_TemplateId{
+			TemplateId: spec.TemplateId,
+		}
+	default:
+		return nil, fmt.Errorf("invalid key specification type in transform request")
+	}
+
+	return &ValidateKeyOperationRequest{
+		inner: &messages.ValidateKeyOperationRequest{
+			Name: transformReqProto.Name,
+			Intent: &messages.ValidateKeyOperationRequest_Transform{
+				Transform: transformIntent,
+			},
+		},
+	}, nil
 }
 
-func (r *ValidateKeyOperationRequest) WithTransformIntent(intent *messages.ValidateTransformIntent) *ValidateKeyOperationRequest {
-	r.inner.Intent = &messages.ValidateKeyOperationRequest_Transform{Transform: intent}
-	return r
-}
+// NewValidateMigrateKeyRequest creates a ValidateKeyOperationRequest for validating a key migration operation,
+// based on the provided MigrateKeyRequest.
+func NewValidateMigrateKeyRequest(migrateReq *MigrateKeyRequest) (*ValidateKeyOperationRequest, error) {
+	if migrateReq == nil {
+		return nil, fmt.Errorf("migrate request cannot be nil")
+	}
+	migrateReqProto, err := migrateReq.build()
+	if err != nil {
+		return nil, fmt.Errorf("failed to create a validate migrate key request: %w", err)
+	}
+	migrateIntent := &messages.ValidateMigrateIntent{
+		PreferredStrategy: migrateReqProto.Strategy,
+	}
+	switch target := migrateReqProto.Target.(type) {
+	case *messages.MigrateKeyRequest_TargetInstanceId:
+		migrateIntent.Target = &messages.ValidateMigrateIntent_TargetInstanceId{
+			TargetInstanceId: target.TargetInstanceId,
+		}
+	case *messages.MigrateKeyRequest_ProviderTarget:
+		migrateIntent.Target = &messages.ValidateMigrateIntent_TargetProviderId{
+			TargetProviderId: target.ProviderTarget.ProviderId,
+		}
+	default:
+		return nil, fmt.Errorf("invalid target type in migrate request")
+	}
 
-func (r *ValidateKeyOperationRequest) WithMigrateIntent(intent *messages.ValidateMigrateIntent) *ValidateKeyOperationRequest {
-	r.inner.Intent = &messages.ValidateKeyOperationRequest_Migrate{Migrate: intent}
-	return r
+	return &ValidateKeyOperationRequest{
+		inner: &messages.ValidateKeyOperationRequest{
+			Name: migrateReqProto.Name,
+			Intent: &messages.ValidateKeyOperationRequest_Migrate{
+				Migrate: migrateIntent,
+			},
+		},
+	}, nil
 }
 
 func (r *ValidateKeyOperationRequest) build() *messages.ValidateKeyOperationRequest { return r.inner }

@@ -196,6 +196,7 @@ func TestCreateKey(t *testing.T) {
 			req:                NewCreateKeyRequest("k6", "pol6", scope.SignatureStandard).WithProviderConfiguration(map[string]string{"slot": "1"}),
 			wantProviderCfgLen: 1,
 			wantProviderCfg:    map[string]string{"slot": "1"},
+			wantScope:          scope.SignatureStandard,
 		},
 	}
 	for _, tt := range tests {
@@ -614,50 +615,191 @@ func TestMigrateKey(t *testing.T) {
 
 // ── ValidateKeyOperation ──────────────────────────────────────────────────────
 
-func TestValidateKeyOperation(t *testing.T) {
+func TestValidateTransformKeyOperation(t *testing.T) {
 	conn, mock := startServer(t)
 	client := NewClient(conn)
 	ctx := context.Background()
 
+	secProps := &common.SecurityProperties{
+		SecurityStrength: 256,
+	}
+
 	tests := []struct {
-		name                string
-		req                 *ValidateKeyOperationRequest
-		wantName            string
-		wantTransformIntent bool
-		wantMigrateIntent   bool
+		name             string
+		req              *TransformKeyRequest
+		wantName         string
+		wantRetain       bool
+		wantTemplateId   string
+		wantScopeSpecSet bool
+		wantScope        scope.Scope
+		wantSecurity     *common.SecurityProperties
+		wantNonMalleable bool
 	}{
 		{
 			name:     "required_only",
-			req:      NewValidateKeyOperationRequest("k1"),
+			req:      NewTransformKeyRequest("k1", scope.SignatureStandard),
 			wantName: "k1",
 		},
 		{
-			name:                "with_transform_intent",
-			req:                 NewValidateKeyOperationRequest("k2").WithTransformIntent(&messages.ValidateTransformIntent{}),
-			wantTransformIntent: true,
+			name:       "with_retain",
+			req:        NewTransformKeyRequest("k2", scope.SignatureStandard).WithRetainKeyBytes(true),
+			wantName:   "k2",
+			wantRetain: true,
 		},
 		{
-			name:              "with_migrate_intent",
-			req:               NewValidateKeyOperationRequest("k3").WithMigrateIntent(&messages.ValidateMigrateIntent{}),
-			wantMigrateIntent: true,
+			name:           "with_template_id",
+			req:            NewTransformKeyRequest("k3", scope.SignatureStandard).WithTemplateID("rsa-2048"),
+			wantTemplateId: "rsa-2048",
+		},
+		{
+			name: "with_scope_spec",
+			req: NewTransformKeyRequest("k4", scope.SignatureStandard).WithScopeSpec(
+				WithNonMalleable(),
+				WithSecurityProperties(secProps),
+			),
+			wantScopeSpecSet: true,
+			wantScope:        scope.SignatureStandard,
+			wantNonMalleable: true,
+			wantSecurity:     secProps,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := client.ValidateKeyOperation(ctx, tt.req)
+			validateReq, err := NewValidateTransformKeyRequest(tt.req)
+			require.NoError(t, err)
+			_, err = client.ValidateKeyOperation(ctx, validateReq)
+			require.NoError(t, err)
+			got := lastReq[*messages.ValidateKeyOperationRequest](mock)
+			if tt.wantName != "" {
+				require.Equal(t, tt.wantName, got.Name)
+			}
+			intent, ok := got.Intent.(*messages.ValidateKeyOperationRequest_Transform)
+			require.True(t, ok)
+			require.NotNil(t, intent.Transform)
+			require.NotNil(t, intent.Transform.KeySpecification)
+			if tt.wantRetain {
+				require.True(t, intent.Transform.PreferRetainBytes)
+			}
+			if tt.wantTemplateId != "" {
+				spec, ok := intent.Transform.KeySpecification.(*messages.ValidateTransformIntent_TemplateId)
+				require.True(t, ok)
+				assert.Equal(t, tt.wantTemplateId, spec.TemplateId)
+			}
+			if tt.wantScopeSpecSet {
+				spec, ok := intent.Transform.KeySpecification.(*messages.ValidateTransformIntent_ScopeSpec)
+				require.True(t, ok)
+				scope, security, _ := extractScopeSpecFields(spec.ScopeSpec)
+				require.Equal(t, tt.wantScope.ToProto(), scope)
+				if tt.wantSecurity != nil {
+					require.Equal(t, tt.wantSecurity.ToProto(), security)
+				}
+				if tt.wantNonMalleable {
+					signatureSpec, ok := spec.ScopeSpec.ScopeSpec.(*types.ScopeSpecification_Signature)
+					require.True(t, ok)
+					require.True(t, *signatureSpec.Signature.NonMalleable)
+				}
+			}
+		})
+	}
+}
+
+func TestValidateMigrateKeyOperation(t *testing.T) {
+	conn, mock := startServer(t)
+	client := NewClient(conn)
+	ctx := context.Background()
+	props := &common.SecurityProperties{
+		SecurityStrength: 256,
+	}
+	tests := []struct {
+		name                 string
+		req                  *MigrateKeyRequest
+		wantName             string
+		wantStrategy         messages.MigrationStrategy
+		wantTargetInstanceId string
+		wantScopeSpecSet     bool
+		wantScope            scope.Scope
+		wantSecurity         *common.SecurityProperties
+		wantTemplateId       string
+		wantTargetId         string
+		wantTargetCfg        map[string]string
+	}{
+		{
+			name:         "required_only",
+			req:          NewMigrateKeyRequest("k1", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithProviderTarget("hsm-1", nil),
+			wantName:     "k1",
+			wantStrategy: messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH,
+		},
+		{
+			name:                 "with_target_instance",
+			req:                  NewMigrateKeyRequest("k2", messages.MigrationStrategy_MIGRATION_STRATEGY_EXTRACT_AND_IMPORT).WithTargetInstanceID("inst-1"),
+			wantName:             "k2",
+			wantTargetInstanceId: "inst-1",
+		},
+		{
+			name:           "with_template_id",
+			req:            NewMigrateKeyRequest("k3", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithTemplateID("ec-p256").WithTargetInstanceID("inst-1"),
+			wantTemplateId: "ec-p256",
+		},
+		{
+			name: "with_scope_spec",
+			req: NewMigrateKeyRequest("k4", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).
+				WithScopeSpec(scope.SignatureStandard, WithSecurityProperties(props)).WithTargetInstanceID("inst-1"),
+			wantScopeSpecSet: true,
+			wantScope:        scope.SignatureStandard,
+			wantSecurity:     props,
+		},
+		{
+			name: "with_provider_target",
+			req: NewMigrateKeyRequest("k5", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).
+				WithProviderTarget("hsm-2", map[string]string{"slot": "2"}),
+			wantStrategy:  messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH,
+			wantTargetId:  "hsm-2",
+			wantTargetCfg: map[string]string{"slot": "2"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			validateReq, err := NewValidateMigrateKeyRequest(tt.req)
+			require.NoError(t, err)
+			_, err = client.ValidateKeyOperation(ctx, validateReq)
 			require.NoError(t, err)
 			got := lastReq[*messages.ValidateKeyOperationRequest](mock)
 			if tt.wantName != "" {
 				assert.Equal(t, tt.wantName, got.Name)
 			}
-			if tt.wantTransformIntent {
-				_, ok := got.Intent.(*messages.ValidateKeyOperationRequest_Transform)
-				assert.True(t, ok)
+			intent, ok := got.Intent.(*messages.ValidateKeyOperationRequest_Migrate)
+			require.True(t, ok)
+			require.NotNil(t, intent.Migrate)
+			if tt.wantStrategy != 0 {
+				assert.Equal(t, tt.wantStrategy, intent.Migrate.PreferredStrategy)
 			}
-			if tt.wantMigrateIntent {
-				_, ok := got.Intent.(*messages.ValidateKeyOperationRequest_Migrate)
-				assert.True(t, ok)
+			if tt.wantTargetInstanceId != "" {
+				target, ok := intent.Migrate.Target.(*messages.ValidateMigrateIntent_TargetInstanceId)
+				require.True(t, ok)
+				assert.Equal(t, tt.wantTargetInstanceId, target.TargetInstanceId)
 			}
+			if tt.wantTargetId != "" {
+				target, ok := intent.Migrate.Target.(*messages.ValidateMigrateIntent_TargetProviderId)
+				require.True(t, ok)
+				require.Equal(t, tt.wantTargetId, target.TargetProviderId)
+			}
+			// TODO: Update if validate migrate request supports algorithm migration evaluation
+			// if tt.wantTemplateId != "" {
+			// 	require.NotNil(t, intent.Migrate.)
+			// 	spec, ok := got.KeySpecification.(*messages.MigrateKeyRequest_TemplateId)
+			// 	require.True(t, ok)
+			// 	assert.Equal(t, tt.wantTemplateId, spec.TemplateId)
+			// }
+			// if tt.wantScopeSpecSet {
+			// 	assert.NotNil(t, got.KeySpecification)
+			// 	spec, ok := got.KeySpecification.(*messages.MigrateKeyRequest_ScopeSpec)
+			// 	require.True(t, ok)
+			// 	scope, security, _ := extractScopeSpecFields(spec.ScopeSpec)
+			// 	require.Equal(t, tt.wantScope.ToProto(), scope)
+			// 	if tt.wantSecurity != nil {
+			// 		require.Equal(t, tt.wantSecurity.ToProto(), security)
+			// 	}
+			// }
 		})
 	}
 }
