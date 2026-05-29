@@ -27,6 +27,10 @@ const (
 	maxPrimitive
 )
 
+func (p Primitive) IsValid() bool {
+	return Unknown < p && p < maxPrimitive
+}
+
 // String returns the snake_case name of the primitive.
 func (p Primitive) String() string {
 	switch p {

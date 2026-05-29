@@ -9,39 +9,59 @@ import (
 	"github.ibm.com/citius/go-sdk/gen/go/types"
 )
 
+// ── Helpers ────────────────────────────────────────────────────────────────
+
+func buildProtoScopeSpec(s scope.Scope, securityProps *common.SecurityProperties, primitiveProps common.PrimitiveSpecificProperties,
+	additionalProps map[string]string) (*types.ScopeSpecification, error) {
+	scopeSpec, err := common.NewScopeSpecification(s, securityProps, primitiveProps, additionalProps)
+	if err != nil {
+		return nil, fmt.Errorf("error building scope specification: %w", err)
+	}
+	protoSpec, err := scopeSpec.ToProto()
+	if err != nil {
+		return nil, err
+	}
+	return protoSpec, nil
+}
+
 // ── CreateKey ────────────────────────────────────────────────────────────────
 
 // createKeyRequest builds a CreateKey request. Exactly one of WithScopeSpec or
 // WithTemplateId must be called before passing this to Client.CreateKey.
 type CreateKeyRequest struct {
-	keyName      string
-	policyName   string
-	scope        scope.Scope
-	templateID   string
-	providerReqs *common.ProviderRequirements
-	providerID   string
-	providerCfg  map[string]string
-	scopeSpec    *types.ScopeSpecification
+	keyName         string
+	policyName      string
+	scope           scope.Scope
+	templateID      string
+	providerReqs    *common.ProviderRequirements
+	providerID      string
+	providerCfg     map[string]string
+	securityProps   *common.SecurityProperties
+	primitiveProps  common.PrimitiveSpecificProperties
+	additionalProps map[string]string
 }
 
 // Creates a [CreateKeyRequest] with the required parameters: keyName, policyName, and scope,
 // ready for use. Additional optional parameters can be set using the available builder methods.
 func NewCreateKeyRequest(keyName, policyName string, scope scope.Scope) *CreateKeyRequest {
 	return &CreateKeyRequest{
-		keyName:      keyName,
-		policyName:   policyName,
-		scope:        scope,
-		templateID:   "",
-		providerReqs: nil,
-		providerID:   "",
-		providerCfg:  nil,
-		scopeSpec:    nil,
+		keyName:         keyName,
+		policyName:      policyName,
+		scope:           scope,
+		templateID:      "",
+		providerReqs:    nil,
+		providerID:      "",
+		providerCfg:     nil,
+		securityProps:   nil,
+		primitiveProps:  nil,
+		additionalProps: nil,
 	}
 }
 
 // WithTemplateID sets the ID of the key template to use for key creation. If not set,
 // a template will be automatically selected based on the scope and policy.
-// Cannot be used together with WithScopeSpecification.
+// Cannot be used together with properties-related options (WithSecurityProperties,
+// WithPrimitiveSpecificProperties, WithAdditionalProperties).
 func (r *CreateKeyRequest) WithTemplateID(id string) *CreateKeyRequest {
 	r.templateID = id
 	return r
@@ -67,37 +87,33 @@ func (r *CreateKeyRequest) WithProviderConfiguration(cfg map[string]string) *Cre
 	return r
 }
 
-// WithScopeSpec sets the scope specification for the key to be created.
-// Such specification behaves as a filter on the set of key templates considered for the creation.
-//
-// Options available depends on the primitive associated with the scope. Options are not checked,
-// meaning that it is possible to set signature-specific options (eg. non-malleability) on a non-signature scope,
-// but such options will be ignored.
-//
-// Available options for all primitives:
-//   - WithSecurityProperties: sets the security properties the key template must satisfy.
-//   - WithAdditionalProperties: sets additional properties (eg. vendor-specific) to be sent with the request.
-//
-// Signature-specific options:
-//   - WithNonMalleable: indicates that the signatures produced by the key should be non-malleable.
-//   - WithDeterministic: indicates that the signatures produced by the key should be deterministic.
-//
-// AEAD-specific options:
-//   - WithNonceMisuseResistance: indicates that the key should be resistant to nonce misuse.
-//
-// Key agreement-specific options:
-//   - WithForwardSecrecy: indicates that the key should provide forward secrecy.
-//
-// KDF-specific options:
-//   - WithMemoryHard: indicates that the key should be memory-hard.
-func (r *CreateKeyRequest) WithScopeSpec(opts ...Option) *CreateKeyRequest {
-	r.scopeSpec = buildScopeSpecification(r.scope, opts...)
+// WithSecurityProperties sets the security properties that the key template must satisfy.
+// Such properties behave as a filter on the set of templates considered for the key.
+// Cannot be used together with WithTemplateID.
+func (r *CreateKeyRequest) WithSecurityProperties(props *common.SecurityProperties) *CreateKeyRequest {
+	r.securityProps = props
+	return r
+}
+
+// WithPrimitiveSpecificProperties sets the primitive-specific properties that the key template must satisfy.
+// Such properties depend on the primitive associated with the scope.
+// Similarly to [WithSecurityProperties], these behave as a filter on the set of templates considered for the key.
+func (r *CreateKeyRequest) WithPrimitiveSpecificProperties(props common.PrimitiveSpecificProperties) *CreateKeyRequest {
+	r.primitiveProps = props
+	return r
+}
+
+// WithAdditionalProperties sets additional properties (eg. vendor-specific) that the key template must satisfy.
+// Similarly to [WithSecurityProperties], these behave as a filter on the set of templates considered for the key.
+func (r *CreateKeyRequest) WithAdditionalProperties(props map[string]string) *CreateKeyRequest {
+	r.additionalProps = props
 	return r
 }
 
 func (r *CreateKeyRequest) build() (*messages.CreateKeyRequest, error) {
+	scopeSpecSet := r.securityProps != nil || r.primitiveProps != nil || r.additionalProps != nil
 	// TODO: Update once template ID is only optional
-	if r.templateID != "" && r.scopeSpec != nil {
+	if r.templateID != "" && scopeSpecSet {
 		return nil, fmt.Errorf("only one of template ID or scope specification can be set")
 	}
 	res := &messages.CreateKeyRequest{
@@ -107,17 +123,19 @@ func (r *CreateKeyRequest) build() (*messages.CreateKeyRequest, error) {
 		ProviderConfiguration: r.providerCfg,
 		ProviderRequirements:  r.providerReqs.ToProto(),
 	}
-	if r.scopeSpec != nil {
-		res.KeySpecification = &messages.CreateKeyRequest_ScopeSpec{
-			ScopeSpec: r.scopeSpec,
-		}
-	} else if r.templateID != "" {
+	if r.templateID != "" {
 		res.KeySpecification = &messages.CreateKeyRequest_TemplateId{
 			TemplateId: r.templateID,
 		}
 	} else {
+		// building scope specification works with nil properties, in case they are not set and
+		// only the scope is set
+		protoSpec, err := buildProtoScopeSpec(r.scope, r.securityProps, r.primitiveProps, r.additionalProps)
+		if err != nil {
+			return nil, fmt.Errorf("error when converting request to proto: %w", err)
+		}
 		res.KeySpecification = &messages.CreateKeyRequest_ScopeSpec{
-			ScopeSpec: buildScopeSpecification(r.scope),
+			ScopeSpec: protoSpec,
 		}
 	}
 	return res, nil
@@ -138,78 +156,112 @@ func (r *ReadKeyRequest) build() *messages.ReadKeyRequest { return r.inner }
 // ── ListKeys ─────────────────────────────────────────────────────────────────
 
 type ListKeysRequest struct {
-	inner *messages.ListKeysRequest
+	scope           *scope.Scope
+	securityProps   *common.SecurityProperties
+	additionalProps map[string]string
+	primitiveProps  common.PrimitiveSpecificProperties
+	policyName      string
+	lifecycleState  types.KeyLifecycleState
+	providerID      string
+	pageSize        int32
+	pageToken       string
 }
 
 // NewListKeysRequest creates a ListKeysRequest with no filters, ready to be used for listing all keys.
 // Optional filters can be set using the available builder methods.
 func NewListKeysRequest() *ListKeysRequest {
-	return &ListKeysRequest{inner: &messages.ListKeysRequest{}}
+	return &ListKeysRequest{}
 }
 
-// WithScopeSpec sets the scope specification for listing keys, that is used as a filter
-// on the set of keys to be returned. Only keys matching the scope arguments and satisfying the
-// scope specification options will be returned.
-//
-// Options available depends on the primitive associated with the scope. Options are not checked,
-// meaning that it is possible to set signature-specific options (eg. non-malleability) on a non-signature scope,
-// but such options will be ignored.
-//
-// Available options for all primitives:
-//   - WithSecurityProperties: sets the security properties the key template must satisfy.
-//   - WithAdditionalProperties: sets additional properties (eg. vendor-specific) to be sent with the request.
-//
-// Signature-specific options:
-//   - WithNonMalleable: indicates that the signatures produced by the key should be non-malleable.
-//   - WithDeterministic: indicates that the signatures produced by the key should be deterministic.
-//
-// AEAD-specific options:
-//   - WithNonceMisuseResistance: indicates that the key should be resistant to nonce misuse.
-//
-// Key agreement-specific options:
-//   - WithForwardSecrecy: indicates that the key should provide forward secrecy.
-//
-// KDF-specific options:
-//   - WithMemoryHard: indicates that the key should be memory-hard.
-func (r *ListKeysRequest) WithScopeSpec(scope scope.Scope, opts ...Option) *ListKeysRequest {
-	r.inner.ScopeSpec = buildScopeSpecification(scope, opts...)
+// WithScope sets the scope for listing keys, that is used as a filter on the set of keys to be returned: only keys
+// matching the specified scope will be returned.
+func (r *ListKeysRequest) WithScope(s scope.Scope) *ListKeysRequest {
+	scopePtr := new(scope.Scope)
+	*scopePtr = s
+	r.scope = scopePtr
+	return r
+}
+
+// WithSecurityProperties sets the security properties to be used as a filter for listing keys: only keys
+// satisfying the specified security properties will be returned.
+// Requires scope option to be set.
+func (r *ListKeysRequest) WithSecurityProperties(props *common.SecurityProperties) *ListKeysRequest {
+	r.securityProps = props
+	return r
+}
+
+// WithAdditionalProperties sets additional properties (eg. vendor-specific) to be used as a filter for listing keys:
+// only keys satisfying the specified additional properties will be returned.
+// Requires scope option to be set.
+func (r *ListKeysRequest) WithAdditionalProperties(props map[string]string) *ListKeysRequest {
+	r.additionalProps = props
+	return r
+}
+
+// WithPrimitiveSpecificProperties sets the primitive-specific properties to be used as a filter for listing keys:
+// only keys satisfying the specified primitive-specific properties will be returned. Such properties depend on the
+// primitive associated with the scope.
+// Requires scope option to be set.
+func (r *ListKeysRequest) WithPrimitiveSpecificProperties(props common.PrimitiveSpecificProperties) *ListKeysRequest {
+	r.primitiveProps = props
 	return r
 }
 
 // WithProviderId sets the provider ID to be used as a filter for listing keys.
 // Only keys associated with the specified provider will be returned.
 func (r *ListKeysRequest) WithProviderID(id string) *ListKeysRequest {
-	r.inner.ProviderId = id
+	r.providerID = id
 	return r
 }
 
 // WithPolicy sets the policy name to be used as a filter for listing keys.
 // Only keys associated with the specified policy will be returned.
 func (r *ListKeysRequest) WithPolicy(policy string) *ListKeysRequest {
-	r.inner.Policy = policy
+	r.policyName = policy
 	return r
 }
 
 // WithLifecycleState sets the lifecycle state to be used as a filter for listing keys.
 // Only keys in the specified lifecycle state will be returned.
 func (r *ListKeysRequest) WithLifecycleState(state types.KeyLifecycleState) *ListKeysRequest {
-	r.inner.LifecycleState = state
+	r.lifecycleState = state
 	return r
 }
 
 // WithPageSize sets the page size for paginated listing of keys.
 func (r *ListKeysRequest) WithPageSize(size int32) *ListKeysRequest {
-	r.inner.PageSize = size
+	r.pageSize = size
 	return r
 }
 
 // WithPageToken sets the page token for paginated listing of keys.
 func (r *ListKeysRequest) WithPageToken(token string) *ListKeysRequest {
-	r.inner.PageToken = token
+	r.pageToken = token
 	return r
 }
 
-func (r *ListKeysRequest) build() *messages.ListKeysRequest { return r.inner }
+func (r *ListKeysRequest) build() (*messages.ListKeysRequest, error) {
+	scopeSpecSet := r.securityProps != nil || r.additionalProps != nil || r.primitiveProps != nil
+	if r.scope == nil && scopeSpecSet {
+		return nil, fmt.Errorf("scope must be set when using security, primitive-specific, or additional properties options")
+	}
+	res := &messages.ListKeysRequest{
+		ScopeSpec:      nil,
+		ProviderId:     r.providerID,
+		Policy:         r.policyName,
+		LifecycleState: r.lifecycleState,
+		PageSize:       r.pageSize,
+		PageToken:      r.pageToken,
+	}
+	if r.scope != nil {
+		protoSpec, err := buildProtoScopeSpec(*r.scope, r.securityProps, r.primitiveProps, r.additionalProps)
+		if err != nil {
+			return nil, fmt.Errorf("error when converting request to proto: %w", err)
+		}
+		res.ScopeSpec = protoSpec
+	}
+	return res, nil
+}
 
 // ── DeleteKey ─────────────────────────────────────────────────────────────────
 
@@ -242,18 +294,26 @@ func (r *RotateKeyRequest) build() *messages.RotateKeyRequest { return r.inner }
 // TransformKeyRequest builds a TransformKey request. Exactly one of
 // WithScopeSpec or WithTemplateId must be called.
 type TransformKeyRequest struct {
-	keyName     string
-	retainBytes bool
-	scopeSpec   *types.ScopeSpecification
-	templateID  string
-	scope       scope.Scope
+	keyName         string
+	retainBytes     bool
+	securityProps   *common.SecurityProperties
+	primitiveProps  common.PrimitiveSpecificProperties
+	additionalProps map[string]string
+	templateID      string
+	scope           scope.Scope
 }
 
 // NewTransformKeyRequest creates a TransformKeyRequest for the specified key name,
 // and scope, ready to be used for transforming the key.
 // Additional parameters for the transformation can be set using the available builder methods.
 func NewTransformKeyRequest(name string, scope scope.Scope) *TransformKeyRequest {
-	return &TransformKeyRequest{keyName: name, scope: scope}
+	return &TransformKeyRequest{
+		keyName:         name,
+		scope:           scope,
+		securityProps:   nil,
+		primitiveProps:  nil,
+		additionalProps: nil,
+	}
 }
 
 func (r *TransformKeyRequest) WithRetainKeyBytes(retain bool) *TransformKeyRequest {
@@ -261,31 +321,26 @@ func (r *TransformKeyRequest) WithRetainKeyBytes(retain bool) *TransformKeyReque
 	return r
 }
 
-// WithScopeSpec sets the scope specification for the key to be transformed.
-// Such specification behaves as a filter on the set of key templates considered for the transformation.
-//
-// Options available depends on the primitive associated with the scope. Options are not checked,
-// meaning that it is possible to set signature-specific options (eg. non-malleability) on a non-signature scope,
-// but such options will be ignored.
-//
-// Available options for all primitives:
-//   - WithSecurityProperties: sets the security properties the key template must satisfy.
-//   - WithAdditionalProperties: sets additional properties (eg. vendor-specific) to be sent with the request.
-//
-// Signature-specific options:
-//   - WithNonMalleable: indicates that the signatures produced by the key should be non-malleable.
-//   - WithDeterministic: indicates that the signatures produced by the key should be deterministic.
-//
-// AEAD-specific options:
-//   - WithNonceMisuseResistance: indicates that the key should be resistant to nonce misuse.
-//
-// Key agreement-specific options:
-//   - WithForwardSecrecy: indicates that the key should provide forward secrecy.
-//
-// KDF-specific options:
-//   - WithMemoryHard: indicates that the key should be memory-hard.
-func (r *TransformKeyRequest) WithScopeSpec(opts ...Option) *TransformKeyRequest {
-	r.scopeSpec = buildScopeSpecification(r.scope, opts...)
+// WithSecurityProperties sets the security properties that the key template must satisfy.
+// Such properties behave as a filter on the set of templates considered for the key.
+// Cannot be used together with WithTemplateID.
+func (r *TransformKeyRequest) WithSecurityProperties(props *common.SecurityProperties) *TransformKeyRequest {
+	r.securityProps = props
+	return r
+}
+
+// WithPrimitiveSpecificProperties sets the primitive-specific properties that the key template must satisfy.
+// Such properties depend on the primitive associated with the scope.
+// Similarly to [WithSecurityProperties], these behave as a filter on the set of templates considered for the key.
+func (r *TransformKeyRequest) WithPrimitiveSpecificProperties(props common.PrimitiveSpecificProperties) *TransformKeyRequest {
+	r.primitiveProps = props
+	return r
+}
+
+// WithAdditionalProperties sets additional properties (eg. vendor-specific) that the key template must satisfy.
+// Similarly to [WithSecurityProperties], these behave as a filter on the set of templates considered for the key.
+func (r *TransformKeyRequest) WithAdditionalProperties(props map[string]string) *TransformKeyRequest {
+	r.additionalProps = props
 	return r
 }
 
@@ -298,25 +353,28 @@ func (r *TransformKeyRequest) WithTemplateID(id string) *TransformKeyRequest {
 }
 
 func (r *TransformKeyRequest) build() (*messages.TransformKeyRequest, error) {
-	if r.templateID != "" && r.scopeSpec != nil {
-		// TODO: Update once template ID is only optional
+	scopeSpecSet := r.securityProps != nil || r.primitiveProps != nil || r.additionalProps != nil
+	// TODO: Update once template ID is only optional
+	if r.templateID != "" && scopeSpecSet {
 		return nil, fmt.Errorf("only one of template ID or scope specification can be set")
 	}
 	res := &messages.TransformKeyRequest{
 		Name:           r.keyName,
 		RetainKeyBytes: r.retainBytes,
 	}
-	if r.scopeSpec != nil {
-		res.KeySpecification = &messages.TransformKeyRequest_ScopeSpec{
-			ScopeSpec: r.scopeSpec,
-		}
-	} else if r.templateID != "" {
+	if r.templateID != "" {
 		res.KeySpecification = &messages.TransformKeyRequest_TemplateId{
 			TemplateId: r.templateID,
 		}
 	} else {
+		// building scope specification works with nil properties, in case they are not set and
+		// only the scope is set
+		protoSpec, err := buildProtoScopeSpec(r.scope, r.securityProps, r.primitiveProps, r.additionalProps)
+		if err != nil {
+			return nil, fmt.Errorf("error when converting request to proto: %w", err)
+		}
 		res.KeySpecification = &messages.TransformKeyRequest_ScopeSpec{
-			ScopeSpec: buildScopeSpecification(r.scope),
+			ScopeSpec: protoSpec,
 		}
 	}
 	return res, nil
@@ -347,7 +405,10 @@ type MigrateKeyRequest struct {
 	providerID       string
 	providerCfg      map[string]string
 	templateID       string
-	scopeSpec        *types.ScopeSpecification
+	scope            *scope.Scope
+	securityProps    *common.SecurityProperties
+	primitiveProps   common.PrimitiveSpecificProperties
+	additionalProps  map[string]string
 }
 
 // NewMigrateKeyRequest creates a MigrateKeyRequest for the specified key name and migration strategy,
@@ -371,33 +432,37 @@ func (r *MigrateKeyRequest) WithProviderTarget(providerID string, providerCfg ma
 	return r
 }
 
-// WithScopeSpec sets the scope specification for the key to be migrated, that is used as a filter
-// on the set of key templates considered for the migration.
-// If set, algorithm will change during migration to match the scope specification.
-// Cannot be used together with WithTemplateId.
-//
-// Options available depends on the primitive associated with the scope. Options are not checked,
-// meaning that it is possible to set signature-specific options (eg. non-malleability) on a non-signature scope,
-// but such options will be ignored.
-//
-// Available options for all primitives:
-//   - WithSecurityProperties: sets the security properties the key template must satisfy.
-//   - WithAdditionalProperties: sets additional properties (eg. vendor-specific) to be sent with the request.
-//
-// Signature-specific options:
-//   - WithNonMalleable: indicates that the signatures produced by the key should be non-malleable.
-//   - WithDeterministic: indicates that the signatures produced by the key should be deterministic.
-//
-// AEAD-specific options:
-//   - WithNonceMisuseResistance: indicates that the key should be resistant to nonce misuse.
-//
-// Key agreement-specific options:
-//   - WithForwardSecrecy: indicates that the key should provide forward secrecy.
-//
-// KDF-specific options:
-//   - WithMemoryHard: indicates that the key should be memory-hard.
-func (r *MigrateKeyRequest) WithScopeSpec(scope scope.Scope, opts ...Option) *MigrateKeyRequest {
-	r.scopeSpec = buildScopeSpecification(scope, opts...)
+// WithScope sets the scope for listing keys, that is used as a filter on the set of keys to be returned: only keys
+// matching the specified scope will be returned.
+func (r *MigrateKeyRequest) WithScope(s scope.Scope) *MigrateKeyRequest {
+	scopePtr := new(scope.Scope)
+	*scopePtr = s
+	r.scope = scopePtr
+	return r
+}
+
+// WithSecurityProperties sets the security properties to be used as a filter for listing keys: only keys
+// satisfying the specified security properties will be returned.
+// Requires scope option to be set.
+func (r *MigrateKeyRequest) WithSecurityProperties(props *common.SecurityProperties) *MigrateKeyRequest {
+	r.securityProps = props
+	return r
+}
+
+// WithAdditionalProperties sets additional properties (eg. vendor-specific) to be used as a filter for listing keys:
+// only keys satisfying the specified additional properties will be returned.
+// Requires scope option to be set.
+func (r *MigrateKeyRequest) WithAdditionalProperties(props map[string]string) *MigrateKeyRequest {
+	r.additionalProps = props
+	return r
+}
+
+// WithPrimitiveSpecificProperties sets the primitive-specific properties to be used as a filter for listing keys:
+// only keys satisfying the specified primitive-specific properties will be returned. Such properties depend on the
+// primitive associated with the scope.
+// Requires scope option to be set.
+func (r *MigrateKeyRequest) WithPrimitiveSpecificProperties(props common.PrimitiveSpecificProperties) *MigrateKeyRequest {
+	r.primitiveProps = props
 	return r
 }
 
@@ -413,10 +478,15 @@ func (r *MigrateKeyRequest) build() (*messages.MigrateKeyRequest, error) {
 	if r.targetInstanceID != "" && r.providerID != "" {
 		return nil, fmt.Errorf("only one of target instance ID or provider ID can be set")
 	}
-	if r.templateID != "" && r.scopeSpec != nil {
+	scopeSpecSet := r.securityProps != nil || r.additionalProps != nil || r.primitiveProps != nil
+	if r.scope == nil && scopeSpecSet {
+		return nil, fmt.Errorf("scope must be set when using security, primitive-specific, or additional properties options")
+	}
+	if r.scope != nil && r.templateID != "" {
 		// TODO: Update once template ID is only optional
 		return nil, fmt.Errorf("only one of template ID or scope specification can be set")
 	}
+
 	res := &messages.MigrateKeyRequest{
 		Name:     r.keyName,
 		Strategy: r.strategy,
@@ -435,16 +505,19 @@ func (r *MigrateKeyRequest) build() (*messages.MigrateKeyRequest, error) {
 	} else {
 		return nil, fmt.Errorf("one of target instance ID or provider ID must be set")
 	}
-	if r.scopeSpec != nil {
+
+	if r.scope != nil {
+		protoSpec, err := buildProtoScopeSpec(*r.scope, r.securityProps, r.primitiveProps, r.additionalProps)
+		if err != nil {
+			return nil, fmt.Errorf("error when converting request to proto: %w", err)
+		}
 		res.KeySpecification = &messages.MigrateKeyRequest_ScopeSpec{
-			ScopeSpec: r.scopeSpec,
+			ScopeSpec: protoSpec,
 		}
 	} else if r.templateID != "" {
 		res.KeySpecification = &messages.MigrateKeyRequest_TemplateId{
 			TemplateId: r.templateID,
 		}
-	} else {
-		res.KeySpecification = nil
 	}
 	return res, nil
 }
@@ -565,10 +638,12 @@ func (r *ExportKeyRequest) build() (*messages.ExportKeyRequest, error) {
 // ImportKeyRequest builds an ImportKey request. Exactly one of WithScopeSpec or
 // WithTemplateId must be called.
 type ImportKeyRequest struct {
-	scope      scope.Scope
-	templateID string
-	scopeSpec  *types.ScopeSpecification
-	inner      *messages.ImportKeyRequest
+	scope           scope.Scope
+	templateID      string
+	securityProps   *common.SecurityProperties
+	primitiveProps  common.PrimitiveSpecificProperties
+	additionalProps map[string]string
+	inner           *messages.ImportKeyRequest
 }
 
 // NewImportKeyRequest creates an ImportKeyRequest with the specified key name, policy name, scope, key material, and format,
@@ -582,9 +657,11 @@ func NewImportKeyRequest(name, policyName string, scope scope.Scope, keyMaterial
 			KeyMaterial: keyMaterial,
 			Format:      format,
 		},
-		scope:      scope,
-		templateID: "",
-		scopeSpec:  nil,
+		scope:           scope,
+		templateID:      "",
+		securityProps:   nil,
+		primitiveProps:  nil,
+		additionalProps: nil,
 	}
 }
 
@@ -594,56 +671,56 @@ func (r *ImportKeyRequest) WithUnwrappingKeyName(keyName string) *ImportKeyReque
 	return r
 }
 
+// WithProviderID sets the ID of the provider in which the key material is imported.
 func (r *ImportKeyRequest) WithProviderID(id string) *ImportKeyRequest {
 	r.inner.ProviderId = id
 	return r
 }
 
+// WithProviderConfiguration sets provider-specific configuration parameters for the provider
+// in which the key material is imported.
 func (r *ImportKeyRequest) WithProviderConfiguration(cfg map[string]string) *ImportKeyRequest {
 	r.inner.ProviderConfiguration = cfg
 	return r
 }
 
-// WithScopeSpec sets the scope specification for the key to be imported.
-// Such specification behaves as a filter on the set of key templates considered for the creation.
-//
-// Options available depends on the primitive associated with the scope. Options are not checked,
-// meaning that it is possible to set signature-specific options (eg. non-malleability) on a non-signature scope,
-// but such options will be ignored.
-//
-// Available options for all primitives:
-//   - WithSecurityProperties: sets the security properties the key template must satisfy.
-//   - WithAdditionalProperties: sets additional properties (eg. vendor-specific) to be sent with the request.
-//
-// Signature-specific options:
-//   - WithNonMalleable: indicates that the signatures produced by the key should be non-malleable.
-//   - WithDeterministic: indicates that the signatures produced by the key should be deterministic.
-//
-// AEAD-specific options:
-//   - WithNonceMisuseResistance: indicates that the key should be resistant to nonce misuse.
-//
-// Key agreement-specific options:
-//   - WithForwardSecrecy: indicates that the key should provide forward secrecy.
-//
-// KDF-specific options:
-//   - WithMemoryHard: indicates that the key should be memory-hard.
-func (r *ImportKeyRequest) WithScopeSpec(opts ...Option) *ImportKeyRequest {
-	r.scopeSpec = buildScopeSpecification(r.scope, opts...)
+// WithSecurityProperties sets the security properties that the key template must satisfy.
+// Such properties behave as a filter on the set of templates considered for the key.
+// Cannot be used together with WithTemplateID.
+func (r *ImportKeyRequest) WithSecurityProperties(props *common.SecurityProperties) *ImportKeyRequest {
+	r.securityProps = props
+	return r
+}
+
+// WithPrimitiveSpecificProperties sets the primitive-specific properties that the key template must satisfy.
+// Such properties depend on the primitive associated with the scope.
+// Similarly to [WithSecurityProperties], these behave as a filter on the set of templates considered for the key.
+func (r *ImportKeyRequest) WithPrimitiveSpecificProperties(props common.PrimitiveSpecificProperties) *ImportKeyRequest {
+	r.primitiveProps = props
+	return r
+}
+
+// WithAdditionalProperties sets additional properties (eg. vendor-specific) that the key template must satisfy.
+// Similarly to [WithSecurityProperties], these behave as a filter on the set of templates considered for the key.
+func (r *ImportKeyRequest) WithAdditionalProperties(props map[string]string) *ImportKeyRequest {
+	r.additionalProps = props
 	return r
 }
 
 // WithTemplateID sets the ID of the key template to use for the imported key material. If not set,
 // a template will be automatically selected based on the scope and policy.
-// Cannot be used together with WithScopeSpecification.
+// Cannot be used together with properties-related options (WithSecurityProperties,
+// WithPrimitiveSpecificProperties, WithAdditionalProperties).
 func (r *ImportKeyRequest) WithTemplateID(id string) *ImportKeyRequest {
 	r.templateID = id
 	return r
 }
 
 func (r *ImportKeyRequest) build() (*messages.ImportKeyRequest, error) {
-	if r.templateID != "" && r.scopeSpec != nil {
-		// TODO: Update once template ID is only optional
-		return nil, fmt.Errorf("template ID and scope specification cannot be used together")
+	scopeSpecSet := r.securityProps != nil || r.primitiveProps != nil || r.additionalProps != nil
+	// TODO: Update once template ID is only optional
+	if r.templateID != "" && scopeSpecSet {
+		return nil, fmt.Errorf("only one of template ID or scope specification can be set")
 	}
 	if r.inner.Format == types.KeyFormat_KEY_FORMAT_WRAPPED && r.inner.UnwrappingKeyName == "" {
 		return nil, fmt.Errorf("unwrapping key name must be set when format is KEY_FORMAT_WRAPPED")
@@ -651,17 +728,19 @@ func (r *ImportKeyRequest) build() (*messages.ImportKeyRequest, error) {
 	if r.inner.Format != types.KeyFormat_KEY_FORMAT_WRAPPED && r.inner.UnwrappingKeyName != "" {
 		return nil, fmt.Errorf("unwrapping key name should not be set when format is not KEY_FORMAT_WRAPPED")
 	}
-	if r.scopeSpec != nil {
-		r.inner.KeySpecification = &messages.ImportKeyRequest_ScopeSpec{
-			ScopeSpec: r.scopeSpec,
-		}
-	} else if r.templateID != "" {
+	if r.templateID != "" {
 		r.inner.KeySpecification = &messages.ImportKeyRequest_TemplateId{
 			TemplateId: r.templateID,
 		}
 	} else {
+		// building scope specification works with nil properties, in case they are not set and
+		// only the scope is set
+		protoSpec, err := buildProtoScopeSpec(r.scope, r.securityProps, r.primitiveProps, r.additionalProps)
+		if err != nil {
+			return nil, fmt.Errorf("error when converting request to proto: %w", err)
+		}
 		r.inner.KeySpecification = &messages.ImportKeyRequest_ScopeSpec{
-			ScopeSpec: buildScopeSpecification(r.scope),
+			ScopeSpec: protoSpec,
 		}
 	}
 	return r.inner, nil

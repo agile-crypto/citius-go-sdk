@@ -1,10 +1,9 @@
-package keymanagement
+package common
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.ibm.com/citius/go-sdk/client/common"
 	"github.ibm.com/citius/go-sdk/client/common/scope"
 	"github.ibm.com/citius/go-sdk/gen/go/types"
 )
@@ -41,7 +40,7 @@ func extractScopeSpecFields(s *types.ScopeSpecification) (any, *types.UniversalS
 func TestScopeSpecification_Completeness(t *testing.T) {
 	tc := []struct {
 		name            string
-		securityProps   *common.SecurityProperties
+		securityProps   *SecurityProperties
 		additionalProps map[string]string
 	}{
 		{
@@ -51,7 +50,7 @@ func TestScopeSpecification_Completeness(t *testing.T) {
 		},
 		{
 			name: "only security properties",
-			securityProps: &common.SecurityProperties{
+			securityProps: &SecurityProperties{
 				SecurityStrength: 128,
 				SecurityLevel:    types.NistSecurityLevel_NIST_SECURITY_LEVEL_1,
 				QuantumSafe:      false,
@@ -65,7 +64,7 @@ func TestScopeSpecification_Completeness(t *testing.T) {
 		},
 		{
 			name: "both security and additional properties",
-			securityProps: &common.SecurityProperties{
+			securityProps: &SecurityProperties{
 				SecurityStrength: 256,
 				SecurityLevel:    types.NistSecurityLevel_NIST_SECURITY_LEVEL_3,
 				QuantumSafe:      true,
@@ -76,7 +75,10 @@ func TestScopeSpecification_Completeness(t *testing.T) {
 	for _, tt := range tc {
 		t.Run(tt.name, func(t *testing.T) {
 			for _, scope := range scope.ListScopes() {
-				spec := buildScopeSpecification(scope, WithSecurityProperties(tt.securityProps), WithAdditionalProperties(tt.additionalProps))
+				scopeSpec, err := NewScopeSpecification(scope, tt.securityProps, nil, tt.additionalProps)
+				require.NoError(t, err, "Error creating scope specification for scope %v: %v", scope.String(), err)
+				spec, err := scopeSpec.ToProto()
+				require.NoError(t, err, "Error converting scope specification to proto for scope %v: %v", scope.String(), err)
 				require.NotNil(t, spec, "Scope specification for scope %v is nil", scope.String())
 				pScope, security, additional := extractScopeSpecFields(spec)
 				require.NotNil(t, pScope, "Scope field is nil for scope %v", scope.String())
@@ -90,15 +92,20 @@ func TestScopeSpecification_Completeness(t *testing.T) {
 
 func TestScopeSpecification_SignatureOptions(t *testing.T) {
 	scope := scope.SignatureStandard
-	props := &common.SecurityProperties{
+	props := &SecurityProperties{
 		SecurityStrength: 256,
 	}
-	spec := buildScopeSpecification(scope,
-		WithSecurityProperties(props),
+	primitiveProps, err := NewPrimitiveSpecificProperties(
 		WithNonMalleable(),
 		WithDeterministic(),
-		WithAdditionalProperties(map[string]string{"vendor": "example"}),
 	)
+	require.NoError(t, err, "Error creating primitive specific properties")
+	additionalProps := map[string]string{"vendor": "example"}
+	scopeSpec, err := NewScopeSpecification(scope, props, primitiveProps, additionalProps)
+	require.NoError(t, err, "Error creating scope specification for scope %v: %v", scope.String(), err)
+	spec, err := scopeSpec.ToProto()
+	require.NoError(t, err, "Error converting scope specification to proto for scope %v: %v", scope.String(), err)
+
 	sigSpec, ok := spec.ScopeSpec.(*types.ScopeSpecification_Signature)
 	require.True(t, ok, "Scope specification is not a signature scope specification")
 	require.Equal(t, sigSpec.Signature.Security, props.ToProto(), "Security properties do not match")
@@ -111,14 +118,16 @@ func TestScopeSpecification_SignatureOptions(t *testing.T) {
 
 func TestScopeSpecification_AEADOptions(t *testing.T) {
 	scope := scope.AeadStandard
-	props := &common.SecurityProperties{
+	props := &SecurityProperties{
 		SecurityStrength: 128,
 	}
-	spec := buildScopeSpecification(scope,
-		WithSecurityProperties(props),
-		WithNonceMisuseResistance(),
-		WithAdditionalProperties(map[string]string{"vendor": "example"}),
-	)
+	primitiveProps, err := NewPrimitiveSpecificProperties(WithNonceMisuseResistance())
+	require.NoError(t, err, "Error creating primitive specific properties")
+	additionalProps := map[string]string{"vendor": "example"}
+	scopeSpec, err := NewScopeSpecification(scope, props, primitiveProps, additionalProps)
+	require.NoError(t, err, "Error creating scope specification for scope %v: %v", scope.String(), err)
+	spec, err := scopeSpec.ToProto()
+	require.NoError(t, err, "Error converting scope specification to proto for scope %v: %v", scope.String(), err)
 	aeadSpec, ok := spec.ScopeSpec.(*types.ScopeSpecification_Aead)
 	require.True(t, ok, "Scope specification is not an AEAD scope specification")
 	require.Equal(t, aeadSpec.Aead.Security, props.ToProto(), "Security properties do not match")
@@ -129,14 +138,16 @@ func TestScopeSpecification_AEADOptions(t *testing.T) {
 
 func TestScopeSpecification_KeyAgreementOptions(t *testing.T) {
 	scope := scope.KeyAgreementStandard
-	props := &common.SecurityProperties{
+	props := &SecurityProperties{
 		SecurityStrength: 192,
 	}
-	spec := buildScopeSpecification(scope,
-		WithSecurityProperties(props),
-		WithForwardSecrecy(),
-		WithAdditionalProperties(map[string]string{"vendor": "example"}),
-	)
+	primitiveProps, err := NewPrimitiveSpecificProperties(WithForwardSecrecy())
+	require.NoError(t, err, "Error creating primitive specific properties")
+	additionalProps := map[string]string{"vendor": "example"}
+	scopeSpec, err := NewScopeSpecification(scope, props, primitiveProps, additionalProps)
+	require.NoError(t, err, "Error creating scope specification for scope %v: %v", scope.String(), err)
+	spec, err := scopeSpec.ToProto()
+	require.NoError(t, err, "Error converting scope specification to proto for scope %v: %v", scope.String(), err)
 	kaSpec, ok := spec.ScopeSpec.(*types.ScopeSpecification_KeyAgreement)
 	require.True(t, ok, "Scope specification is not a key agreement scope specification")
 	require.Equal(t, kaSpec.KeyAgreement.Security, props.ToProto(), "Security properties do not match")
@@ -147,14 +158,16 @@ func TestScopeSpecification_KeyAgreementOptions(t *testing.T) {
 
 func TestScopeSpecification_KDFOptions(t *testing.T) {
 	scope := scope.KdfPassword
-	props := &common.SecurityProperties{
+	props := &SecurityProperties{
 		SecurityStrength: 256,
 	}
-	spec := buildScopeSpecification(scope,
-		WithSecurityProperties(props),
-		WithMemoryHard(),
-		WithAdditionalProperties(map[string]string{"vendor": "example"}),
-	)
+	primitiveProps, err := NewPrimitiveSpecificProperties(WithMemoryHard())
+	require.NoError(t, err, "Error creating primitive specific properties")
+	additionalProps := map[string]string{"vendor": "example"}
+	scopeSpec, err := NewScopeSpecification(scope, props, primitiveProps, additionalProps)
+	require.NoError(t, err, "Error creating scope specification for scope %v: %v", scope.String(), err)
+	spec, err := scopeSpec.ToProto()
+	require.NoError(t, err, "Error converting scope specification to proto for scope %v: %v", scope.String(), err)
 	kdfSpec, ok := spec.ScopeSpec.(*types.ScopeSpecification_Kdf)
 	require.True(t, ok, "Scope specification is not a KDF scope specification")
 	require.Equal(t, kdfSpec.Kdf.Security, props.ToProto(), "Security properties do not match")

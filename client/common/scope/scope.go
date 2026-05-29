@@ -65,6 +65,10 @@ const (
 	maxScope
 )
 
+func (s Scope) IsValid() bool {
+	return Unknown < s && s < maxScope
+}
+
 // String returns the unique string identifier for this Scope in the format
 // "<primitive>_<_name>" using snake_case.
 func (s Scope) String() string {
