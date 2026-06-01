@@ -17,6 +17,9 @@ func buildProtoScopeSpec(s scope.Scope, securityProps *common.SecurityProperties
 	if err != nil {
 		return nil, fmt.Errorf("error building scope specification: %w", err)
 	}
+	if scopeSpec == nil {
+		return nil, fmt.Errorf("scope specification is nil")
+	}
 	protoSpec, err := scopeSpec.ToProto()
 	if err != nil {
 		return nil, err
@@ -116,12 +119,16 @@ func (r *CreateKeyRequest) build() (*messages.CreateKeyRequest, error) {
 	if r.templateID != "" && scopeSpecSet {
 		return nil, fmt.Errorf("only one of template ID or scope specification can be set")
 	}
+	var providerReqs *types.ProviderRequirements
+	if r.providerReqs != nil {
+		providerReqs = r.providerReqs.ToProto()
+	}
 	res := &messages.CreateKeyRequest{
 		Name:                  r.keyName,
 		Policy:                r.policyName,
 		ProviderId:            r.providerID,
 		ProviderConfiguration: r.providerCfg,
-		ProviderRequirements:  r.providerReqs.ToProto(),
+		ProviderRequirements:  providerReqs,
 	}
 	if r.templateID != "" {
 		res.KeySpecification = &messages.CreateKeyRequest_TemplateId{
