@@ -154,7 +154,7 @@ func TestConfig_Load(t *testing.T) {
 
 func TestEncrypt(t *testing.T) {
 	conn, mock := startServer(t)
-	client := newClient(conn, 0)
+	client := newClient(conn)
 	ctx := context.Background()
 	vendorReq, err := NewEncryptRequest("k5", []byte("data")).WithVendorParams("vendor", "RSA-PSS", WithGenericVendorParams(map[string]any{"param1": "value1"}))
 	require.NoError(t, err)
@@ -244,7 +244,7 @@ func TestEncrypt(t *testing.T) {
 
 func TestDecrypt(t *testing.T) {
 	conn, mock := startServer(t)
-	client := newClient(conn, 0)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	meta := NewMetadata(0, "")
@@ -326,7 +326,7 @@ func TestDecrypt(t *testing.T) {
 
 func TestSign(t *testing.T) {
 	conn, mock := startServer(t)
-	client := newClient(conn, 0)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	vendorReq, err := NewSignRequest("k3", []byte("input")).WithVendorParams("vendor", "Ed25519")
@@ -395,7 +395,7 @@ func TestSign(t *testing.T) {
 
 func TestVerify(t *testing.T) {
 	conn, mock := startServer(t)
-	client := newClient(conn, 0)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	meta := NewMetadata(0, "")
@@ -452,7 +452,7 @@ func TestVerify(t *testing.T) {
 
 func TestDigestSign(t *testing.T) {
 	conn, mock := startServer(t)
-	client := newClient(conn, 0)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	vendorReq, err := NewDigestSignRequest("k3", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithVendorParams("vendor", "Ed25519")
@@ -518,7 +518,7 @@ func TestDigestSign(t *testing.T) {
 
 func TestDigestVerify(t *testing.T) {
 	conn, mock := startServer(t)
-	client := newClient(conn, 0)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	meta := NewMetadata(0, "")
@@ -582,7 +582,7 @@ func TestDigestVerify(t *testing.T) {
 
 func TestGenerateMAC(t *testing.T) {
 	conn, mock := startServer(t)
-	client := newClient(conn, 0)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	vendorReq, err := NewGenerateMACRequest("k3", []byte("msg")).WithVendorParams("vendor", "HMAC")
@@ -632,7 +632,7 @@ func TestGenerateMAC(t *testing.T) {
 
 func TestVerifyMAC(t *testing.T) {
 	conn, mock := startServer(t)
-	client := newClient(conn, 0)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	meta := NewMetadata(0, "")
@@ -684,7 +684,7 @@ func TestVerifyMAC(t *testing.T) {
 
 func TestDigest(t *testing.T) {
 	conn, mock := startServer(t)
-	client := newClient(conn, 0)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	mustCreateReq := func(data []byte, opts ...Option) *DigestRequest {
@@ -765,7 +765,7 @@ func TestDigest_FailsIfTemplateIdWithOtherParams(t *testing.T) {
 
 func TestXof(t *testing.T) {
 	conn, mock := startServer(t)
-	client := newClient(conn, 0)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	mustCreateReq := func(data []byte, outputLen uint32, opts ...Option) *XofRequest {
@@ -841,7 +841,7 @@ func TestXof_FailsIfTemplateIdWithOtherParams(t *testing.T) {
 
 func TestGenerateRandom(t *testing.T) {
 	conn, mock := startServer(t)
-	client := newClient(conn, 0)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	mustCreateReq := func(numBytes uint32, opts ...Option) *GenerateRandomRequest {
@@ -906,7 +906,7 @@ func TestGenerateRandom(t *testing.T) {
 
 func TestSeedRandom(t *testing.T) {
 	conn, mock := startServer(t)
-	client := newClient(conn, 0)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {

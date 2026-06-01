@@ -1,6 +1,10 @@
 package crypto
 
-import "github.ibm.com/citius/go-sdk/client/common"
+import (
+	"time"
+
+	"github.ibm.com/citius/go-sdk/client/common"
+)
 
 func getOpts(opt ...Option) options {
 	opts := getDefaultOptions()
@@ -30,6 +34,11 @@ type options struct {
 	withTemplateId         string
 	withProviderId         string
 	withHashAlgorithmOID   string
+
+	// client options
+
+	// Optional timeout for individual API calls; if 0, no timeout is applied on top of provided contexts.
+	withTimeout time.Duration
 }
 
 func getDefaultOptions() options {
@@ -44,6 +53,7 @@ func getDefaultOptions() options {
 		withTemplateId:          "",
 		withProviderId:          "",
 		withHashAlgorithmOID:    "",
+		withTimeout:             0,
 	}
 }
 
@@ -118,5 +128,14 @@ func WithProviderId(id string) Option {
 func WithHashAlgorithmOID(oid string) Option {
 	return func(o *options) {
 		o.withHashAlgorithmOID = oid
+	}
+}
+
+// withTimeout sets a timeout for individual API calls made by the client. If not set,
+// or set to 0, no timeout is applied on top of provided contexts.
+// Kept package private as external configuration must come from a config file.
+func withTimeout(d time.Duration) Option {
+	return func(o *options) {
+		o.withTimeout = d
 	}
 }

@@ -19,6 +19,10 @@ type Client struct {
 	reqTimeout time.Duration
 }
 
+// NewClientFromConfigFile constructs a Client from a config file path.
+// The config file is expected to be in YAML format and contain the necessary
+// configuration for the crypto service.
+// The file path is taken as is and is not modified (e.g. no base path is added).
 func NewClientFromConfigFile(ctx context.Context, path string) (*Client, error) {
 	const op = "crypto.NewClientFromConfigFile"
 	cfg, tokenProvider, err := config.ResolveFromConfigFile(ctx, path, config.ServiceCrypto)
@@ -39,19 +43,20 @@ func NewClientFromConfig(ctx context.Context, cfg *config.ServiceConfig, tokenPr
 	if err != nil {
 		return nil, errors.Wrap(ctx, op, err)
 	}
-	var reqTimeout time.Duration = 0
 	if cfg.Timeout != "" {
-		reqTimeout, err = time.ParseDuration(cfg.Timeout)
+		reqTimeout, err := time.ParseDuration(cfg.Timeout)
 		if err != nil {
 			return nil, errors.Wrap(ctx, op, err)
 		}
+		return newClient(conn, withTimeout(reqTimeout)), nil
 	}
-	return newClient(conn, reqTimeout), nil
+	return newClient(conn), nil
 }
 
 // newClient constructs a Client from an existing gRPC connection.
-func newClient(conn grpc.ClientConnInterface, timeout time.Duration) *Client {
-	return &Client{grpc: services.NewCryptoServiceClient(conn), reqTimeout: timeout}
+func newClient(conn grpc.ClientConnInterface, opts ...Option) *Client {
+	opt := getOpts(opts...)
+	return &Client{grpc: services.NewCryptoServiceClient(conn), reqTimeout: opt.withTimeout}
 }
 
 func execWithTimeout[T any](ctx context.Context, timeout time.Duration, fn func(context.Context) (T, error)) (T, error) {
