@@ -171,14 +171,17 @@ type DecryptRequest struct {
 // for the request, which are intended for use in logging and auditing. They are not operational
 // parameters for the operation.
 func NewDecryptRequest(keyName string, ciphertext []byte, metadata *Metadata) *DecryptRequest {
-	return &DecryptRequest{
+	res := &DecryptRequest{
 		inner: &messages.DecryptRequest{
 			KeyName:     keyName,
 			Ciphertext:  ciphertext,
-			Metadata:    metadata.build(),
 			ScopeParams: &messages.DecryptRequest_NoParams{},
 		},
 	}
+	if metadata != nil {
+		res.inner.Metadata = metadata.build()
+	}
+	return res
 }
 
 // Sets the parameters for AEAD decryption. AAD may be nil or empty to indicate no AAD,
@@ -313,15 +316,18 @@ type VerifyRequest struct {
 // for the request, which are intended for use in logging and auditing. They are not operational
 // parameters for the operation.
 func NewVerifyRequest(keyName string, input, signature []byte, metadata *Metadata) *VerifyRequest {
-	return &VerifyRequest{inner: &messages.VerifyRequest{
+	res := &VerifyRequest{inner: &messages.VerifyRequest{
 		KeyName:   keyName,
 		Input:     input,
 		Signature: signature,
-		Metadata:  metadata.build(),
 		ScopeParams: &messages.VerifyRequest_NoContext{
 			NoContext: &types.NoParams{},
 		},
 	}}
+	if metadata != nil {
+		res.inner.Metadata = metadata.build()
+	}
+	return res
 }
 
 // Sets the domain separation context for verification. Must match the context used during signing.
@@ -452,17 +458,20 @@ type DigestVerifyRequest struct {
 // parameters for the operation.
 func NewDigestVerifyRequest(keyName string, digest, signature []byte, metadata *Metadata, hashAlgorithm types.HashAlgorithm, opts ...Option) *DigestVerifyRequest {
 	opt := getOpts(opts...)
-	return &DigestVerifyRequest{inner: &messages.DigestVerifyRequest{
+	res := &DigestVerifyRequest{inner: &messages.DigestVerifyRequest{
 		KeyName:          keyName,
 		Digest:           digest,
 		Signature:        signature,
-		Metadata:         metadata.build(),
 		HashAlgorithm:    hashAlgorithm,
 		HashAlgorithmOid: opt.withHashAlgorithmOID,
 		ScopeParams: &messages.DigestVerifyRequest_NoContext{
 			NoContext: &types.NoParams{},
 		},
 	}}
+	if metadata != nil {
+		res.inner.Metadata = metadata.build()
+	}
+	return res
 }
 
 // Sets the domain separation context for verification. Must match the context used during signing.
@@ -566,15 +575,18 @@ type VerifyMACRequest struct {
 // for the request, which are intended for use in logging and auditing. They are not operational
 // parameters for the operation.
 func NewVerifyMACRequest(keyName string, message, mac []byte, metadata *Metadata) *VerifyMACRequest {
-	return &VerifyMACRequest{inner: &messages.VerifyMACRequest{
-		KeyName:  keyName,
-		Message:  message,
-		Mac:      mac,
-		Metadata: metadata.build(),
+	inner := &messages.VerifyMACRequest{
+		KeyName: keyName,
+		Message: message,
+		Mac:     mac,
 		ScopeParams: &messages.VerifyMACRequest_NoParams{
 			NoParams: &types.NoParams{},
 		},
-	}}
+	}
+	if metadata != nil {
+		inner.Metadata = metadata.build()
+	}
+	return &VerifyMACRequest{inner: inner}
 }
 
 // Sets vendor-specific parameters for MAC verification. See [GenerateMACRequest.WithVendorParams] for option documentation.
@@ -647,12 +659,16 @@ func (r *DigestRequest) build() *messages.DigestRequest {
 	if r.templateId != "" {
 		res.AlgorithmSelection = &messages.DigestRequest_TemplateId{TemplateId: r.templateId}
 	} else {
+		var securityProps *types.UniversalSecurityProperties
+		if r.securityProps != nil {
+			securityProps = r.securityProps.ToProto()
+		}
 		res.AlgorithmSelection = &messages.DigestRequest_ScopeSpec{
 			ScopeSpec: &types.ScopeSpecification{
 				ScopeSpec: &types.ScopeSpecification_Hash{
 					Hash: &types.HashScopeSpec{
 						Scope:    types.HashScope_HASH_SCOPE_STANDARD,
-						Security: r.securityProps.ToProto(),
+						Security: securityProps,
 					},
 				},
 			},
@@ -717,12 +733,16 @@ func (r *XofRequest) build() *messages.XofRequest {
 		res.AlgorithmSelection = &messages.XofRequest_TemplateId{TemplateId: r.templateId}
 		return res
 	}
+	var securityProps *types.UniversalSecurityProperties
+	if r.securityProps != nil {
+		securityProps = r.securityProps.ToProto()
+	}
 	res.AlgorithmSelection = &messages.XofRequest_ScopeSpec{
 		ScopeSpec: &types.ScopeSpecification{
 			ScopeSpec: &types.ScopeSpecification_Hash{
 				Hash: &types.HashScopeSpec{
 					Scope:    types.HashScope_HASH_SCOPE_XOF,
-					Security: r.securityProps.ToProto(),
+					Security: securityProps,
 				},
 			},
 		},
