@@ -1,6 +1,10 @@
 package keymanagement
 
-import "github.ibm.com/citius/go-sdk/client/common"
+import (
+	"time"
+
+	"github.ibm.com/citius/go-sdk/client/common"
+)
 
 func getOpts(opt ...Option) options {
 	opts := getDefaultOptions()
@@ -16,6 +20,13 @@ func getOpts(opt ...Option) options {
 type Option func(*options)
 
 type options struct {
+	// Client options
+
+	// Optional timeout for individual API calls; if 0, no timeout is applied on top of provided contexts.
+	withTimeout time.Duration
+
+	// Request options
+
 	withSecurityProperties   *common.SecurityProperties
 	withAdditionalProperties map[string]string
 	// Signature-specific options
@@ -34,6 +45,7 @@ type options struct {
 
 func getDefaultOptions() options {
 	return options{
+		withTimeout:               0,
 		withSecurityProperties:    nil,
 		withAdditionalProperties:  nil,
 		withNonMalleable:          nil,
@@ -41,6 +53,15 @@ func getDefaultOptions() options {
 		withNonceMisuseResistance: nil,
 		withForwardSecrecy:        nil,
 		withMemoryHard:            nil,
+	}
+}
+
+// withTimeout sets a timeout for individual API calls made by the client. If not set,
+// or set to 0, no timeout is applied on top of provided contexts.
+// Kept package private as external configuration must come from a config file.
+func withTimeout(d time.Duration) Option {
+	return func(o *options) {
+		o.withTimeout = d
 	}
 }
 

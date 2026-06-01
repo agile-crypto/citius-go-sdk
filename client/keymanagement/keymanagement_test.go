@@ -130,7 +130,7 @@ func TestConfig_Load(t *testing.T) {
 
 func TestCreateKey(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	secProps := &common.SecurityProperties{
@@ -293,7 +293,7 @@ func TestCreateKey(t *testing.T) {
 
 func TestReadKey(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -317,7 +317,7 @@ func TestReadKey(t *testing.T) {
 
 func TestListKeys(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	secProps := &common.SecurityProperties{
@@ -416,7 +416,7 @@ func TestListKeys(t *testing.T) {
 
 func TestDeleteKey(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -440,7 +440,7 @@ func TestDeleteKey(t *testing.T) {
 
 func TestRotateKey(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -464,7 +464,7 @@ func TestRotateKey(t *testing.T) {
 
 func TestTransformKey(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	secProps := &common.SecurityProperties{
@@ -560,7 +560,7 @@ func TestTransformKey(t *testing.T) {
 
 func TestUpdateKeyPolicy(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -591,7 +591,7 @@ func TestUpdateKeyPolicy(t *testing.T) {
 
 func TestMigrateKey(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	props := &common.SecurityProperties{
@@ -708,7 +708,7 @@ func TestMigrateKey(t *testing.T) {
 
 func TestValidateTransformKeyOperation(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	secProps := &common.SecurityProperties{
@@ -809,7 +809,7 @@ func TestValidateTransformKeyOperation(t *testing.T) {
 
 func TestValidateMigrateKeyOperation(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 	props := &common.SecurityProperties{
 		SecurityStrength: 256,
@@ -924,7 +924,7 @@ func TestValidateMigrateKeyOperation(t *testing.T) {
 
 func TestExportKey(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -964,7 +964,7 @@ func TestExportKey(t *testing.T) {
 
 func TestImportKey(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	keyMaterial := []byte("raw-key-bytes")
