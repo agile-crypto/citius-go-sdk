@@ -89,10 +89,11 @@ func startServer(t *testing.T) (*grpc.ClientConn, *mockKEServer) {
 // ── Config loading test ───────────────────────────────────────────────────────
 
 func TestConfig_Load(t *testing.T) {
-	cfg, err := config.Load("testdata/config.yaml")
+	ctx := context.Background()
+	cfg, err := config.Load(ctx, "testdata/config.yaml")
 	require.NoError(t, err)
-	assert.NotNil(t, cfg.KeyEstablishment)
-	svc := cfg.Resolve(cfg.KeyEstablishment)
+	svc, err := cfg.Resolve(ctx, config.ServiceKeyEstablishment)
+	require.NoError(t, err)
 	require.NotNil(t, svc)
 	assert.True(t, svc.TLS.Insecure)
 	assert.False(t, svc.Auth.Enabled)

@@ -185,15 +185,15 @@ func TestTokenInjection(t *testing.T) {
 	tests := []struct {
 		name          string
 		expectedToken string // token the server expects
-		buildCfg      func(addr string) *config.Service
+		buildCfg      func(addr string) *config.ServiceConfig
 		provider      auth.TokenProvider
 		wantAuthErr   bool // true = expect Unauthenticated from server
 	}{
 		{
 			name:          "with_static_token",
 			expectedToken: "token_with_static_token",
-			buildCfg: func(addr string) *config.Service {
-				return &config.Service{
+			buildCfg: func(addr string) *config.ServiceConfig {
+				return &config.ServiceConfig{
 					Endpoint: addr,
 					TLS:      config.TLSConfig{Insecure: true},
 					Auth:     config.AuthConfig{Enabled: false},
@@ -204,8 +204,8 @@ func TestTokenInjection(t *testing.T) {
 		{
 			name:          "with_config_token",
 			expectedToken: "token_with_config_token",
-			buildCfg: func(addr string) *config.Service {
-				return &config.Service{
+			buildCfg: func(addr string) *config.ServiceConfig {
+				return &config.ServiceConfig{
 					Endpoint: addr,
 					TLS:      config.TLSConfig{Insecure: true},
 					Auth:     config.AuthConfig{Enabled: true, Token: "token_with_config_token"},
@@ -216,8 +216,8 @@ func TestTokenInjection(t *testing.T) {
 		{
 			name:          "wrong_token",
 			expectedToken: "token_wrong_token",
-			buildCfg: func(addr string) *config.Service {
-				return &config.Service{
+			buildCfg: func(addr string) *config.ServiceConfig {
+				return &config.ServiceConfig{
 					Endpoint: addr,
 					TLS:      config.TLSConfig{Insecure: true},
 					Auth:     config.AuthConfig{Enabled: false},
@@ -229,8 +229,8 @@ func TestTokenInjection(t *testing.T) {
 		{
 			name:          "auth_disabled",
 			expectedToken: "token_auth_disabled",
-			buildCfg: func(addr string) *config.Service {
-				return &config.Service{
+			buildCfg: func(addr string) *config.ServiceConfig {
+				return &config.ServiceConfig{
 					Endpoint: addr,
 					TLS:      config.TLSConfig{Insecure: true},
 					Auth:     config.AuthConfig{Enabled: false},
@@ -275,13 +275,13 @@ func TestTLS(t *testing.T) {
 	passthroughSrv := &authCheckServer{expectedToken: ""}
 	tests := []struct {
 		name     string
-		buildCfg func(addr string) *config.Service
+		buildCfg func(addr string) *config.ServiceConfig
 		wantErr  bool
 	}{
 		{
 			name: "tls_insecure",
-			buildCfg: func(addr string) *config.Service {
-				return &config.Service{
+			buildCfg: func(addr string) *config.ServiceConfig {
+				return &config.ServiceConfig{
 					Endpoint: addr,
 					TLS:      config.TLSConfig{Insecure: true},
 				}
@@ -289,8 +289,8 @@ func TestTLS(t *testing.T) {
 		},
 		{
 			name: "tls_valid_ca",
-			buildCfg: func(addr string) *config.Service {
-				return &config.Service{
+			buildCfg: func(addr string) *config.ServiceConfig {
+				return &config.ServiceConfig{
 					Endpoint: addr,
 					TLS:      config.TLSConfig{CACert: caCertFile, ServerName: "crypto.test.example.com"},
 				}
@@ -298,8 +298,8 @@ func TestTLS(t *testing.T) {
 		},
 		{
 			name: "tls_missing_ca",
-			buildCfg: func(addr string) *config.Service {
-				return &config.Service{
+			buildCfg: func(addr string) *config.ServiceConfig {
+				return &config.ServiceConfig{
 					Endpoint: addr,
 					TLS:      config.TLSConfig{Insecure: false}, // no CA → uses system roots
 				}
@@ -449,13 +449,13 @@ func TestMutualTLS(t *testing.T) {
 
 	tests := []struct {
 		name      string
-		clientCfg func(addr string) *config.Service
+		clientCfg func(addr string) *config.ServiceConfig
 		wantErr   bool
 	}{
 		{
 			name: "tls_insecure",
-			clientCfg: func(addr string) *config.Service {
-				return &config.Service{
+			clientCfg: func(addr string) *config.ServiceConfig {
+				return &config.ServiceConfig{
 					Endpoint: addr,
 					TLS:      config.TLSConfig{Insecure: true},
 				}
@@ -463,8 +463,8 @@ func TestMutualTLS(t *testing.T) {
 		},
 		{
 			name: "tls_valid_ca",
-			clientCfg: func(addr string) *config.Service {
-				return &config.Service{
+			clientCfg: func(addr string) *config.ServiceConfig {
+				return &config.ServiceConfig{
 					Endpoint: addr,
 					TLS:      config.TLSConfig{CACert: caCertFile, ClientCert: clientCertFile, ClientKey: clientKeyFile, ServerName: "crypto.test.example.com"},
 				}
@@ -473,8 +473,8 @@ func TestMutualTLS(t *testing.T) {
 		},
 		{
 			name: "tls_missing_ca",
-			clientCfg: func(addr string) *config.Service {
-				return &config.Service{
+			clientCfg: func(addr string) *config.ServiceConfig {
+				return &config.ServiceConfig{
 					Endpoint: addr,
 					TLS:      config.TLSConfig{Insecure: false}, // no CA → uses system roots
 				}
