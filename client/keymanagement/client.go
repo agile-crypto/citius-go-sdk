@@ -17,7 +17,7 @@ type Client struct {
 
 // NewClientFromConfig constructs a Client from a resolved service config.
 // tokenProvider may be nil; if nil and cfg.Auth.Enabled, a static token is used.
-func NewClientFromConfig(cfg *config.Service, tokenProvider auth.TokenProvider) (*Client, error) {
+func NewClientFromConfig(cfg *config.ServiceConfig, tokenProvider auth.TokenProvider) (*Client, error) {
 	conn, err := dial.Connect(cfg, tokenProvider)
 	if err != nil {
 		return nil, err
