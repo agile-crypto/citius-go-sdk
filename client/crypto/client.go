@@ -27,11 +27,11 @@ func NewClientFromConfigFile(ctx context.Context, path string) (*Client, error) 
 	const op = "crypto.NewClientFromConfigFile"
 	cfg, tokenProvider, err := config.ResolveFromConfigFile(ctx, path, config.ServiceCrypto)
 	if err != nil {
-		return nil, errors.Wrap(ctx, op, err)
+		return nil, errors.Wrap(op, err)
 	}
 	client, err := NewClientFromConfig(ctx, cfg, tokenProvider)
 	if err != nil {
-		return nil, errors.Wrap(ctx, op, err)
+		return nil, errors.Wrap(op, err)
 	}
 	return client, nil
 }
@@ -41,12 +41,12 @@ func NewClientFromConfig(ctx context.Context, cfg *config.ServiceConfig, tokenPr
 	const op = "crypto.NewClientFromConfig"
 	conn, err := dial.Connect(cfg, tokenProvider)
 	if err != nil {
-		return nil, errors.Wrap(ctx, op, err)
+		return nil, errors.Wrap(op, err)
 	}
 	if cfg.Timeout != "" {
 		reqTimeout, err := time.ParseDuration(cfg.Timeout)
 		if err != nil {
-			return nil, errors.Wrap(ctx, op, err)
+			return nil, errors.Wrap(op, err)
 		}
 		return newClient(conn, withTimeout(reqTimeout)), nil
 	}
@@ -71,8 +71,12 @@ func execWithTimeout[T any](ctx context.Context, timeout time.Duration, fn func(
 }
 
 func (c *Client) Encrypt(ctx context.Context, req *EncryptRequest) (*EncryptResponse, error) {
+	proto, err := req.build()
+	if err != nil {
+		return nil, err
+	}
 	fn := func(ctx context.Context) (*messages.EncryptResponse, error) {
-		return c.grpc.Encrypt(ctx, req.build())
+		return c.grpc.Encrypt(ctx, proto)
 	}
 	resp, err := execWithTimeout(ctx, c.reqTimeout, fn)
 	if err != nil {
@@ -82,8 +86,12 @@ func (c *Client) Encrypt(ctx context.Context, req *EncryptRequest) (*EncryptResp
 }
 
 func (c *Client) Decrypt(ctx context.Context, req *DecryptRequest) (*DecryptResponse, error) {
+	proto, err := req.build()
+	if err != nil {
+		return nil, err
+	}
 	fn := func(ctx context.Context) (*messages.DecryptResponse, error) {
-		return c.grpc.Decrypt(ctx, req.build())
+		return c.grpc.Decrypt(ctx, proto)
 	}
 	resp, err := execWithTimeout(ctx, c.reqTimeout, fn)
 	if err != nil {
@@ -93,8 +101,12 @@ func (c *Client) Decrypt(ctx context.Context, req *DecryptRequest) (*DecryptResp
 }
 
 func (c *Client) Sign(ctx context.Context, req *SignRequest) (*SignResponse, error) {
+	proto, err := req.build()
+	if err != nil {
+		return nil, err
+	}
 	fn := func(ctx context.Context) (*messages.SignResponse, error) {
-		return c.grpc.Sign(ctx, req.build())
+		return c.grpc.Sign(ctx, proto)
 	}
 	resp, err := execWithTimeout(ctx, c.reqTimeout, fn)
 	if err != nil {
@@ -104,8 +116,12 @@ func (c *Client) Sign(ctx context.Context, req *SignRequest) (*SignResponse, err
 }
 
 func (c *Client) Verify(ctx context.Context, req *VerifyRequest) (*VerifyResponse, error) {
+	proto, err := req.build()
+	if err != nil {
+		return nil, err
+	}
 	fn := func(ctx context.Context) (*messages.VerifyResponse, error) {
-		return c.grpc.Verify(ctx, req.build())
+		return c.grpc.Verify(ctx, proto)
 	}
 	resp, err := execWithTimeout(ctx, c.reqTimeout, fn)
 	if err != nil {
@@ -115,8 +131,12 @@ func (c *Client) Verify(ctx context.Context, req *VerifyRequest) (*VerifyRespons
 }
 
 func (c *Client) DigestSign(ctx context.Context, req *DigestSignRequest) (*DigestSignResponse, error) {
+	proto, err := req.build()
+	if err != nil {
+		return nil, err
+	}
 	fn := func(ctx context.Context) (*messages.DigestSignResponse, error) {
-		return c.grpc.DigestSign(ctx, req.build())
+		return c.grpc.DigestSign(ctx, proto)
 	}
 	resp, err := execWithTimeout(ctx, c.reqTimeout, fn)
 	if err != nil {
@@ -126,8 +146,12 @@ func (c *Client) DigestSign(ctx context.Context, req *DigestSignRequest) (*Diges
 }
 
 func (c *Client) DigestVerify(ctx context.Context, req *DigestVerifyRequest) (*DigestVerifyResponse, error) {
+	proto, err := req.build()
+	if err != nil {
+		return nil, err
+	}
 	fn := func(ctx context.Context) (*messages.DigestVerifyResponse, error) {
-		return c.grpc.DigestVerify(ctx, req.build())
+		return c.grpc.DigestVerify(ctx, proto)
 	}
 	resp, err := execWithTimeout(ctx, c.reqTimeout, fn)
 	if err != nil {
@@ -137,8 +161,12 @@ func (c *Client) DigestVerify(ctx context.Context, req *DigestVerifyRequest) (*D
 }
 
 func (c *Client) GenerateMAC(ctx context.Context, req *GenerateMACRequest) (*GenerateMACResponse, error) {
+	proto, err := req.build()
+	if err != nil {
+		return nil, err
+	}
 	fn := func(ctx context.Context) (*messages.GenerateMACResponse, error) {
-		return c.grpc.GenerateMAC(ctx, req.build())
+		return c.grpc.GenerateMAC(ctx, proto)
 	}
 	resp, err := execWithTimeout(ctx, c.reqTimeout, fn)
 	if err != nil {
@@ -148,8 +176,12 @@ func (c *Client) GenerateMAC(ctx context.Context, req *GenerateMACRequest) (*Gen
 }
 
 func (c *Client) VerifyMAC(ctx context.Context, req *VerifyMACRequest) (*VerifyMACResponse, error) {
+	proto, err := req.build()
+	if err != nil {
+		return nil, err
+	}
 	fn := func(ctx context.Context) (*messages.VerifyMACResponse, error) {
-		return c.grpc.VerifyMAC(ctx, req.build())
+		return c.grpc.VerifyMAC(ctx, proto)
 	}
 	resp, err := execWithTimeout(ctx, c.reqTimeout, fn)
 	if err != nil {
@@ -159,8 +191,12 @@ func (c *Client) VerifyMAC(ctx context.Context, req *VerifyMACRequest) (*VerifyM
 }
 
 func (c *Client) Digest(ctx context.Context, req *DigestRequest) (*DigestResponse, error) {
+	proto, err := req.build()
+	if err != nil {
+		return nil, err
+	}
 	fn := func(ctx context.Context) (*messages.DigestResponse, error) {
-		return c.grpc.Digest(ctx, req.build())
+		return c.grpc.Digest(ctx, proto)
 	}
 	resp, err := execWithTimeout(ctx, c.reqTimeout, fn)
 	if err != nil {
@@ -170,8 +206,12 @@ func (c *Client) Digest(ctx context.Context, req *DigestRequest) (*DigestRespons
 }
 
 func (c *Client) Xof(ctx context.Context, req *XofRequest) (*XofResponse, error) {
+	proto, err := req.build()
+	if err != nil {
+		return nil, err
+	}
 	fn := func(ctx context.Context) (*messages.XofResponse, error) {
-		return c.grpc.Xof(ctx, req.build())
+		return c.grpc.Xof(ctx, proto)
 	}
 	resp, err := execWithTimeout(ctx, c.reqTimeout, fn)
 	if err != nil {
@@ -181,8 +221,12 @@ func (c *Client) Xof(ctx context.Context, req *XofRequest) (*XofResponse, error)
 }
 
 func (c *Client) GenerateRandom(ctx context.Context, req *GenerateRandomRequest) (*GenerateRandomResponse, error) {
+	proto, err := req.build()
+	if err != nil {
+		return nil, err
+	}
 	fn := func(ctx context.Context) (*messages.GenerateRandomResponse, error) {
-		return c.grpc.GenerateRandom(ctx, req.build())
+		return c.grpc.GenerateRandom(ctx, proto)
 	}
 	resp, err := execWithTimeout(ctx, c.reqTimeout, fn)
 	if err != nil {
@@ -192,8 +236,12 @@ func (c *Client) GenerateRandom(ctx context.Context, req *GenerateRandomRequest)
 }
 
 func (c *Client) SeedRandom(ctx context.Context, req *SeedRandomRequest) (*SeedRandomResponse, error) {
+	proto, err := req.build()
+	if err != nil {
+		return nil, err
+	}
 	fn := func(ctx context.Context) (*messages.SeedRandomResponse, error) {
-		return c.grpc.SeedRandom(ctx, req.build())
+		return c.grpc.SeedRandom(ctx, proto)
 	}
 	resp, err := execWithTimeout(ctx, c.reqTimeout, fn)
 	if err != nil {

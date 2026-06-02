@@ -1,7 +1,6 @@
 package errors
 
 import (
-	"context"
 	stderrs "errors"
 	"fmt"
 )
@@ -29,13 +28,13 @@ type Error struct {
 }
 
 // New creates a new Error. ctx is reserved for future tracing instrumentation.
-func New(_ context.Context, op Op, code Code, msg string) *Error {
+func New(op Op, code Code, msg string) *Error {
 	return &Error{Op: op, Code: code, Message: msg}
 }
 
 // Wrap wraps an existing error, inheriting its Code if it is an *Error.
 // Returns nil if err is nil.
-func Wrap(_ context.Context, op Op, err error, opts ...Option) *Error {
+func Wrap(op Op, err error, opts ...Option) *Error {
 	if err == nil {
 		return nil
 	}
