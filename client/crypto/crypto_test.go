@@ -156,8 +156,6 @@ func TestEncrypt(t *testing.T) {
 	conn, mock := startServer(t)
 	client := newClient(conn)
 	ctx := context.Background()
-	vendorReq, err := NewEncryptRequest("k5", []byte("data")).WithVendorParams("vendor", "RSA-PSS", WithGenericVendorParams(map[string]any{"param1": "value1"}))
-	require.NoError(t, err)
 
 	tweakFor100 := make([]byte, 16)
 	binary.LittleEndian.PutUint64(tweakFor100, 100)
@@ -207,7 +205,7 @@ func TestEncrypt(t *testing.T) {
 		},
 		{
 			name: "with_vendor_params",
-			req:  vendorReq,
+			req:  NewEncryptRequest("k5", []byte("data")).WithVendorParams("vendor", "RSA-PSS", WithGenericVendorParams(map[string]any{"param1": "value1"})),
 			checkScope: func(t *testing.T, got *messages.EncryptRequest) {
 				p, ok := got.ScopeParams.(*messages.EncryptRequest_VendorParams)
 				require.True(t, ok, "expected VendorParams scope")
@@ -248,8 +246,6 @@ func TestDecrypt(t *testing.T) {
 	ctx := context.Background()
 
 	meta := NewMetadata(0, "")
-	vendorReq, err := NewDecryptRequest("k5", []byte("cipher"), meta).WithVendorParams("vendor", "RSA-OAEP")
-	require.NoError(t, err)
 
 	tweakFor100 := make([]byte, 16)
 	binary.LittleEndian.PutUint64(tweakFor100, 100)
@@ -298,7 +294,7 @@ func TestDecrypt(t *testing.T) {
 		},
 		{
 			name: "with_vendor_params",
-			req:  vendorReq,
+			req:  NewDecryptRequest("k5", []byte("cipher"), meta).WithVendorParams("vendor", "RSA-OAEP"),
 			checkScope: func(t *testing.T, got *messages.DecryptRequest) {
 				p, ok := got.ScopeParams.(*messages.DecryptRequest_VendorParams)
 				require.True(t, ok, "expected VendorParams scope")
@@ -329,9 +325,6 @@ func TestSign(t *testing.T) {
 	client := newClient(conn)
 	ctx := context.Background()
 
-	vendorReq, err := NewSignRequest("k3", []byte("input")).WithVendorParams("vendor", "Ed25519")
-	require.NoError(t, err)
-
 	tests := []struct {
 		name        string
 		req         *SignRequest
@@ -359,7 +352,7 @@ func TestSign(t *testing.T) {
 		},
 		{
 			name: "with_vendor_params",
-			req:  vendorReq,
+			req:  NewSignRequest("k3", []byte("input")).WithVendorParams("vendor", "Ed25519"),
 			checkScope: func(t *testing.T, got *messages.SignRequest) {
 				p, ok := got.ScopeParams.(*messages.SignRequest_VendorContext)
 				require.True(t, ok, "expected VendorContext scope")
@@ -400,9 +393,6 @@ func TestVerify(t *testing.T) {
 
 	meta := NewMetadata(0, "")
 
-	vendorReq, err := NewVerifyRequest("k3", []byte("input"), []byte("sig"), meta).WithVendorParams("vendor", "Ed25519")
-	require.NoError(t, err)
-
 	tests := []struct {
 		name       string
 		req        *VerifyRequest
@@ -427,7 +417,7 @@ func TestVerify(t *testing.T) {
 		},
 		{
 			name: "with_vendor_params",
-			req:  vendorReq,
+			req:  NewVerifyRequest("k3", []byte("input"), []byte("sig"), meta).WithVendorParams("vendor", "Ed25519"),
 			checkScope: func(t *testing.T, got *messages.VerifyRequest) {
 				p, ok := got.ScopeParams.(*messages.VerifyRequest_VendorContext)
 				require.True(t, ok, "expected VendorContext scope")
@@ -455,8 +445,8 @@ func TestDigestSign(t *testing.T) {
 	client := newClient(conn)
 	ctx := context.Background()
 
-	vendorReq, err := NewDigestSignRequest("k3", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithVendorParams("vendor", "Ed25519")
-	require.NoError(t, err)
+	vendorReq := NewDigestSignRequest("k3", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithVendorParams("vendor", "Ed25519")
+
 	tests := []struct {
 		name        string
 		req         *DigestSignRequest
@@ -523,9 +513,6 @@ func TestDigestVerify(t *testing.T) {
 
 	meta := NewMetadata(0, "")
 
-	vendorReq, err := NewDigestVerifyRequest("k3", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithVendorParams("vendor", "Ed25519")
-	require.NoError(t, err)
-
 	tests := []struct {
 		name       string
 		req        *DigestVerifyRequest
@@ -556,7 +543,7 @@ func TestDigestVerify(t *testing.T) {
 		},
 		{
 			name: "with_vendor_context",
-			req:  vendorReq,
+			req:  NewDigestVerifyRequest("k3", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithVendorParams("vendor", "Ed25519"),
 			checkScope: func(t *testing.T, got *messages.DigestVerifyRequest) {
 				p, ok := got.ScopeParams.(*messages.DigestVerifyRequest_VendorContext)
 				require.True(t, ok, "expected VendorContext scope")
@@ -585,8 +572,8 @@ func TestGenerateMAC(t *testing.T) {
 	client := newClient(conn)
 	ctx := context.Background()
 
-	vendorReq, err := NewGenerateMACRequest("k3", []byte("msg")).WithVendorParams("vendor", "HMAC")
-	require.NoError(t, err)
+	vendorReq := NewGenerateMACRequest("k3", []byte("msg")).WithVendorParams("vendor", "HMAC")
+
 	tests := []struct {
 		name        string
 		req         *GenerateMACRequest
@@ -637,8 +624,8 @@ func TestVerifyMAC(t *testing.T) {
 
 	meta := NewMetadata(0, "")
 
-	vendorReq, err := NewVerifyMACRequest("k3", []byte("msg"), []byte("mac"), meta).WithVendorParams("vendor", "HMAC")
-	require.NoError(t, err)
+	vendorReq := NewVerifyMACRequest("k3", []byte("msg"), []byte("mac"), meta).WithVendorParams("vendor", "HMAC")
+
 	tests := []struct {
 		name        string
 		req         *VerifyMACRequest
@@ -687,12 +674,6 @@ func TestDigest(t *testing.T) {
 	client := newClient(conn)
 	ctx := context.Background()
 
-	mustCreateReq := func(data []byte, opts ...Option) *DigestRequest {
-		req, err := NewDigestRequest(data, opts...)
-		require.NoError(t, err)
-		return req
-	}
-
 	tests := []struct {
 		name              string
 		req               *DigestRequest
@@ -703,22 +684,22 @@ func TestDigest(t *testing.T) {
 	}{
 		{
 			name:           "with_template_id",
-			req:            mustCreateReq([]byte("data"), WithTemplateId("sha256-tmpl")),
+			req:            NewDigestRequest([]byte("data"), WithTemplateId("sha256-tmpl")),
 			wantTemplateId: "sha256-tmpl",
 		},
 		{
 			name:           "with_policy",
-			req:            mustCreateReq([]byte("data"), WithPolicy("policy")),
+			req:            NewDigestRequest([]byte("data"), WithPolicy("policy")),
 			wantPolicyName: "policy",
 		},
 		{
 			name:              "with_security_props",
-			req:               mustCreateReq([]byte("data"), WithSecurityProperties(&common.SecurityProperties{SecurityStrength: 128})),
+			req:               NewDigestRequest([]byte("data"), WithSecurityProperties(&common.SecurityProperties{SecurityStrength: 128})),
 			wantSecurityProps: &common.SecurityProperties{SecurityStrength: 128},
 		},
 		{
 			name:        "with_user_context",
-			req:         mustCreateReq([]byte("data"), WithTemplateId("t")).WithUserContext(map[string]string{"k": "v"}),
+			req:         NewDigestRequest([]byte("data"), WithTemplateId("t")).WithUserContext(map[string]string{"k": "v"}),
 			wantUserCtx: true,
 		},
 	}
@@ -748,17 +729,22 @@ func TestDigest(t *testing.T) {
 }
 
 func TestDigest_FailsIfMissingParams(t *testing.T) {
-	req, err := NewDigestRequest([]byte("data"))
+	req := NewDigestRequest([]byte("data"))
+	req0, err := req.build()
 	require.Error(t, err)
-	assert.Nil(t, req)
+	assert.Nil(t, req0)
 }
 
 func TestDigest_FailsIfTemplateIdWithOtherParams(t *testing.T) {
 	// TODO: Update when API supports optional template IDs together with scope spec
-	_, err := NewDigestRequest([]byte("data"), WithTemplateId("t"), WithPolicy("p"))
+	req := NewDigestRequest([]byte("data"), WithTemplateId("t"), WithPolicy("p"))
+	req0, err := req.build()
 	require.Error(t, err)
-	_, err = NewDigestRequest([]byte("data"), WithTemplateId("t"), WithSecurityProperties(&common.SecurityProperties{SecurityStrength: 128}))
+	assert.Nil(t, req0)
+	req = NewDigestRequest([]byte("data"), WithTemplateId("t"), WithSecurityProperties(&common.SecurityProperties{SecurityStrength: 128}))
+	req0, err = req.build()
 	require.Error(t, err)
+	assert.Nil(t, req0)
 }
 
 // ── Xof ───────────────────────────────────────────────────────────────────────
@@ -768,11 +754,6 @@ func TestXof(t *testing.T) {
 	client := newClient(conn)
 	ctx := context.Background()
 
-	mustCreateReq := func(data []byte, outputLen uint32, opts ...Option) *XofRequest {
-		req, err := NewXofRequest(data, outputLen, opts...)
-		require.NoError(t, err)
-		return req
-	}
 	tests := []struct {
 		name              string
 		req               *XofRequest
@@ -783,19 +764,19 @@ func TestXof(t *testing.T) {
 	}{
 		{
 			name:           "with_template_id",
-			req:            mustCreateReq([]byte("data"), 32, WithTemplateId("shake256")),
+			req:            NewXofRequest([]byte("data"), 32, WithTemplateId("shake256")),
 			wantOutputLen:  32,
 			wantTemplateId: "shake256",
 		},
 		{
 			name:              "with_security_props",
-			req:               mustCreateReq([]byte("data"), 64, WithSecurityProperties(&common.SecurityProperties{SecurityStrength: 128})),
+			req:               NewXofRequest([]byte("data"), 64, WithSecurityProperties(&common.SecurityProperties{SecurityStrength: 128})),
 			wantOutputLen:     64,
 			wantSecurityProps: &common.SecurityProperties{SecurityStrength: 128},
 		},
 		{
 			name:           "with_policy",
-			req:            mustCreateReq([]byte("data"), 64, WithPolicy("pol")),
+			req:            NewXofRequest([]byte("data"), 64, WithPolicy("pol")),
 			wantOutputLen:  64,
 			wantPolicyName: "pol",
 		},
@@ -824,17 +805,22 @@ func TestXof(t *testing.T) {
 }
 
 func TestXof_FailsIfMissingParams(t *testing.T) {
-	req, err := NewXofRequest([]byte("data"), 32)
+	req := NewXofRequest([]byte("data"), 32)
+	req0, err := req.build()
 	require.Error(t, err)
-	assert.Nil(t, req)
+	assert.Nil(t, req0)
 }
 
 func TestXof_FailsIfTemplateIdWithOtherParams(t *testing.T) {
 	// TODO: Update when API supports optional template IDs together with scope spec
-	_, err := NewXofRequest([]byte("data"), 32, WithTemplateId("t"), WithPolicy("p"))
+	req := NewXofRequest([]byte("data"), 32, WithTemplateId("t"), WithPolicy("p"))
+	req0, err := req.build()
 	require.Error(t, err)
-	_, err = NewXofRequest([]byte("data"), 32, WithTemplateId("t"), WithSecurityProperties(&common.SecurityProperties{SecurityStrength: 128}))
+	assert.Nil(t, req0)
+	req = NewXofRequest([]byte("data"), 32, WithTemplateId("t"), WithSecurityProperties(&common.SecurityProperties{SecurityStrength: 128}))
+	req0, err = req.build()
 	require.Error(t, err)
+	assert.Nil(t, req0)
 }
 
 // ── GenerateRandom ────────────────────────────────────────────────────────────
@@ -843,12 +829,6 @@ func TestGenerateRandom(t *testing.T) {
 	conn, mock := startServer(t)
 	client := newClient(conn)
 	ctx := context.Background()
-
-	mustCreateReq := func(numBytes uint32, opts ...Option) *GenerateRandomRequest {
-		req, err := NewGenerateRandomRequest(numBytes, opts...)
-		require.NoError(t, err)
-		return req
-	}
 
 	tests := []struct {
 		name           string
@@ -860,26 +840,26 @@ func TestGenerateRandom(t *testing.T) {
 	}{
 		{
 			name:           "with_provider_id",
-			req:            mustCreateReq(16, WithProviderId("hsm-1")),
+			req:            NewGenerateRandomRequest(16, WithProviderId("hsm-1")),
 			wantProviderId: "hsm-1",
 			wantNumBytes:   16,
 		},
 		{
 			name:         "with_policy_name",
-			req:          mustCreateReq(16, WithPolicy("pol-rng")),
+			req:          NewGenerateRandomRequest(16, WithPolicy("pol-rng")),
 			wantPolicy:   "pol-rng",
 			wantNumBytes: 16,
 		},
 		{
 			name:           "with_policy_and_provider_id",
-			req:            mustCreateReq(16, WithPolicy("pol-rng"), WithProviderId("hsm-0")),
+			req:            NewGenerateRandomRequest(16, WithPolicy("pol-rng"), WithProviderId("hsm-0")),
 			wantPolicy:     "pol-rng",
 			wantNumBytes:   16,
 			wantProviderId: "hsm-0",
 		},
 		{
 			name:           "with_user_context",
-			req:            mustCreateReq(16, WithProviderId("hsm-2")).WithUserContext(map[string]string{"src": "test"}),
+			req:            NewGenerateRandomRequest(16, WithProviderId("hsm-2")).WithUserContext(map[string]string{"src": "test"}),
 			wantUserCtx:    true,
 			wantNumBytes:   16,
 			wantProviderId: "hsm-2",
