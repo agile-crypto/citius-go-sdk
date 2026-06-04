@@ -81,7 +81,7 @@ func (r *EncryptRequest) WithAeadParams(aad []byte) *EncryptRequest {
 	// QUESTION: EncryptRequest work if scope is AEAD but AEAD params are not set??
 	const op = "crypto.(EncryptRequest).WithAeadParams"
 	if aad == nil {
-		err := errors.New(op, errors.CodeInvalidArgument, "AAD cannot be nil; use empty slice to indicate no AAD")
+		err := errors.New(op, errors.CodeInvalidArgument, "provided AAD cannot be nil; use empty slice to indicate no AAD")
 		r.errs = append(r.errs, err)
 		return r
 	}
@@ -129,7 +129,7 @@ func (r *EncryptRequest) WithDiskEncryptionParams(tweak uint64, opts ...Option) 
 func (r *EncryptRequest) WithAsymmetricParams(label []byte) *EncryptRequest {
 	const op = "crypto.(EncryptRequest).WithAsymmetricParams"
 	if label == nil {
-		err := errors.New(op, errors.CodeInvalidArgument, "label cannot be nil (use empty slice to indicate no label)")
+		err := errors.New(op, errors.CodeInvalidArgument, "provided label cannot be nil (use empty slice to indicate no label)")
 		r.errs = append(r.errs, err)
 		return r
 	}
@@ -140,25 +140,26 @@ func (r *EncryptRequest) WithAsymmetricParams(label []byte) *EncryptRequest {
 
 // map SDK-layer vendor parameters to the proto representation, validating the options in the process.
 func vendorParamsToProto(vendor string, algorithmName string, opts ...Option) (*types.CustomOperationParams, error) {
+	const op = "crypto.vendorParamsToProto"
 	opt := getOpts(opts...)
 	vendor0 := ""
 	if len(vendor) > 0 {
 		vendor0 = vendor
 	}
 	if len(algorithmName) == 0 {
-		return nil, fmt.Errorf("algorithm name is empty")
+		return nil, errors.New(op, errors.CodeInvalidArgument, "algorithm name is empty")
 	}
 	params := &types.CustomOperationParams{
 		Vendor:        vendor0,
 		AlgorithmName: algorithmName,
 	}
 	if len(opt.withGenericVendorParams) > 0 && len(opt.withRawVendorParams) > 0 {
-		return nil, fmt.Errorf("cannot use both generic and raw vendor params")
+		return nil, errors.New(op, errors.CodeInvalidArgument, "cannot use both generic and raw vendor params")
 	}
 	if len(opt.withGenericVendorParams) > 0 {
 		pbStruct, err := structpb.NewStruct(opt.withGenericVendorParams)
 		if err != nil {
-			return nil, fmt.Errorf("invalid generic vendor params: %w", err)
+			return nil, errors.New(op, errors.CodeInvalidArgument, fmt.Sprintf("invalid generic vendor params: %v", err))
 		}
 		genericParams := types.CustomOperationParams_GenericParams{
 			GenericParams: pbStruct,
@@ -248,8 +249,9 @@ func NewDecryptRequest(keyName string, ciphertext []byte, metadata *Metadata) *D
 // Sets the parameters for AEAD decryption. AAD may be empty (but not nil) to indicate no AAD,
 // but must match the AAD used during encryption.
 func (r *DecryptRequest) WithAeadParams(aad []byte) *DecryptRequest {
+	const op = "crypto.(DecryptRequest).WithAeadParams"
 	if aad == nil {
-		err := errors.New("crypto.(DecryptRequest).WithAeadParams", errors.CodeInvalidArgument, "AAD cannot be nil; use empty slice to indicate no AAD")
+		err := errors.New(op, errors.CodeInvalidArgument, "provided AAD cannot be nil; use empty slice to indicate no AAD")
 		r.errs = append(r.errs, err)
 		return r
 	}
@@ -274,8 +276,9 @@ func (r *DecryptRequest) WithDiskEncryptionParams(tweak uint64, opts ...Option) 
 
 // Sets the label for domain separation in asymmetric decryption. Must match the label used during encryption.
 func (r *DecryptRequest) WithAsymmetricParams(label []byte) *DecryptRequest {
+	const op = "crypto.(DecryptRequest).WithAsymmetricParams"
 	if label == nil {
-		err := errors.New("crypto.(DecryptRequest).WithAsymmetricParams", errors.CodeInvalidArgument, "label cannot be nil (use empty slice to indicate no label)")
+		err := errors.New(op, errors.CodeInvalidArgument, "provided label cannot be nil (use empty slice to indicate no label)")
 		r.errs = append(r.errs, err)
 		return r
 	}
@@ -347,8 +350,9 @@ func NewSignRequest(keyName string, input []byte) *SignRequest {
 
 // Sets the domain separation context for signing. The context may be empty (but not nil).
 func (r *SignRequest) WithContextParams(context []byte) *SignRequest {
+	const op = "crypto.(SignRequest).WithContextParams"
 	if context == nil {
-		err := errors.New("crypto.(SignRequest).WithContextParams", errors.CodeInvalidArgument, "context cannot be nil (use empty slice to indicate no context)")
+		err := errors.New(op, errors.CodeInvalidArgument, "provided context cannot be nil (use empty slice to indicate no context)")
 		r.errs = append(r.errs, err)
 		return r
 	}
@@ -443,7 +447,7 @@ func NewVerifyRequest(keyName string, input, signature []byte, metadata *Metadat
 func (r *VerifyRequest) WithContextParams(context []byte) *VerifyRequest {
 	const op = "crypto.(VerifyRequest).WithContextParams"
 	if context == nil {
-		err := errors.New(op, errors.CodeInvalidArgument, "context cannot be nil (use empty slice to indicate no context)")
+		err := errors.New(op, errors.CodeInvalidArgument, "provided context cannot be nil (use empty slice to indicate no context)")
 		r.errs = append(r.errs, err)
 		return r
 	}
@@ -533,7 +537,7 @@ func NewDigestSignRequest(keyName string, digest []byte, hashAlgorithm types.Has
 func (r *DigestSignRequest) WithContextParams(context []byte) *DigestSignRequest {
 	const op = "crypto.(DigestSignRequest).WithContextParams"
 	if context == nil {
-		err := errors.New(op, errors.CodeInvalidArgument, "context cannot be nil (use empty slice to indicate no context)")
+		err := errors.New(op, errors.CodeInvalidArgument, "provided context cannot be nil (use empty slice to indicate no context)")
 		r.errs = append(r.errs, err)
 		return r
 	}
@@ -645,7 +649,7 @@ func NewDigestVerifyRequest(keyName string, digest, signature []byte, metadata *
 func (r *DigestVerifyRequest) WithContextParams(context []byte) *DigestVerifyRequest {
 	const op = "crypto.(DigestVerifyRequest).WithContextParams"
 	if context == nil {
-		err := errors.New(op, errors.CodeInvalidArgument, "context cannot be nil (use empty slice to indicate no context)")
+		err := errors.New(op, errors.CodeInvalidArgument, "provided context cannot be nil (use empty slice to indicate no context)")
 		r.errs = append(r.errs, err)
 		return r
 	}
