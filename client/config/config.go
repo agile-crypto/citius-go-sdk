@@ -66,43 +66,6 @@ func (s *Service) Parse(str string) error {
 	return nil
 }
 
-// func (s Service) MarshalText() ([]byte, error) {
-// 	switch s {
-// 	case ServiceKeyManagement,
-// 		ServiceCrypto,
-// 		ServiceCryptoPolicy,
-// 		ServiceDiscovery,
-// 		ServiceKeyEstablishment,
-// 		ServiceProvider,
-// 		ServiceStreamingCrypto:
-// 		return []byte(s.String()), nil
-// 	default:
-// 		return nil, fmt.Errorf("unknown service name %d", s)
-// 	}
-// }
-
-// func (s *Service) UnmarshalText(text []byte) error {
-// 	switch string(text) {
-// 	case "key_management":
-// 		*s = ServiceKeyManagement
-// 	case "crypto":
-// 		*s = ServiceCrypto
-// 	case "crypto_policy":
-// 		*s = ServiceCryptoPolicy
-// 	case "discovery":
-// 		*s = ServiceDiscovery
-// 	case "key_establishment":
-// 		*s = ServiceKeyEstablishment
-// 	case "provider":
-// 		*s = ServiceProvider
-// 	case "streaming_crypto":
-// 		*s = ServiceStreamingCrypto
-// 	default:
-// 		return fmt.Errorf("unknown service name %q", string(text))
-// 	}
-// 	return nil
-// }
-
 // Config holds the top-level Config configuration loaded from a YAML file.
 type Config struct {
 	Default   ServiceConfig                      `yaml:"default"`
@@ -114,12 +77,12 @@ type configYAML struct {
 	Overrides map[string]*ServiceConfigOverride `yaml:",inline"`
 }
 
-func (c *configYAML) toConfig(ctx context.Context) (*Config, error) {
+func (c *configYAML) toConfig() (*Config, error) {
 	overrides := make(map[Service]*ServiceConfigOverride, len(c.Overrides))
 	for k, v := range c.Overrides {
 		var svc Service
 		if err := svc.Parse(k); err != nil {
-			return nil, errors.Wrap(ctx, "config.toConfig", err)
+			return nil, errors.Wrap("config.toConfig", err)
 		}
 		overrides[svc] = v
 	}
@@ -181,16 +144,16 @@ func Load(ctx context.Context, path string) (*Config, error) {
 	const op = "config.Load"
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, errors.Wrap(ctx, op, err)
+		return nil, errors.Wrap(op, err)
 	}
 	var cfgYAML configYAML
 	if err := yaml.Unmarshal(data, &cfgYAML); err != nil {
-		return nil, errors.Wrap(ctx, op, err)
+		return nil, errors.Wrap(op, err)
 	}
 
-	cfg, err := cfgYAML.toConfig(ctx)
+	cfg, err := cfgYAML.toConfig()
 	if err != nil {
-		return nil, errors.Wrap(ctx, op, err)
+		return nil, errors.Wrap(op, err)
 	}
 	return cfg, nil
 }
@@ -202,7 +165,7 @@ func (sdk *Config) Resolve(ctx context.Context, service Service) (*ServiceConfig
 	override, ok := sdk.Overrides[service]
 	if !ok || override == nil {
 		msg := fmt.Sprintf("service %q is not configured", service)
-		return nil, errors.New(ctx, op, errors.CodeInvalidArgument, msg)
+		return nil, errors.New(op, errors.CodeInvalidArgument, msg)
 	}
 	svcCfg := sdk.Default // copy defaults
 
@@ -225,11 +188,11 @@ func ResolveFromConfigFile(ctx context.Context, path string, serviceName Service
 	const op = "config.ResolveFromConfigFile"
 	cfg, err := Load(ctx, path)
 	if err != nil {
-		return nil, nil, errors.Wrap(ctx, op, err)
+		return nil, nil, errors.Wrap(op, err)
 	}
 	svcCfg, err := cfg.Resolve(ctx, serviceName)
 	if err != nil {
-		return nil, nil, errors.Wrap(ctx, op, err)
+		return nil, nil, errors.Wrap(op, err)
 	}
 
 	var tokenProvider auth.TokenProvider = nil
@@ -237,7 +200,7 @@ func ResolveFromConfigFile(ctx context.Context, path string, serviceName Service
 		if svcCfg.Auth.Token != "" {
 			tokenProvider = auth.NewStaticToken(svcCfg.Auth.Token)
 		} else {
-			return nil, nil, errors.New(ctx, op, errors.CodeInvalidArgument,
+			return nil, nil, errors.New(op, errors.CodeInvalidArgument,
 				"auth is enabled but token is not provided; only static token provider are supported at this moment")
 		}
 	}
