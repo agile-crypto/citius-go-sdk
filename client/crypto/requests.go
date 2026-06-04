@@ -719,6 +719,23 @@ func NewGenerateMACRequest(keyName string, message []byte) *GenerateMACRequest {
 	}
 }
 
+// Sets the domain separation context for MAC generation. The context may be empty (but not nil).
+// Scopes that support domain seperation: MAC_WITH_CONTEXT.
+func (r *GenerateMACRequest) WithContextParams(context []byte) *GenerateMACRequest {
+	const op = "crypto.(GenerateMACRequest).WithContextParams"
+	if context == nil {
+		err := errors.New(op, errors.CodeInvalidArgument, "provided context cannot be nil (use empty slice to indicate no context)")
+		r.errs = append(r.errs, err)
+		return r
+	}
+	r.inner.ScopeParams = &messages.GenerateMACRequest_CustomizableParams{
+		CustomizableParams: &types.CustomizableMacParams{
+			Customization: context,
+		},
+	}
+	return r
+}
+
 // Sets vendor-specific parameters for MAC signature. If the algorithm is not vendor-specific, then
 // the vendor paramaters may be omitted (set to nil or empty). The algorithm name must be set and
 // must match the algorithm backed by the request's key.
