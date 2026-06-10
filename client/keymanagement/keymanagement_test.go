@@ -1113,3 +1113,6 @@ func TestImportKey(t *testing.T) {
 		})
 	}
 }
+func TestValidateInputs(t *testing.T) {
+	t.Fatal("implement test to validate bad inputs are rejected with appropriate errors")
+}

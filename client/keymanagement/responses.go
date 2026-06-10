@@ -50,13 +50,18 @@ func (p *ImplementationProperties) CommonCriteriaCertified() (bool, bool) {
 	return *p.inner.CommonCriteriaCertified, true
 }
 
+type PublicKeyInfo struct {
+	KeyBytes []byte
+	Format   types.KeyFormat
+}
+
 // KeyMetadata wraps the proto KeyMetadata with no external proto dependencies.
 type KeyMetadata struct {
 	Name             string
 	TemplateId       string
 	ScopeSpec        *common.ScopeSpecification
 	Provider         string
-	Version          int32
+	Version          uint32
 	CreatedTime      time.Time
 	UpdatedTime      time.Time
 	Policy           string
@@ -70,6 +75,7 @@ type KeyMetadata struct {
 	Extractable bool
 	// Lifecycle state of the key (NIST SP 800-57, KMIP state machine).
 	LifecycleState types.KeyLifecycleState
+	PublicKeyInfo  *PublicKeyInfo
 }
 
 func keyMetadataFromProto(m *messages.KeyMetadata) (*KeyMetadata, error) {
@@ -92,6 +98,17 @@ func keyMetadataFromProto(m *messages.KeyMetadata) (*KeyMetadata, error) {
 	if m.UpdatedTime != nil {
 		updatedTime = m.UpdatedTime.AsTime()
 	}
+	var publicKeyInfo *PublicKeyInfo
+	if len(m.PublicKeyBytes) > 0 {
+		if m.PublicKeyFormat == nil {
+			return nil, fmt.Errorf("failed to convert KeyMetadata from proto: missing format to interpret public key bytes")
+		}
+		publicKeyInfo = &PublicKeyInfo{
+			KeyBytes: m.PublicKeyBytes,
+			Format:   *m.PublicKeyFormat,
+		}
+	}
+
 	return &KeyMetadata{
 		Name:                     m.Name,
 		TemplateId:               m.TemplateId,
@@ -106,6 +123,7 @@ func keyMetadataFromProto(m *messages.KeyMetadata) (*KeyMetadata, error) {
 		ImplementationProperties: m.ImplementationProperties,
 		Extractable:              m.Extractable,
 		LifecycleState:           m.LifecycleState,
+		PublicKeyInfo:            publicKeyInfo,
 	}, nil
 }
 
