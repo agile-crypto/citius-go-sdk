@@ -159,7 +159,7 @@ func vendorParamsToProto(vendor string, algorithmName string, opts ...Option) (*
 	if len(opt.withGenericVendorParams) > 0 {
 		pbStruct, err := structpb.NewStruct(opt.withGenericVendorParams)
 		if err != nil {
-			return nil, errors.New(op, errors.CodeInvalidArgument, fmt.Sprintf("invalid generic vendor params: %v", err))
+			return nil, errors.Wrap(op, err, errors.WithMessage("invalid generic vendor params"))
 		}
 		genericParams := types.CustomOperationParams_GenericParams{
 			GenericParams: pbStruct,
@@ -233,6 +233,9 @@ func NewDecryptRequest(keyName string, ciphertext []byte, metadata *Metadata) *D
 	}
 	if metadata == nil {
 		errs = append(errs, errors.New(op, errors.CodeInvalidArgument, "metadata cannot be nil"))
+	}
+	if len(errs) > 0 {
+		return &DecryptRequest{inner: &messages.DecryptRequest{}, errs: errs}
 	}
 	res := &DecryptRequest{
 		inner: &messages.DecryptRequest{
@@ -427,6 +430,9 @@ func NewVerifyRequest(keyName string, input, signature []byte, metadata *Metadat
 	}
 	if metadata == nil {
 		errs = append(errs, errors.New(op, errors.CodeInvalidArgument, "metadata cannot be nil"))
+	}
+	if len(errs) > 0 {
+		return &VerifyRequest{inner: &messages.VerifyRequest{}, errs: errs}
 	}
 	res := &VerifyRequest{
 		inner: &messages.VerifyRequest{
@@ -628,6 +634,9 @@ func NewDigestVerifyRequest(keyName string, digest, signature []byte, metadata *
 	if hashAlgorithm == types.HashAlgorithm_HASH_ALGORITHM_OTHER && len(opt.withHashAlgorithmOID) == 0 {
 		errs = append(errs, errors.New(op, errors.CodeInvalidArgument, "hash algorithm OID must be set when hash algorithm is OTHER"))
 	}
+	if len(errs) > 0 {
+		return &DigestVerifyRequest{inner: &messages.DigestVerifyRequest{}, errs: errs}
+	}
 	res := &DigestVerifyRequest{
 		inner: &messages.DigestVerifyRequest{
 			KeyName:          keyName,
@@ -799,6 +808,9 @@ func NewVerifyMACRequest(keyName string, message, mac []byte, metadata *Metadata
 	}
 	if metadata == nil {
 		errs = append(errs, errors.New(op, errors.CodeInvalidArgument, "metadata cannot be nil"))
+	}
+	if len(errs) > 0 {
+		return &VerifyMACRequest{inner: &messages.VerifyMACRequest{}, errs: errs}
 	}
 	inner := &messages.VerifyMACRequest{
 		KeyName: keyName,
