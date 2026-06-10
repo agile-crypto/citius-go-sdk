@@ -1,6 +1,7 @@
 syntax = "proto3";
 
 package caas.crypto.v1;
+
 option go_package = "github.ibm.com/citius/go-sdk/gen/go/messages;messages";
 
 import "google/protobuf/timestamp.proto";
@@ -154,13 +155,14 @@ message CreateKeyResponse {
   ImplementationProperties implementation_properties = 5;
 }
 
+
 message KeyMetadata {
   string name = 1;
   string template_id = 2;
   // The scope specification used to create this key
   ScopeSpecification scope_spec = 3;
   string provider = 4;
-  int32 version = 5;
+  uint32 version = 5;
   google.protobuf.Timestamp created_time = 6;
   google.protobuf.Timestamp updated_time = 7;
   string policy = 8;
@@ -174,10 +176,13 @@ message KeyMetadata {
   bool extractable = 12;
   // Lifecycle state of the key (NIST SP 800-57, KMIP state machine).
   KeyLifecycleState lifecycle_state = 13;
+  optional bytes public_key_bytes = 14; // Public-key material for asymmetric keys
+  optional KeyFormat public_key_format = 15; // Format of public key material (e.g., RAW, PKCS8, JWK)
 }
 
 message ReadKeyRequest {
   string name = 1;
+  optional uint32 version = 2; // Optional: specific version to read (default = latest)
 }
 
 message ReadKeyResponse {
