@@ -28,8 +28,8 @@ type Error struct {
 }
 
 // New creates a new Error. ctx is reserved for future tracing instrumentation.
-func New(op Op, code Code, msg string) *Error {
-	return &Error{Op: op, Code: code, Message: msg}
+func New(op Op, code Code, msg string, msgArgs ...any) *Error {
+	return &Error{Op: op, Code: code, Message: fmt.Sprintf(msg, msgArgs...)}
 }
 
 // Wrap wraps an existing error, inheriting its Code if it is an *Error.

@@ -1,5 +1,7 @@
 package errors
 
+import "fmt"
+
 type Option func(*options)
 
 type options struct {
@@ -20,8 +22,8 @@ func getDefaultOptions() *options {
 	}
 }
 
-func WithMessage(msg string) Option {
+func WithMessage(msg string, msgArgs ...any) Option {
 	return func(opts *options) {
-		opts.withMessage = msg
+		opts.withMessage = fmt.Sprintf(msg, msgArgs...)
 	}
 }
