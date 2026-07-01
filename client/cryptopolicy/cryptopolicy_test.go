@@ -113,7 +113,7 @@ func TestConfig_Load(t *testing.T) {
 
 func TestCreateCryptoPolicy(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -162,7 +162,7 @@ func TestCreateCryptoPolicy(t *testing.T) {
 
 func TestReadCryptoPolicy(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -185,7 +185,7 @@ func TestReadCryptoPolicy(t *testing.T) {
 
 func TestUpdateCryptoPolicy(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -214,7 +214,7 @@ func TestUpdateCryptoPolicy(t *testing.T) {
 
 func TestDeleteCryptoPolicy(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -237,7 +237,7 @@ func TestDeleteCryptoPolicy(t *testing.T) {
 
 func TestListCryptoPolicies(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -285,7 +285,7 @@ func TestListCryptoPolicies(t *testing.T) {
 
 func TestEvaluatePolicy(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -347,7 +347,7 @@ func TestEvaluatePolicy(t *testing.T) {
 
 func TestBatchEvaluatePolicy(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {

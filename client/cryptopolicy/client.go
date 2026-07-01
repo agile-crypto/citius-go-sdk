@@ -3,10 +3,12 @@ package cryptopolicy
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.ibm.com/citius/go-sdk/client/auth"
 	"github.ibm.com/citius/go-sdk/client/config"
 	"github.ibm.com/citius/go-sdk/client/internal/dial"
+	"github.ibm.com/citius/go-sdk/client/internal/errors"
 	"github.ibm.com/citius/go-sdk/gen/go/messages"
 	"github.ibm.com/citius/go-sdk/gen/go/services"
 	"google.golang.org/grpc"
@@ -14,21 +16,59 @@ import (
 
 // Client wraps the CryptoPolicyService gRPC client.
 type Client struct {
-	grpc services.CryptoPolicyServiceClient
+	grpc       services.CryptoPolicyServiceClient
+	reqTimeout time.Duration
+}
+
+// NewClientFromConfigFile constructs a Client from a config file path.
+// The config file is expected to be in YAML format and contain the necessary
+// configuration for the crypto service.
+// The file path is taken as is and is not modified (e.g. no base path is added).
+func NewClientFromConfigFile(ctx context.Context, path string) (*Client, error) {
+	const op = "cryptopolicy.NewClientFromConfigFile"
+	cfg, tokenProvider, err := config.ResolveFromConfigFile(ctx, path, config.ServiceCrypto)
+	if err != nil {
+		return nil, errors.Wrap(op, err)
+	}
+	client, err := NewClientFromConfig(ctx, cfg, tokenProvider)
+	if err != nil {
+		return nil, errors.Wrap(op, err)
+	}
+	return client, nil
 }
 
 // NewClientFromConfig constructs a Client from a resolved service config.
-func NewClientFromConfig(cfg *config.ServiceConfig, tokenProvider auth.TokenProvider) (*Client, error) {
+func NewClientFromConfig(ctx context.Context, cfg *config.ServiceConfig, tokenProvider auth.TokenProvider) (*Client, error) {
+	const op = "cryptopolicy.NewClientFromConfig"
 	conn, err := dial.Connect(cfg, tokenProvider)
 	if err != nil {
-		return nil, err
+		return nil, errors.Wrap(op, err)
 	}
-	return NewClient(conn), nil
+	if cfg.Timeout != "" {
+		reqTimeout, err := time.ParseDuration(cfg.Timeout)
+		if err != nil {
+			return nil, errors.Wrap(op, err)
+		}
+		return newClient(conn, withTimeout(reqTimeout)), nil
+	}
+	return newClient(conn), nil
 }
 
-// NewClient constructs a Client from an existing gRPC connection.
-func NewClient(conn grpc.ClientConnInterface) *Client {
-	return &Client{grpc: services.NewCryptoPolicyServiceClient(conn)}
+// newClient constructs a Client from an existing gRPC connection.
+func newClient(conn grpc.ClientConnInterface, opts ...Option) *Client {
+	options := getOpts(opts...)
+	return &Client{grpc: services.NewCryptoPolicyServiceClient(conn), reqTimeout: options.withTimeout}
+}
+
+func execWithTimeout[T any](ctx context.Context, timeout time.Duration, fn func(context.Context) (T, error)) (T, error) {
+	ctx0 := ctx
+	if timeout != 0 {
+		ctxTimeout, cancel := context.WithTimeout(ctx, timeout)
+		defer cancel()
+		ctx0 = ctxTimeout
+	}
+	res, err := fn(ctx0)
+	return res, err
 }
 
 // Creates a new cryptographic policy with the given name and policy document as content.
@@ -45,7 +85,9 @@ func (c *Client) CreatePolicy(ctx context.Context, policyName string, policyDocu
 		Name:           policyName,
 		PolicyDocument: policyDocument,
 	}
-	resp, err := c.grpc.CreateCryptoPolicy(ctx, req)
+	resp, err := execWithTimeout(ctx, c.reqTimeout, func(ctx context.Context) (*messages.CreateCryptoPolicyResponse, error) {
+		return c.grpc.CreateCryptoPolicy(ctx, req)
+	})
 	if err != nil {
 		return false, "", fmt.Errorf("failed to create policy: %w", err)
 	}
@@ -61,7 +103,9 @@ func (c *Client) ReadPolicy(ctx context.Context, policyName string) (*ReadPolicy
 	req := &messages.ReadCryptoPolicyRequest{
 		Name: policyName,
 	}
-	res, err := c.grpc.ReadCryptoPolicy(ctx, req)
+	res, err := execWithTimeout(ctx, c.reqTimeout, func(ctx context.Context) (*messages.ReadCryptoPolicyResponse, error) {
+		return c.grpc.ReadCryptoPolicy(ctx, req)
+	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to read policy: %w", err)
 	}
@@ -84,7 +128,9 @@ func (c *Client) UpdatePolicy(ctx context.Context, policyName string, policyDocu
 		Name:           policyName,
 		PolicyDocument: policyDocument,
 	}
-	res, err := c.grpc.UpdateCryptoPolicy(ctx, req)
+	res, err := execWithTimeout(ctx, c.reqTimeout, func(ctx context.Context) (*messages.UpdateCryptoPolicyResponse, error) {
+		return c.grpc.UpdateCryptoPolicy(ctx, req)
+	})
 	if err != nil {
 		return false, "", fmt.Errorf("failed to update policy: %w", err)
 	}
@@ -100,7 +146,9 @@ func (c *Client) DeletePolicy(ctx context.Context, policyName string) (bool, err
 	req := &messages.DeleteCryptoPolicyRequest{
 		Name: policyName,
 	}
-	res, err := c.grpc.DeleteCryptoPolicy(ctx, req)
+	res, err := execWithTimeout(ctx, c.reqTimeout, func(ctx context.Context) (*messages.DeleteCryptoPolicyResponse, error) {
+		return c.grpc.DeleteCryptoPolicy(ctx, req)
+	})
 	if err != nil {
 		return false, fmt.Errorf("failed to delete policy: %w", err)
 	}
@@ -117,7 +165,9 @@ func (c *Client) ListPolicies(ctx context.Context, opts ...Option) (*ListPolicie
 		PageSize:   opt.withPageSize,
 		PageToken:  opt.withPageToken,
 	}
-	res0, err := c.grpc.ListCryptoPolicies(ctx, req)
+	res0, err := execWithTimeout(ctx, c.reqTimeout, func(ctx context.Context) (*messages.ListCryptoPoliciesResponse, error) {
+		return c.grpc.ListCryptoPolicies(ctx, req)
+	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to list policies: %w", err)
 	}
@@ -136,7 +186,9 @@ func (c *Client) EvaluatePolicy(ctx context.Context, req *EvaluatePolicyRequest)
 	if err != nil {
 		return nil, fmt.Errorf("failed to build evaluate policy request: %w", err)
 	}
-	res0, err := c.grpc.EvaluatePolicy(ctx, req0)
+	res0, err := execWithTimeout(ctx, c.reqTimeout, func(ctx context.Context) (*messages.EvaluatePolicyResponse, error) {
+		return c.grpc.EvaluatePolicy(ctx, req0)
+	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to evaluate policy: %w", err)
 	}
@@ -166,7 +218,9 @@ func (c *Client) BatchEvaluatePolicy(ctx context.Context, reqs []*EvaluatePolicy
 	req0 := &messages.BatchEvaluatePolicyRequest{
 		Evaluations: evaluationReqs,
 	}
-	res0, err := c.grpc.BatchEvaluatePolicy(ctx, req0)
+	res0, err := execWithTimeout(ctx, c.reqTimeout, func(ctx context.Context) (*messages.BatchEvaluatePolicyResponse, error) {
+		return c.grpc.BatchEvaluatePolicy(ctx, req0)
+	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to batch evaluate policy: %w", err)
 	}

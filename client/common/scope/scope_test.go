@@ -1,7 +1,7 @@
 package scope
 
 import (
-	"strings"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -25,75 +25,84 @@ func TestScope_AllScopesCanBeObtainedFormSomeProtoScope(t *testing.T) {
 	ls := []struct {
 		name        string
 		protoMap    map[int32]string
+		skipValues  []int32
 		protoScopFn func(int32) any
 	}{
 		{
 			name:        "SignatureScope",
 			protoMap:    types.SignatureScope_name,
+			skipValues:  []int32{int32(types.SignatureScope_SIGNATURE_SCOPE_UNSPECIFIED)},
 			protoScopFn: func(i int32) any { return types.SignatureScope(i) },
 		},
 		{
 			name:        "AeadScope",
 			protoMap:    types.AeadScope_name,
+			skipValues:  []int32{int32(types.AeadScope_AEAD_SCOPE_UNSPECIFIED)},
 			protoScopFn: func(i int32) any { return types.AeadScope(i) },
 		},
 		{
 			name:        "MacScope",
 			protoMap:    types.MacScope_name,
+			skipValues:  []int32{int32(types.MacScope_MAC_SCOPE_UNSPECIFIED)},
 			protoScopFn: func(i int32) any { return types.MacScope(i) },
 		},
 		{
 			name:        "KemScope",
 			protoMap:    types.KemScope_name,
+			skipValues:  []int32{int32(types.KemScope_KEM_SCOPE_UNSPECIFIED)},
 			protoScopFn: func(i int32) any { return types.KemScope(i) },
 		},
 		{
 			name:        "KeyAgreementScope",
 			protoMap:    types.KeyAgreementScope_name,
+			skipValues:  []int32{int32(types.KeyAgreementScope_KEY_AGREEMENT_SCOPE_UNSPECIFIED)},
 			protoScopFn: func(i int32) any { return types.KeyAgreementScope(i) },
 		},
 		{
 			name:        "KdfScope",
 			protoMap:    types.KdfScope_name,
+			skipValues:  []int32{int32(types.KdfScope_KDF_SCOPE_UNSPECIFIED)},
 			protoScopFn: func(i int32) any { return types.KdfScope(i) },
 		},
 		{
 			name:        "HashScope",
 			protoMap:    types.HashScope_name,
+			skipValues:  []int32{int32(types.HashScope_HASH_SCOPE_UNSPECIFIED)},
 			protoScopFn: func(i int32) any { return types.HashScope(i) },
 		},
 		{
 			name:        "KeyWrappingScope",
 			protoMap:    types.KeyWrappingScope_name,
+			skipValues:  []int32{int32(types.KeyWrappingScope_KEY_WRAPPING_SCOPE_UNSPECIFIED)},
 			protoScopFn: func(i int32) any { return types.KeyWrappingScope(i) },
 		},
 		{
 			name:        "SymmetricCipherScope",
 			protoMap:    types.SymmetricCipherScope_name,
+			skipValues:  []int32{int32(types.SymmetricCipherScope_SYMMETRIC_CIPHER_SCOPE_UNSPECIFIED)},
 			protoScopFn: func(i int32) any { return types.SymmetricCipherScope(i) },
 		},
 		{
 			name:        "DiskEncryptionScope",
 			protoMap:    types.DiskEncryptionScope_name,
+			skipValues:  []int32{int32(types.DiskEncryptionScope_DISK_ENCRYPTION_SCOPE_UNSPECIFIED)},
 			protoScopFn: func(i int32) any { return types.DiskEncryptionScope(i) },
 		},
 		{
 			name:        "GenericSecretScope",
 			protoMap:    types.GenericSecretScope_name,
+			skipValues:  []int32{int32(types.GenericSecretScope_GENERIC_SECRET_SCOPE_UNSPECIFIED)},
 			protoScopFn: func(i int32) any { return types.GenericSecretScope(i) },
 		},
 	}
 	collectedScopes := make(map[Scope]bool)
 	for _, l := range ls {
 		for k, v := range l.protoMap {
-			protoScope := l.protoScopFn(k)
-			s, ok := FromProto(protoScope)
-			if !ok {
-				// Cannot parse default "UNSPECIFIED" proto scopes, but that's expected since they don't correspond to any real scope. Just verify that the proto scope name ends with "UNSPECIFIED" to avoid missing any real scopes due to a parsing issue.
-				endsWithUnspecified := strings.HasSuffix(v, "UNSPECIFIED")
-				require.True(t, endsWithUnspecified, "Failed to obtain scope from proto scope %v", v)
+			if slices.Contains(l.skipValues, k) {
 				continue
 			}
+			protoScope := l.protoScopFn(k)
+			s, ok := FromProto(protoScope)
 			require.True(t, ok, "Failed to obtain scope from proto scope %v", v)
 			collectedScopes[s] = true
 		}

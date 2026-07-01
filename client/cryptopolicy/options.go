@@ -59,8 +59,8 @@ func WithPageToken(token string) Option {
 	}
 }
 
-// WithTimeout sets an optional timeout for individual API calls; if 0, no timeout is applied on top of provided contexts.
-func WithTimeout(timeout time.Duration) Option {
+// withTimeout sets an optional timeout for individual API calls; if 0, no timeout is applied on top of provided contexts.
+func withTimeout(timeout time.Duration) Option {
 	return func(opts *options) {
 		opts.withTimeout = timeout
 	}
