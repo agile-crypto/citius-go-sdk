@@ -164,8 +164,7 @@ func (sdk *Config) Resolve(ctx context.Context, service Service) (*ServiceConfig
 	const op = "config.Resolve"
 	override, ok := sdk.Overrides[service]
 	if !ok || override == nil {
-		msg := fmt.Sprintf("service %q is not configured", service)
-		return nil, errors.New(op, errors.CodeInvalidArgument, msg)
+		return nil, errors.New(op, errors.CodeInvalidArgument, "service %q is not configured", service)
 	}
 	svcCfg := sdk.Default // copy defaults
 
