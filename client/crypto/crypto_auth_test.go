@@ -208,7 +208,7 @@ func TestTokenInjection(t *testing.T) {
 				return &config.ServiceConfig{
 					Endpoint: addr,
 					TLS:      config.TLSConfig{Insecure: true},
-					Auth:     config.AuthConfig{Enabled: true, Token: "token_with_config_token"},
+					Auth:     config.AuthConfig{Enabled: true, StaticToken: "token_with_config_token"},
 				}
 			},
 			provider: nil, // use config token

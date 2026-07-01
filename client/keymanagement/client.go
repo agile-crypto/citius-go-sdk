@@ -23,7 +23,11 @@ type Client struct {
 
 func NewClientFromConfigFile(ctx context.Context, path string) (*Client, error) {
 	const op = "keymanagement.NewClientFromConfigFile"
-	cfg, tokenProvider, err := config.ResolveFromConfigFile(ctx, path, config.ServiceKeyManagement)
+	cfg, err := config.ResolveConfigFromFile(ctx, path, config.ServiceKeyManagement)
+	if err != nil {
+		return nil, errors.Wrap(op, err)
+	}
+	tokenProvider, err := cfg.ResolveTokenProvider()
 	if err != nil {
 		return nil, errors.Wrap(op, err)
 	}

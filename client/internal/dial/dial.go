@@ -92,8 +92,8 @@ func resolveTokenProvider(cfg *config.ServiceConfig, override auth.TokenProvider
 	if override != nil {
 		return override
 	}
-	if cfg.Auth.Enabled && cfg.Auth.Token != "" {
-		return auth.NewStaticToken(cfg.Auth.Token)
+	if cfg.Auth.Enabled && cfg.Auth.StaticToken != "" {
+		return auth.NewStaticToken(cfg.Auth.StaticToken)
 	}
 	return nil
 }

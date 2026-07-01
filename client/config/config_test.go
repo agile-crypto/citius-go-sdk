@@ -2,10 +2,12 @@ package config
 
 import (
 	"context"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.ibm.com/citius/go-sdk/client/auth"
 )
 
 func TestLoad(t *testing.T) {
@@ -25,7 +27,7 @@ func TestLoad(t *testing.T) {
 				assert.Equal(t, "/etc/certs/client.key", cfg.Default.TLS.ClientKey)
 				assert.False(t, cfg.Default.TLS.Insecure)
 				assert.True(t, cfg.Default.Auth.Enabled)
-				assert.Equal(t, "default-token", cfg.Default.Auth.Token)
+				assert.Equal(t, "default-token", cfg.Default.Auth.StaticToken)
 				assert.Equal(t, "30s", cfg.Default.Timeout)
 				keyManagementCfg, ok := cfg.Overrides[ServiceKeyManagement]
 				require.True(t, ok)
@@ -118,7 +120,7 @@ func TestResolve(t *testing.T) {
 				assert.Equal(t, "default.example.com:443", svc.Endpoint)
 				assert.Equal(t, "/etc/certs/ca.pem", svc.TLS.CACert)
 				assert.True(t, svc.Auth.Enabled)
-				assert.Equal(t, "default-token", svc.Auth.Token)
+				assert.Equal(t, "default-token", svc.Auth.StaticToken)
 				assert.Equal(t, "30s", svc.Timeout)
 			},
 		},
@@ -129,7 +131,7 @@ func TestResolve(t *testing.T) {
 				assert.Equal(t, "crypto.example.com:443", svc.Endpoint)
 				assert.Equal(t, "/etc/certs/ca.pem", svc.TLS.CACert)
 				assert.True(t, svc.Auth.Enabled)
-				assert.Equal(t, "default-token", svc.Auth.Token)
+				assert.Equal(t, "default-token", svc.Auth.StaticToken)
 			},
 		},
 		{
@@ -139,7 +141,7 @@ func TestResolve(t *testing.T) {
 				assert.Equal(t, "default.example.com:443", svc.Endpoint)
 				assert.Equal(t, "/etc/certs/ca.pem", svc.TLS.CACert)
 				assert.False(t, svc.Auth.Enabled)
-				assert.Equal(t, "", svc.Auth.Token)
+				assert.Equal(t, "", svc.Auth.StaticToken)
 			},
 		},
 		{
@@ -212,7 +214,7 @@ func TestResolve_PartialConfig(t *testing.T) {
 			check: func(t *testing.T, svc *ServiceConfig) {
 				assert.Equal(t, "crypto.example.com:443", svc.Endpoint)
 				assert.True(t, svc.Auth.Enabled)
-				assert.Equal(t, "my-token", svc.Auth.Token)
+				assert.Equal(t, "my-token", svc.Auth.StaticToken)
 			},
 		},
 		{
@@ -232,6 +234,66 @@ func TestResolve_PartialConfig(t *testing.T) {
 			}
 			require.NotNil(t, svc)
 			tt.check(t, svc)
+		})
+	}
+}
+
+func TestResolve_WithTokenSource(t *testing.T) {
+
+	tests := []struct {
+		name               string
+		cfgPath            string
+		services           []Service
+		wantErrForAuth     bool
+		check              func(t *testing.T, svc *ServiceConfig)
+		checkTokenProvider func(t *testing.T, tokenProvider auth.TokenProvider)
+	}{
+		{
+			name:     "load token source",
+			cfgPath:  "testdata/token_source.yaml",
+			services: []Service{ServiceKeyManagement, ServiceCrypto},
+			check: func(t *testing.T, svc *ServiceConfig) {
+				assert.Equal(t, "default.example.com:443", svc.Endpoint)
+				assert.Equal(t, "/etc/certs/ca.pem", svc.TLS.CACert)
+				assert.True(t, svc.Auth.Enabled)
+				assert.Equal(t, svc.Auth.StaticToken, "")
+				assert.Equal(t, svc.Auth.TokenSource, "testdata/example.token")
+				tokenBytes, err := os.ReadFile("testdata/example.token")
+				require.NoError(t, err)
+				assert.Equal(t, string(tokenBytes), "example-token")
+			},
+			checkTokenProvider: func(t *testing.T, tokenProvider auth.TokenProvider) {
+				require.NotNil(t, tokenProvider)
+				expectedTokenProvider, err := auth.NewTokenSource("testdata/example.token")
+				require.NoError(t, err)
+				assert.Equal(t, expectedTokenProvider, tokenProvider)
+			},
+		},
+		{
+			name:           "static token and token source fails",
+			cfgPath:        "testdata/multiple_token.yaml",
+			services:       []Service{ServiceKeyManagement, ServiceCrypto},
+			wantErrForAuth: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg, err := Load(context.Background(), tt.cfgPath)
+			require.NoError(t, err)
+			for _, svc := range tt.services {
+				svcCfg, err := cfg.Resolve(context.Background(), svc)
+				require.NotNil(t, svcCfg)
+				require.NoError(t, err)
+				tokenProvider, err := svcCfg.ResolveTokenProvider()
+				if tt.wantErrForAuth {
+					require.Error(t, err)
+					assert.Nil(t, tokenProvider)
+					return
+				}
+				tt.check(t, svcCfg)
+				tt.checkTokenProvider(t, tokenProvider)
+			}
 		})
 	}
 }

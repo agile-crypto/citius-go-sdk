@@ -134,9 +134,12 @@ type TLSConfig struct {
 type AuthConfig struct {
 	// Enabled controls whether a bearer token is attached to requests.
 	Enabled bool `yaml:"enabled"`
-	// Token is a static bearer token. Ignored if a TokenProvider is supplied
+	// StaticToken is a static bearer token. Ignored if a TokenProvider is supplied
 	// at client construction time.
-	Token string `yaml:"token"`
+	StaticToken string `yaml:"static_token"`
+	// TokenSource is a path to a file containing a bearer token. Ignored if a TokenProvider is supplied
+	// at client construction time.
+	TokenSource string `yaml:"token_source"`
 }
 
 // Load reads a YAML file at path and returns the parsed SDK config.
@@ -183,26 +186,45 @@ func (sdk *Config) Resolve(ctx context.Context, service Service) (*ServiceConfig
 	return &svcCfg, nil
 }
 
-func ResolveFromConfigFile(ctx context.Context, path string, serviceName Service) (*ServiceConfig, auth.TokenProvider, error) {
-	const op = "config.ResolveFromConfigFile"
+func (cfg *ServiceConfig) ResolveTokenProvider() (auth.TokenProvider, error) {
+	const op = "config.(ServiceConfig).ResolveTokenProvider"
+	var tokenProvider auth.TokenProvider = nil
+	if cfg.Auth.Enabled {
+		optCount := 0
+		if cfg.Auth.StaticToken != "" {
+			optCount++
+			tokenProvider = auth.NewStaticToken(cfg.Auth.StaticToken)
+		}
+		if cfg.Auth.TokenSource != "" {
+			optCount++
+			var err error
+			tokenProvider, err = auth.NewTokenSource(cfg.Auth.TokenSource)
+			if err != nil {
+				return nil, errors.Wrap(op, err)
+			}
+		}
+		if optCount == 0 {
+			return nil, errors.New(op, errors.CodeInvalidArgument,
+				"auth is enabled but token is not provided; only static and source token provider are supported at this moment")
+		} else if optCount > 1 {
+			return nil, errors.New(op, errors.CodeInvalidArgument,
+				"auth is enabled but multiple token providers are configured; only one of static or source token provider can be used")
+		}
+	}
+	return tokenProvider, nil
+}
+
+// ResolveFromConfigFile reads a YAML config file at path and resolves the configuration for the given service.
+// Returns an error if the service is not configured or if the config file cannot be read or parsed.
+func ResolveConfigFromFile(ctx context.Context, path string, serviceName Service) (*ServiceConfig, error) {
+	const op = "config.ResolveConfigFromFile"
 	cfg, err := Load(ctx, path)
 	if err != nil {
-		return nil, nil, errors.Wrap(op, err)
+		return nil, errors.Wrap(op, err)
 	}
 	svcCfg, err := cfg.Resolve(ctx, serviceName)
 	if err != nil {
-		return nil, nil, errors.Wrap(op, err)
+		return nil, errors.Wrap(op, err)
 	}
-
-	var tokenProvider auth.TokenProvider = nil
-	if svcCfg.Auth.Enabled {
-		if svcCfg.Auth.Token != "" {
-			tokenProvider = auth.NewStaticToken(svcCfg.Auth.Token)
-		} else {
-			return nil, nil, errors.New(op, errors.CodeInvalidArgument,
-				"auth is enabled but token is not provided; only static token provider are supported at this moment")
-		}
-	}
-
-	return svcCfg, tokenProvider, nil
+	return svcCfg, nil
 }

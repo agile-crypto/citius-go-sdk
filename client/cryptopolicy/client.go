@@ -26,7 +26,11 @@ type Client struct {
 // The file path is taken as is and is not modified (e.g. no base path is added).
 func NewClientFromConfigFile(ctx context.Context, path string) (*Client, error) {
 	const op = "cryptopolicy.NewClientFromConfigFile"
-	cfg, tokenProvider, err := config.ResolveFromConfigFile(ctx, path, config.ServiceCrypto)
+	cfg, err := config.ResolveConfigFromFile(ctx, path, config.ServiceCrypto)
+	if err != nil {
+		return nil, errors.Wrap(op, err)
+	}
+	tokenProvider, err := cfg.ResolveTokenProvider()
 	if err != nil {
 		return nil, errors.Wrap(op, err)
 	}
