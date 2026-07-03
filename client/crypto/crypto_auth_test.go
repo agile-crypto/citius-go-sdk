@@ -249,7 +249,7 @@ func TestTokenInjection(t *testing.T) {
 			cfg := tt.buildCfg(addr)
 			conn, err := dial.Connect(cfg, tt.provider)
 			require.NoError(t, err)
-			t.Cleanup(func() { conn.Close() })
+			t.Cleanup(func() { _ = conn.Close() })
 
 			client := services.NewCryptoServiceClient(conn)
 			_, err = client.Encrypt(context.Background(), encryptRequest())
@@ -323,7 +323,7 @@ func TestTLS(t *testing.T) {
 			cfg := tt.buildCfg(addr)
 			conn, err := dial.Connect(cfg, nil)
 			require.NoError(t, err)
-			t.Cleanup(func() { conn.Close() })
+			t.Cleanup(func() { _ = conn.Close() })
 
 			client := services.NewCryptoServiceClient(conn)
 			// For the wrong-token server, pass expected="" so checkAuth will fail.
@@ -371,7 +371,7 @@ func TestTLS_ValidCA_ConnectsSuccessfully(t *testing.T) {
 	})
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(tlsCreds))
 	require.NoError(t, err)
-	t.Cleanup(func() { conn.Close() })
+	t.Cleanup(func() { _ = conn.Close() })
 
 	// Any RPC error here is an auth error (not TLS), which means TLS worked.
 	client := services.NewCryptoServiceClient(conn)
@@ -419,7 +419,7 @@ func TestUnaryInterceptor_AttachesToken(t *testing.T) {
 				grpc.WithUnaryInterceptor(auth.UnaryInterceptor(auth.NewStaticToken(tt.token))),
 			)
 			require.NoError(t, err)
-			t.Cleanup(func() { conn.Close() })
+			t.Cleanup(func() { _ = conn.Close() })
 
 			client := services.NewCryptoServiceClient(conn)
 			_, err = client.Encrypt(context.Background(), encryptRequest())
@@ -442,7 +442,6 @@ func TestMutualTLS(t *testing.T) {
 
 	const clientCaCertFile = "testdata/client_ca_cert.pem"
 	const caCertFile = "testdata/ca_cert.pem"
-	const caKeyFile = "testdata/ca_key.pem"
 	const token = "mTLS_token"
 
 	server := &authCheckServer{expectedToken: token}
@@ -498,7 +497,7 @@ func TestMutualTLS(t *testing.T) {
 			cfg := tt.clientCfg(addr)
 			conn, err := dial.Connect(cfg, auth.NewStaticToken(token))
 			require.NoError(t, err)
-			t.Cleanup(func() { conn.Close() })
+			t.Cleanup(func() { _ = conn.Close() })
 
 			client := services.NewCryptoServiceClient(conn)
 			// For the wrong-token server, pass expected="" so checkAuth will fail.

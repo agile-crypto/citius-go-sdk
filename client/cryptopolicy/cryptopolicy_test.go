@@ -92,7 +92,7 @@ func startServer(t *testing.T) (*grpc.ClientConn, *mockCryptoPolicyServer) {
 	conn, err := grpc.NewClient(lis.Addr().String(),
 		grpc.WithTransportCredentials(insecure.NewCredentials()))
 	require.NoError(t, err)
-	t.Cleanup(func() { conn.Close() })
+	t.Cleanup(func() { _ = conn.Close() })
 	return conn, mock
 }
 
