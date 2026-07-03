@@ -71,6 +71,12 @@ func ScopeSpecificationFromProto(s *types.ScopeSpecification) (*ScopeSpecificati
 	var primitiveProps PrimitiveSpecificProperties
 	var additionalProps map[string]string
 	var err error
+	if s == nil {
+		return nil, fmt.Errorf("scope specification proto is nil")
+	}
+	if s.ScopeSpec == nil {
+		return nil, fmt.Errorf("scope specification proto is missing scope spec")
+	}
 	switch v := s.ScopeSpec.(type) {
 	case *types.ScopeSpecification_Aead:
 		err = extractScope(&scope, v.Aead.Scope)
