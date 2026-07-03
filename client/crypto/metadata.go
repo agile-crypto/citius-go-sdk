@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.ibm.com/citius/go-sdk/gen/go/messages"
+	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
 )
 
 // –– Operation Metadata ––––––––––––––––––––––––––––––––––––––––––––––––––––––
@@ -27,7 +27,7 @@ type Metadata struct {
 //
 // System-generated parameters must be set explicitly via the With*Params methods,
 // and user context must be set explicitly via WithUserContext.
-func NewMetadata(keyVersion int32, apiVersion string) *Metadata {
+func NewMetadata(keyVersion uint32, apiVersion string) *Metadata {
 	return &Metadata{
 		inner: &messages.OperationMetadata{
 			KeyVersion: keyVersion,
@@ -129,7 +129,7 @@ func (m *Metadata) build() *messages.OperationMetadata {
 
 // –– Getters to read metadata fields
 
-func (m *Metadata) GetKeyVersion() int32 {
+func (m *Metadata) GetKeyVersion() uint32 {
 	return m.inner.KeyVersion
 }
 

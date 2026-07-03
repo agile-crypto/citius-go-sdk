@@ -7,8 +7,8 @@ import (
 
 	"github.ibm.com/citius/go-sdk/client/common"
 	"github.ibm.com/citius/go-sdk/client/internal/errors"
-	"github.ibm.com/citius/go-sdk/gen/go/messages"
-	"github.ibm.com/citius/go-sdk/gen/go/types"
+	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
+	"github.ibm.com/citius/go-sdk/gen/go/api/types"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -907,19 +907,18 @@ func (r *DigestRequest) build() (*messages.DigestRequest, error) {
 		UserContext: r.userContext,
 	}
 	if r.templateId != "" {
-		res.AlgorithmSelection = &messages.DigestRequest_TemplateId{TemplateId: r.templateId}
+		templateId := r.templateId
+		res.TemplateId = &templateId
 	} else {
 		var securityProps *types.UniversalSecurityProperties
 		if r.securityProps != nil {
 			securityProps = r.securityProps.ToProto()
 		}
-		res.AlgorithmSelection = &messages.DigestRequest_ScopeSpec{
-			ScopeSpec: &types.ScopeSpecification{
-				ScopeSpec: &types.ScopeSpecification_Hash{
-					Hash: &types.HashScopeSpec{
-						Scope:    types.HashScope_HASH_SCOPE_STANDARD,
-						Security: securityProps,
-					},
+		res.ScopeSpec = &types.ScopeSpecification{
+			ScopeSpec: &types.ScopeSpecification_Hash{
+				Hash: &types.HashScopeSpec{
+					Scope:    types.HashScope_HASH_SCOPE_STANDARD,
+					Security: securityProps,
 				},
 			},
 		}
@@ -990,20 +989,19 @@ func (r *XofRequest) build() (*messages.XofRequest, error) {
 		UserContext:       r.userContext,
 	}
 	if r.templateId != "" {
-		res.AlgorithmSelection = &messages.XofRequest_TemplateId{TemplateId: r.templateId}
+		templateId := r.templateId
+		res.TemplateId = &templateId
 		return res, nil
 	}
 	var securityProps *types.UniversalSecurityProperties
 	if r.securityProps != nil {
 		securityProps = r.securityProps.ToProto()
 	}
-	res.AlgorithmSelection = &messages.XofRequest_ScopeSpec{
-		ScopeSpec: &types.ScopeSpecification{
-			ScopeSpec: &types.ScopeSpecification_Hash{
-				Hash: &types.HashScopeSpec{
-					Scope:    types.HashScope_HASH_SCOPE_XOF,
-					Security: securityProps,
-				},
+	res.ScopeSpec = &types.ScopeSpecification{
+		ScopeSpec: &types.ScopeSpecification_Hash{
+			Hash: &types.HashScopeSpec{
+				Scope:    types.HashScope_HASH_SCOPE_XOF,
+				Security: securityProps,
 			},
 		},
 	}

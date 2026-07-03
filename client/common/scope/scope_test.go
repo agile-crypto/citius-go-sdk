@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.ibm.com/citius/go-sdk/gen/go/types"
+	"github.ibm.com/citius/go-sdk/gen/go/api/types"
 )
 
 func TestScope_AllScopesCanBeConvertedToString(t *testing.T) {

@@ -5,7 +5,7 @@ package common
 type Primitive int
 
 const (
-	PrimitiveSignature      Primitive = iota + 1
+	PrimitiveSignature Primitive = iota + 1
 	PrimitiveAead
 	PrimitiveMac
 	PrimitiveKem

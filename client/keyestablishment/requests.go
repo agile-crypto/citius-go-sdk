@@ -1,8 +1,8 @@
 package keyestablishment
 
 import (
-	"github.ibm.com/citius/go-sdk/gen/go/messages"
-	"github.ibm.com/citius/go-sdk/gen/go/types"
+	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
+	"github.ibm.com/citius/go-sdk/gen/go/api/types"
 )
 
 // ── WrapKey ───────────────────────────────────────────────────────────────────

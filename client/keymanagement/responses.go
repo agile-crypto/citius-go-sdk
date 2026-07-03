@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.ibm.com/citius/go-sdk/client/common"
-	"github.ibm.com/citius/go-sdk/gen/go/messages"
-	"github.ibm.com/citius/go-sdk/gen/go/types"
+	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
+	"github.ibm.com/citius/go-sdk/gen/go/api/types"
 )
 
 // ImplementationProperties wraps the proto ImplementationProperties with no external proto dependencies.

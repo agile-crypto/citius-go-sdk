@@ -1,8 +1,8 @@
 package streamingcrypto
 
 import (
-	"github.ibm.com/citius/go-sdk/gen/go/messages"
-	"github.ibm.com/citius/go-sdk/gen/go/types"
+	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
+	"github.ibm.com/citius/go-sdk/gen/go/api/types"
 )
 
 // ── EncryptInitRequest ────────────────────────────────────────────────────────
@@ -174,12 +174,12 @@ func NewDigestInitRequest(operationId string) *DigestInitRequest {
 }
 
 func (r *DigestInitRequest) WithTemplateId(id string) *DigestInitRequest {
-	r.inner.AlgorithmSelection = &messages.DigestInitRequest_TemplateId{TemplateId: id}
+	r.inner.TemplateId = &id
 	return r
 }
 
 func (r *DigestInitRequest) WithScopeSpec(s *types.ScopeSpecification) *DigestInitRequest {
-	r.inner.AlgorithmSelection = &messages.DigestInitRequest_ScopeSpec{ScopeSpec: s}
+	r.inner.ScopeSpec = s
 	return r
 }
 
@@ -208,12 +208,12 @@ func NewXofInitRequest(operationId string, outputLengthBytes uint32) *XofInitReq
 }
 
 func (r *XofInitRequest) WithTemplateId(id string) *XofInitRequest {
-	r.inner.AlgorithmSelection = &messages.XofInitRequest_TemplateId{TemplateId: id}
+	r.inner.TemplateId = &id
 	return r
 }
 
 func (r *XofInitRequest) WithScopeSpec(s *types.ScopeSpecification) *XofInitRequest {
-	r.inner.AlgorithmSelection = &messages.XofInitRequest_ScopeSpec{ScopeSpec: s}
+	r.inner.ScopeSpec = s
 	return r
 }
 

@@ -3,7 +3,7 @@ package impl
 import (
 	"context"
 
-	"github.ibm.com/citius/go-sdk/gen/go/services"
+	services "github.ibm.com/citius/go-sdk/gen/go/api/services"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"

@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.ibm.com/citius/go-sdk/gen/go/messages"
+	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -34,8 +34,8 @@ func TestMetadata_Roundtrip_NoParams(t *testing.T) {
 
 func TestMetadata_Roundtrip_AEADParams(t *testing.T) {
 	original := &messages.OperationMetadata{
-		KeyVersion: 1,
-		ApiVersion: "1.0",
+		KeyVersion:  1,
+		ApiVersion:  "1.0",
 		UserContext: map[string]string{"k": "v"},
 		ProviderOutput: &messages.ProviderOutput{
 			AlgorithmOutput: &messages.ProviderOutput_AeadOutput{
@@ -134,7 +134,7 @@ func TestMetadata_Roundtrip_VendorParams(t *testing.T) {
 
 func TestNewMetadata_BasicGetters(t *testing.T) {
 	m := NewMetadata(7, "2.0")
-	assert.Equal(t, int32(7), m.GetKeyVersion())
+	assert.Equal(t, uint32(7), m.GetKeyVersion())
 	assert.Equal(t, "2.0", m.GetApiVersion())
 	assert.Nil(t, m.GetUserContext())
 }
