@@ -4,14 +4,18 @@ import (
 	"context"
 	"log"
 
+	"github.ibm.com/citius/go-sdk/client/common/scope"
 	"github.ibm.com/citius/go-sdk/client/crypto"
+	"github.ibm.com/citius/go-sdk/client/keymanagement"
 	"github.ibm.com/citius/go-sdk/examples/resources"
-	"github.ibm.com/citius/go-sdk/gen/go/types"
 )
 
-const cfgFile = "config.yaml"
+const cfgFile = "mtls-config.yaml"
 
-var cryptoClient *crypto.Client
+var (
+	cryptoClient *crypto.Client
+	kmClient     *keymanagement.Client
+)
 
 func init() {
 	client, err := crypto.NewClientFromConfigFile(context.Background(), resources.Path(cfgFile))
@@ -19,29 +23,42 @@ func init() {
 		log.Fatalf("failed to create crypto client: %v", err)
 	}
 	cryptoClient = client
+	kmClient, err = keymanagement.NewClientFromConfigFile(context.Background(), resources.Path(cfgFile))
+	if err != nil {
+		log.Fatalf("failed to create key management client: %v", err)
+	}
 }
 
 func main() {
-	cryptoClient, err := crypto.NewClientFromConfigFile(context.Background(), resources.Path(cfgFile))
-	if err != nil {
-		log.Fatalf("failed to create crypto client: %v", err)
-	}
-
+	ctx := context.Background()
 	// Example API calls
-	// 1. Encryption
-	encryptReq := crypto.NewEncryptRequest("test-key-name", []byte("example plaintext")).
-		WithAeadParams(&types.AeadEncryptParams{
-			Aad: []byte("test-aad"),
-		})
-	res, err := cryptoClient.Encrypt(context.Background(), encryptReq)
+	// 1. Create key
+	createReq := keymanagement.NewCreateKeyRequest("test-key-name", "example-policy", scope.AeadStandard)
+	_, err := kmClient.CreateKey(ctx, createReq)
 	if err != nil {
-		log.Fatalf("error while calling Encrypt: %v", err)
+		log.Fatalf("failed to create key: %v", err)
 	}
 
-	// 2. Decryption
-	decryptReq := crypto.NewDecryptRequest("test-key-name", res.Ciphertext, res.Metadata).
-		WithAeadParams(&types.AeadEncryptParams{
-			Aad: []byte("test-aad"),
-		})
-	_, err = cryptoClient.Decrypt(context.Background(), decryptReq)
+	// 2. Encryption
+	encryptReq := crypto.NewEncryptRequest("test-key-name", []byte("example plaintext")).
+		WithAeadParams([]byte("test-aad"))
+	_, err = cryptoClient.Encrypt(ctx, encryptReq)
+	if err != nil {
+		log.Fatalf("failed to encrypt: %v", err)
+	}
+
+	// 3. Decryption
+	decryptReq := crypto.NewDecryptRequest("test-key-name", []byte("example ciphertext"), &crypto.Metadata{}).
+		WithAeadParams([]byte("test-aad"))
+	_, err = cryptoClient.Decrypt(ctx, decryptReq)
+	if err != nil {
+		log.Fatalf("failed to decrypt: %v", err)
+	}
+
+	// 4. Transform key
+	transformReq := keymanagement.NewTransformKeyRequest("test-key-name", scope.AeadStandard)
+	_, err = kmClient.TransformKey(ctx, transformReq)
+	if err != nil {
+		log.Fatalf("failed to transform key: %v", err)
+	}
 }

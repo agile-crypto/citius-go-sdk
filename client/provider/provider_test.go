@@ -98,10 +98,11 @@ func startServer(t *testing.T) (*grpc.ClientConn, *mockProviderServer) {
 // ── Config loading test ───────────────────────────────────────────────────────
 
 func TestConfig_Load(t *testing.T) {
-	cfg, err := config.Load("testdata/config.yaml")
+	ctx := context.Background()
+	cfg, err := config.Load(ctx, "testdata/config.yaml")
 	require.NoError(t, err)
-	assert.NotNil(t, cfg.Provider)
-	svc := cfg.Resolve(cfg.Provider)
+	svc, err := cfg.Resolve(ctx, config.ServiceProvider)
+	require.NoError(t, err)
 	require.NotNil(t, svc)
 	assert.True(t, svc.TLS.Insecure)
 	assert.False(t, svc.Auth.Enabled)
@@ -115,12 +116,12 @@ func TestListProviders(t *testing.T) {
 	ctx := context.Background()
 
 	tests := []struct {
-		name               string
-		req                *ListProvidersRequest
-		wantTemplateId     string
+		name                string
+		req                 *ListProvidersRequest
+		wantTemplateId      string
 		wantRequirementsSet bool
-		wantPageSize       int32
-		wantPageToken      string
+		wantPageSize        int32
+		wantPageToken       string
 	}{
 		{
 			name: "no_filters",

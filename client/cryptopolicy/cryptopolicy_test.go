@@ -70,7 +70,12 @@ func (m *mockCryptoPolicyServer) EvaluatePolicy(_ context.Context, req *messages
 
 func (m *mockCryptoPolicyServer) BatchEvaluatePolicy(_ context.Context, req *messages.BatchEvaluatePolicyRequest) (*messages.BatchEvaluatePolicyResponse, error) {
 	m.capture(req)
-	return &messages.BatchEvaluatePolicyResponse{}, nil
+	results := make([]*messages.EvaluatePolicyResponse, len(req.Evaluations))
+	for i := range req.Evaluations {
+		// mock evaluations res so that the server returns one evaluation per request
+		results[i] = &messages.EvaluatePolicyResponse{Allowed: true}
+	}
+	return &messages.BatchEvaluatePolicyResponse{Results: results}, nil
 }
 
 // ── Test helpers ──────────────────────────────────────────────────────────────
@@ -94,10 +99,11 @@ func startServer(t *testing.T) (*grpc.ClientConn, *mockCryptoPolicyServer) {
 // ── Config loading test ───────────────────────────────────────────────────────
 
 func TestConfig_Load(t *testing.T) {
-	cfg, err := config.Load("testdata/config.yaml")
+	ctx := context.Background()
+	cfg, err := config.Load(ctx, "testdata/config.yaml")
 	require.NoError(t, err)
-	assert.NotNil(t, cfg.CryptoPolicy)
-	svc := cfg.Resolve(cfg.CryptoPolicy)
+	svc, err := cfg.Resolve(ctx, config.ServiceCryptoPolicy)
+	require.NoError(t, err)
 	require.NotNil(t, svc)
 	assert.True(t, svc.TLS.Insecure)
 	assert.False(t, svc.Auth.Enabled)
@@ -107,35 +113,47 @@ func TestConfig_Load(t *testing.T) {
 
 func TestCreateCryptoPolicy(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
-		name         string
-		req          *CreateCryptoPolicyRequest
-		wantName     string
-		wantDocument string
+		name       string
+		policyName string
+		policyDoc  string
+		err        bool
 	}{
 		{
-			name:         "basic",
-			req:          NewCreateCryptoPolicyRequest("my-policy", `{"allow":[]}`),
-			wantName:     "my-policy",
-			wantDocument: `{"allow":[]}`,
+			name:       "standard",
+			policyName: "my-policy",
+			policyDoc:  `{"allow":[]}`,
 		},
 		{
-			name:         "empty_document",
-			req:          NewCreateCryptoPolicyRequest("empty", ""),
-			wantName:     "empty",
-			wantDocument: "",
+			name:       "empty_document",
+			policyName: "empty",
+			policyDoc:  "",
+			err:        true,
+		},
+		{
+			name:       "empty_name",
+			policyName: "",
+			policyDoc:  `{"allow":[]}`,
+			err:        true,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := client.CreateCryptoPolicy(ctx, tt.req)
-			require.NoError(t, err)
-			got := lastReq[*messages.CreateCryptoPolicyRequest](mock)
-			assert.Equal(t, tt.wantName, got.Name)
-			assert.Equal(t, tt.wantDocument, got.PolicyDocument)
+			ok, msg, err := client.CreatePolicy(ctx, tt.policyName, tt.policyDoc)
+			if !tt.err {
+				require.NoError(t, err)
+				require.True(t, ok)
+				require.Empty(t, msg)
+				got := lastReq[*messages.CreateCryptoPolicyRequest](mock)
+				assert.Equal(t, tt.policyName, got.Name)
+				assert.Equal(t, tt.policyDoc, got.PolicyDocument)
+			} else {
+				require.Error(t, err)
+				require.False(t, ok)
+			}
 		})
 	}
 }
@@ -144,22 +162,21 @@ func TestCreateCryptoPolicy(t *testing.T) {
 
 func TestReadCryptoPolicy(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
-		name     string
-		req      *ReadCryptoPolicyRequest
-		wantName string
+		name       string
+		policyName string
 	}{
-		{name: "by_name", req: NewReadCryptoPolicyRequest("pol-1"), wantName: "pol-1"},
+		{name: "by_name", policyName: "pol-1"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := client.ReadCryptoPolicy(ctx, tt.req)
+			_, err := client.ReadPolicy(ctx, tt.policyName)
 			require.NoError(t, err)
 			got := lastReq[*messages.ReadCryptoPolicyRequest](mock)
-			assert.Equal(t, tt.wantName, got.Name)
+			assert.Equal(t, tt.policyName, got.Name)
 		})
 	}
 }
@@ -168,29 +185,27 @@ func TestReadCryptoPolicy(t *testing.T) {
 
 func TestUpdateCryptoPolicy(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
-		name         string
-		req          *UpdateCryptoPolicyRequest
-		wantName     string
-		wantDocument string
+		name       string
+		policyName string
+		newDoc     string
 	}{
 		{
-			name:         "update_document",
-			req:          NewUpdateCryptoPolicyRequest("pol-1", `{"deny":[]}`),
-			wantName:     "pol-1",
-			wantDocument: `{"deny":[]}`,
+			name:       "update_document",
+			policyName: "pol-1",
+			newDoc:     `{"deny":[]}`,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := client.UpdateCryptoPolicy(ctx, tt.req)
+			_, _, err := client.UpdatePolicy(ctx, tt.policyName, tt.newDoc)
 			require.NoError(t, err)
 			got := lastReq[*messages.UpdateCryptoPolicyRequest](mock)
-			assert.Equal(t, tt.wantName, got.Name)
-			assert.Equal(t, tt.wantDocument, got.PolicyDocument)
+			assert.Equal(t, tt.policyName, got.Name)
+			assert.Equal(t, tt.newDoc, got.PolicyDocument)
 		})
 	}
 }
@@ -199,19 +214,18 @@ func TestUpdateCryptoPolicy(t *testing.T) {
 
 func TestDeleteCryptoPolicy(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
 		name     string
-		req      *DeleteCryptoPolicyRequest
 		wantName string
 	}{
-		{name: "delete_by_name", req: NewDeleteCryptoPolicyRequest("pol-x"), wantName: "pol-x"},
+		{name: "delete_by_name", wantName: "pol-x"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := client.DeleteCryptoPolicy(ctx, tt.req)
+			_, err := client.DeletePolicy(ctx, tt.wantName)
 			require.NoError(t, err)
 			got := lastReq[*messages.DeleteCryptoPolicyRequest](mock)
 			assert.Equal(t, tt.wantName, got.Name)
@@ -223,39 +237,33 @@ func TestDeleteCryptoPolicy(t *testing.T) {
 
 func TestListCryptoPolicies(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
 		name           string
-		req            *ListCryptoPoliciesRequest
 		wantNamePrefix string
 		wantPageSize   int32
 		wantPageToken  string
 	}{
 		{
 			name:         "no_filters",
-			req:          NewListCryptoPoliciesRequest(),
 			wantPageSize: 0,
 		},
 		{
 			name:           "with_name_prefix",
-			req:            NewListCryptoPoliciesRequest().WithNamePrefix("prod-"),
 			wantNamePrefix: "prod-",
 		},
 		{
 			name:         "with_page_size",
-			req:          NewListCryptoPoliciesRequest().WithPageSize(50),
 			wantPageSize: 50,
 		},
 		{
 			name:          "with_page_token",
-			req:           NewListCryptoPoliciesRequest().WithPageToken("tok123"),
 			wantPageToken: "tok123",
 		},
 		{
 			name:           "all_options",
-			req:            NewListCryptoPoliciesRequest().WithNamePrefix("dev-").WithPageSize(10).WithPageToken("pg2"),
 			wantNamePrefix: "dev-",
 			wantPageSize:   10,
 			wantPageToken:  "pg2",
@@ -263,7 +271,7 @@ func TestListCryptoPolicies(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := client.ListCryptoPolicies(ctx, tt.req)
+			_, err := client.ListPolicies(ctx, WithNamePrefix(tt.wantNamePrefix), WithPageSize(tt.wantPageSize), WithPageToken(tt.wantPageToken))
 			require.NoError(t, err)
 			got := lastReq[*messages.ListCryptoPoliciesRequest](mock)
 			assert.Equal(t, tt.wantNamePrefix, got.NamePrefix)
@@ -277,10 +285,8 @@ func TestListCryptoPolicies(t *testing.T) {
 
 func TestEvaluatePolicy(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
-
-	scope := &types.ScopeSpecification{}
 
 	tests := []struct {
 		name           string
@@ -290,14 +296,14 @@ func TestEvaluatePolicy(t *testing.T) {
 		wantKeyName    string
 		wantTemplateId string
 		wantProviderId string
-		wantScopeSet   bool
-		wantPropsLen   int
+		wantErr        bool
 	}{
 		{
-			name:           "required_only",
+			name:           "missing_required_key_name_or_template_provider",
 			req:            NewEvaluatePolicyRequest("pol-1", types.CryptoOperation_CRYPTO_OPERATION_ENCRYPT),
 			wantPolicyName: "pol-1",
 			wantOperation:  types.CryptoOperation_CRYPTO_OPERATION_ENCRYPT,
+			wantErr:        true,
 		},
 		{
 			name:           "with_key_name",
@@ -307,51 +313,32 @@ func TestEvaluatePolicy(t *testing.T) {
 			wantKeyName:    "my-key",
 		},
 		{
-			name:           "with_template_id",
-			req:            NewEvaluatePolicyRequest("pol-2", types.CryptoOperation_CRYPTO_OPERATION_DECRYPT).WithTemplateId("aes-256-gcm"),
+			name: "with_template_id_and_provider_id",
+			req: NewEvaluatePolicyRequest("pol-2", types.CryptoOperation_CRYPTO_OPERATION_DECRYPT).
+				WithTemplateID("aes-256-gcm").
+				WithProviderID("hsm-1"),
+			wantOperation:  types.CryptoOperation_CRYPTO_OPERATION_DECRYPT,
 			wantPolicyName: "pol-2",
 			wantTemplateId: "aes-256-gcm",
-		},
-		{
-			name:         "with_scope_spec",
-			req:          NewEvaluatePolicyRequest("pol-3", types.CryptoOperation_CRYPTO_OPERATION_ENCRYPT).WithScopeSpec(scope),
-			wantScopeSet: true,
-		},
-		{
-			name:           "with_provider_id",
-			req:            NewEvaluatePolicyRequest("pol-4", types.CryptoOperation_CRYPTO_OPERATION_ENCRYPT).WithProviderId("hsm-1"),
 			wantProviderId: "hsm-1",
-		},
-		{
-			name:         "with_properties",
-			req:          NewEvaluatePolicyRequest("pol-5", types.CryptoOperation_CRYPTO_OPERATION_ENCRYPT).WithProperties(map[string]string{"level": "3"}),
-			wantPropsLen: 1,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := client.EvaluatePolicy(ctx, tt.req)
+			if tt.wantErr {
+				require.Error(t, err)
+				return
+			}
 			require.NoError(t, err)
 			got := lastReq[*messages.EvaluatePolicyRequest](mock)
-			if tt.wantPolicyName != "" {
+			if !tt.wantErr {
 				assert.Equal(t, tt.wantPolicyName, got.PolicyName)
-			}
-			if tt.wantOperation != 0 {
 				assert.Equal(t, tt.wantOperation, got.Operation)
-			}
-			if tt.wantKeyName != "" {
 				assert.Equal(t, tt.wantKeyName, got.KeyName)
-			}
-			if tt.wantTemplateId != "" {
 				assert.Equal(t, tt.wantTemplateId, got.TemplateId)
-			}
-			if tt.wantProviderId != "" {
 				assert.Equal(t, tt.wantProviderId, got.ProviderId)
 			}
-			if tt.wantScopeSet {
-				assert.NotNil(t, got.ScopeSpec)
-			}
-			assert.Len(t, got.Properties, tt.wantPropsLen)
 		})
 	}
 }
@@ -360,37 +347,44 @@ func TestEvaluatePolicy(t *testing.T) {
 
 func TestBatchEvaluatePolicy(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
 		name          string
-		req           *BatchEvaluatePolicyRequest
+		reqs          []*EvaluatePolicyRequest
 		wantEvalCount int
 	}{
 		{
 			name: "single_evaluation",
-			req: NewBatchEvaluatePolicyRequest(
-				NewEvaluatePolicyRequest("pol-1", types.CryptoOperation_CRYPTO_OPERATION_ENCRYPT),
-			),
+			reqs: []*EvaluatePolicyRequest{
+				NewEvaluatePolicyRequest("pol-1", types.CryptoOperation_CRYPTO_OPERATION_ENCRYPT).WithKeyName("key-1"),
+			},
 			wantEvalCount: 1,
 		},
 		{
 			name: "multiple_evaluations",
-			req: NewBatchEvaluatePolicyRequest(
-				NewEvaluatePolicyRequest("pol-1", types.CryptoOperation_CRYPTO_OPERATION_ENCRYPT),
-				NewEvaluatePolicyRequest("pol-2", types.CryptoOperation_CRYPTO_OPERATION_SIGN),
-				NewEvaluatePolicyRequest("pol-3", types.CryptoOperation_CRYPTO_OPERATION_DECRYPT),
-			),
+			reqs: []*EvaluatePolicyRequest{
+				NewEvaluatePolicyRequest("pol-1", types.CryptoOperation_CRYPTO_OPERATION_ENCRYPT).WithKeyName("key-1"),
+				NewEvaluatePolicyRequest("pol-2", types.CryptoOperation_CRYPTO_OPERATION_SIGN).WithKeyName("key-2"),
+				NewEvaluatePolicyRequest("pol-3", types.CryptoOperation_CRYPTO_OPERATION_DECRYPT).WithKeyName("key-3"),
+			},
 			wantEvalCount: 3,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := client.BatchEvaluatePolicy(ctx, tt.req)
+			_, err := client.BatchEvaluatePolicy(ctx, tt.reqs)
 			require.NoError(t, err)
 			got := lastReq[*messages.BatchEvaluatePolicyRequest](mock)
 			assert.Len(t, got.Evaluations, tt.wantEvalCount)
+			for i, evalReq := range got.Evaluations {
+				require.Equal(t, tt.reqs[i].policyName, evalReq.PolicyName)
+				require.Equal(t, tt.reqs[i].operation, evalReq.Operation)
+				require.Equal(t, tt.reqs[i].keyName, evalReq.KeyName)
+				require.Equal(t, tt.reqs[i].templateID, evalReq.TemplateId)
+				require.Equal(t, tt.reqs[i].providerID, evalReq.ProviderId)
+			}
 		})
 	}
 }

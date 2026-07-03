@@ -73,10 +73,11 @@ func startServer(t *testing.T) (*grpc.ClientConn, *mockDiscoveryServer) {
 // ── Config loading test ───────────────────────────────────────────────────────
 
 func TestConfig_Load(t *testing.T) {
-	cfg, err := config.Load("testdata/config.yaml")
+	ctx := context.Background()
+	cfg, err := config.Load(ctx, "testdata/config.yaml")
 	require.NoError(t, err)
-	assert.NotNil(t, cfg.Discovery)
-	svc := cfg.Resolve(cfg.Discovery)
+	svc, err := cfg.Resolve(ctx, config.ServiceDiscovery)
+	require.NoError(t, err)
 	require.NotNil(t, svc)
 	assert.True(t, svc.TLS.Insecure)
 	assert.False(t, svc.Auth.Enabled)
@@ -90,13 +91,13 @@ func TestListTemplates(t *testing.T) {
 	ctx := context.Background()
 
 	tests := []struct {
-		name                  string
-		req                   *ListTemplatesRequest
-		wantScopeSpecSet      bool
+		name                   string
+		req                    *ListTemplatesRequest
+		wantScopeSpecSet       bool
 		wantAllowedStatusesLen int
-		wantRequiredStdsLen   int
-		wantPageSize          int32
-		wantPageToken         string
+		wantRequiredStdsLen    int
+		wantPageSize           int32
+		wantPageToken          string
 	}{
 		{
 			name: "no_filters",

@@ -1,35 +1,108 @@
 package config
 
 import (
+	"context"
 	"fmt"
 	"os"
 
+	"github.ibm.com/citius/go-sdk/client/auth"
+	"github.ibm.com/citius/go-sdk/client/internal/errors"
 	"gopkg.in/yaml.v3"
 )
 
-// Config holds the top-level Config configuration loaded from a YAML file.
-type Config struct {
-	Default          Service          `yaml:"default"`
-	KeyManagement    *ServiceOverride `yaml:"key_management"`
-	Crypto           *ServiceOverride `yaml:"crypto"`
-	CryptoPolicy     *ServiceOverride `yaml:"crypto_policy"`
-	Discovery        *ServiceOverride `yaml:"discovery"`
-	KeyEstablishment *ServiceOverride `yaml:"key_establishment"`
-	Provider         *ServiceOverride `yaml:"provider"`
-	StreamingCrypto  *ServiceOverride `yaml:"streaming_crypto"`
+type Service int
+
+const (
+	ServiceUnknown Service = iota
+	ServiceKeyManagement
+	ServiceCrypto
+	ServiceCryptoPolicy
+	ServiceDiscovery
+	ServiceKeyEstablishment
+	ServiceProvider
+	ServiceStreamingCrypto
+)
+
+func (s Service) String() string {
+	switch s {
+	case ServiceKeyManagement:
+		return "key_management"
+	case ServiceCrypto:
+		return "crypto"
+	case ServiceCryptoPolicy:
+		return "crypto_policy"
+	case ServiceDiscovery:
+		return "discovery"
+	case ServiceKeyEstablishment:
+		return "key_establishment"
+	case ServiceProvider:
+		return "provider"
+	case ServiceStreamingCrypto:
+		return "streaming_crypto"
+	default:
+		return fmt.Sprintf("unknown(%d)", s)
+	}
 }
 
-// Service is a fully resolved configuration for a single service.
-type Service struct {
+func (s *Service) Parse(str string) error {
+	switch str {
+	case "key_management":
+		*s = ServiceKeyManagement
+	case "crypto":
+		*s = ServiceCrypto
+	case "crypto_policy":
+		*s = ServiceCryptoPolicy
+	case "discovery":
+		*s = ServiceDiscovery
+	case "key_establishment":
+		*s = ServiceKeyEstablishment
+	case "provider":
+		*s = ServiceProvider
+	case "streaming_crypto":
+		*s = ServiceStreamingCrypto
+	default:
+		return fmt.Errorf("unknown service name %q", str)
+	}
+	return nil
+}
+
+// Config holds the top-level Config configuration loaded from a YAML file.
+type Config struct {
+	Default   ServiceConfig                      `yaml:"default"`
+	Overrides map[Service]*ServiceConfigOverride `yaml:",inline"`
+}
+
+type configYAML struct {
+	Default   ServiceConfig                     `yaml:"default"`
+	Overrides map[string]*ServiceConfigOverride `yaml:",inline"`
+}
+
+func (c *configYAML) toConfig() (*Config, error) {
+	overrides := make(map[Service]*ServiceConfigOverride, len(c.Overrides))
+	for k, v := range c.Overrides {
+		var svc Service
+		if err := svc.Parse(k); err != nil {
+			return nil, errors.Wrap("config.toConfig", err)
+		}
+		overrides[svc] = v
+	}
+	return &Config{
+		Default:   c.Default,
+		Overrides: overrides,
+	}, nil
+}
+
+// ServiceConfig is a fully resolved configuration for a single service.
+type ServiceConfig struct {
 	Endpoint string     `yaml:"endpoint"`
 	TLS      TLSConfig  `yaml:"tls"`
 	Auth     AuthConfig `yaml:"auth"`
 	Timeout  string     `yaml:"timeout"`
 }
 
-// ServiceOverride holds per-service overrides on top of the default.
+// ServiceConfigOverride holds per-service overrides on top of the default.
 // Fields left at their zero value inherit from the default.
-type ServiceOverride struct {
+type ServiceConfigOverride struct {
 	Endpoint string      `yaml:"endpoint"`
 	TLS      *TLSConfig  `yaml:"tls"`
 	Auth     *AuthConfig `yaml:"auth"`
@@ -61,43 +134,97 @@ type TLSConfig struct {
 type AuthConfig struct {
 	// Enabled controls whether a bearer token is attached to requests.
 	Enabled bool `yaml:"enabled"`
-	// Token is a static bearer token. Ignored if a TokenProvider is supplied
+	// StaticToken is a static bearer token. Ignored if a TokenProvider is supplied
 	// at client construction time.
-	Token string `yaml:"token"`
+	StaticToken string `yaml:"static_token"`
+	// TokenSource is a path to a file containing a bearer token. Ignored if a TokenProvider is supplied
+	// at client construction time.
+	TokenSource string `yaml:"token_source"`
 }
 
 // Load reads a YAML file at path and returns the parsed SDK config.
-func Load(path string) (*Config, error) {
+func Load(ctx context.Context, path string) (*Config, error) {
+	const op = "config.Load"
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("config: read %q: %w", path, err)
+		return nil, errors.Wrap(op, err)
 	}
-	var cfg Config
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		return nil, fmt.Errorf("config: parse %q: %w", path, err)
+	var cfgYAML configYAML
+	if err := yaml.Unmarshal(data, &cfgYAML); err != nil {
+		return nil, errors.Wrap(op, err)
 	}
-	return &cfg, nil
+
+	cfg, err := cfgYAML.toConfig()
+	if err != nil {
+		return nil, errors.Wrap(op, err)
+	}
+	return cfg, nil
 }
 
-// Resolve merges a per-service override onto the default configuration.
-// Returns nil if the override is nil, indicating the service is not configured.
-func (sdk *Config) Resolve(override *ServiceOverride) *Service {
-	if override == nil {
-		return nil
+// Resolve the configuration for the given service by applying any overrides on top of the default.
+// Returns an error if the service is not configured.
+func (sdk *Config) Resolve(ctx context.Context, service Service) (*ServiceConfig, error) {
+	const op = "config.Resolve"
+	override, ok := sdk.Overrides[service]
+	if !ok || override == nil {
+		return nil, errors.New(op, errors.CodeInvalidArgument, "service %q is not configured", service)
 	}
-	svc := sdk.Default // copy defaults
+	svcCfg := sdk.Default // copy defaults
 
 	if override.Endpoint != "" {
-		svc.Endpoint = override.Endpoint
+		svcCfg.Endpoint = override.Endpoint
 	}
 	if override.TLS != nil {
-		svc.TLS = *override.TLS
+		svcCfg.TLS = *override.TLS
 	}
 	if override.Auth != nil {
-		svc.Auth = *override.Auth
+		svcCfg.Auth = *override.Auth
 	}
 	if override.Timeout != "" {
-		svc.Timeout = override.Timeout
+		svcCfg.Timeout = override.Timeout
 	}
-	return &svc
+	return &svcCfg, nil
+}
+
+func (cfg *ServiceConfig) ResolveTokenProvider() (auth.TokenProvider, error) {
+	const op = "config.(ServiceConfig).ResolveTokenProvider"
+	var tokenProvider auth.TokenProvider = nil
+	if cfg.Auth.Enabled {
+		optCount := 0
+		if cfg.Auth.StaticToken != "" {
+			optCount++
+			tokenProvider = auth.NewStaticToken(cfg.Auth.StaticToken)
+		}
+		if cfg.Auth.TokenSource != "" {
+			optCount++
+			var err error
+			tokenProvider, err = auth.NewTokenSource(cfg.Auth.TokenSource)
+			if err != nil {
+				return nil, errors.Wrap(op, err)
+			}
+		}
+		if optCount == 0 {
+			return nil, errors.New(op, errors.CodeInvalidArgument,
+				"auth is enabled but token is not provided; only static and source token provider are supported at this moment")
+		} else if optCount > 1 {
+			return nil, errors.New(op, errors.CodeInvalidArgument,
+				"auth is enabled but multiple token providers are configured; only one of static or source token provider can be used")
+		}
+	}
+	return tokenProvider, nil
+}
+
+// ResolveFromConfigFile reads a YAML config file at path and resolves the configuration for the given service.
+// Returns an error if the service is not configured or if the config file cannot be read or parsed.
+func ResolveConfigFromFile(ctx context.Context, path string, serviceName Service) (*ServiceConfig, error) {
+	const op = "config.ResolveConfigFromFile"
+	cfg, err := Load(ctx, path)
+	if err != nil {
+		return nil, errors.Wrap(op, err)
+	}
+	svcCfg, err := cfg.Resolve(ctx, serviceName)
+	if err != nil {
+		return nil, errors.Wrap(op, err)
+	}
+	return svcCfg, nil
 }

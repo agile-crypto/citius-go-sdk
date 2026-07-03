@@ -7,7 +7,7 @@ default:
     insecure: false
   auth:
     enabled: true
-    token: "default-token"
+    static_token: "default-token"
   timeout: "30s"
 
 key_management: {}
@@ -18,7 +18,7 @@ crypto:
 crypto_policy:
   auth:
     enabled: false
-    token: ""
+    static_token: ""
 
 discovery:
   endpoint: "discovery.example.com:443"
@@ -26,7 +26,7 @@ discovery:
     insecure: true
   auth:
     enabled: false
-    token: ""
+    static_token: ""
   timeout: "5s"
 
 key_establishment:

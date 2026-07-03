@@ -8,6 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.ibm.com/citius/go-sdk/client/common"
+	"github.ibm.com/citius/go-sdk/client/common/scope"
 	"github.ibm.com/citius/go-sdk/client/config"
 	"github.ibm.com/citius/go-sdk/gen/go/messages"
 	"github.ibm.com/citius/go-sdk/gen/go/services"
@@ -114,10 +116,11 @@ func startServer(t *testing.T) (*grpc.ClientConn, *mockKMSServer) {
 // ── Config loading test ───────────────────────────────────────────────────────
 
 func TestConfig_Load(t *testing.T) {
-	cfg, err := config.Load("testdata/config.yaml")
+	ctx := context.Background()
+	cfg, err := config.Load(ctx, "testdata/config.yaml")
 	require.NoError(t, err)
-	assert.NotNil(t, cfg.KeyManagement)
-	svc := cfg.Resolve(cfg.KeyManagement)
+	svc, err := cfg.Resolve(ctx, config.ServiceKeyManagement)
+	require.NoError(t, err)
 	require.NotNil(t, svc)
 	assert.True(t, svc.TLS.Insecure)
 	assert.False(t, svc.Auth.Enabled)
@@ -127,57 +130,118 @@ func TestConfig_Load(t *testing.T) {
 
 func TestCreateKey(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
-	scopeSpec := &types.ScopeSpecification{}
-	providerReqs := &types.ProviderRequirements{}
+	secProps := &common.SecurityProperties{
+		SecurityStrength: 256,
+	}
+	provReqs := &common.ProviderRequirements{
+		ConstantTime: true,
+	}
+	primitiveProps, err := common.NewPrimitiveSpecificProperties(
+		common.WithNonMalleable(),
+	)
+	require.NoError(t, err)
 
 	tests := []struct {
-		name               string
-		req                *CreateKeyRequest
-		wantName           string
-		wantPolicy         string
-		wantProviderId     string
-		wantTemplateId     string
-		wantScopeSpecSet   bool
-		wantProviderReqSet bool
-		wantProviderCfgLen int
+		name                            string
+		req                             *CreateKeyRequest
+		wantName                        string
+		wantPolicy                      string
+		wantProviderId                  string
+		wantTemplateId                  string
+		wantScopeSpecSet                bool
+		wantSecurity                    *common.SecurityProperties
+		wantScope                       scope.Scope
+		wantAdditional                  map[string]string
+		wantProviderCfg                 map[string]string
+		wantProviderReqSet              bool
+		wantProviderReqs                *common.ProviderRequirements
+		wantProviderCfgLen              int
+		wantPrimitiveSpecificProperties common.PrimitiveSpecificProperties
 	}{
 		{
 			name:       "required_only",
-			req:        NewCreateKeyRequest("k1", "pol1"),
+			req:        NewCreateKeyRequest("k1", "pol1", scope.SignatureStandard),
 			wantName:   "k1",
 			wantPolicy: "pol1",
+			wantScope:  scope.SignatureStandard,
 		},
 		{
 			name:           "with_provider_id",
-			req:            NewCreateKeyRequest("k2", "pol2").WithProviderId("hsm-1"),
+			req:            NewCreateKeyRequest("k2", "pol2", scope.SignatureStandard).WithProviderID("hsm-1"),
 			wantName:       "k2",
 			wantPolicy:     "pol2",
 			wantProviderId: "hsm-1",
+			wantScope:      scope.SignatureStandard,
 		},
 		{
-			name:             "with_template_id",
-			req:              NewCreateKeyRequest("k3", "pol3").WithTemplateId("aes-256"),
-			wantName:         "k3",
-			wantPolicy:       "pol3",
-			wantTemplateId:   "aes-256",
+			name:           "with_template_id",
+			req:            NewCreateKeyRequest("k3", "pol3", scope.SignatureStandard).WithTemplateID("aes-256"),
+			wantName:       "k3",
+			wantPolicy:     "pol3",
+			wantTemplateId: "aes-256",
+			wantScope:      scope.SignatureStandard,
 		},
 		{
-			name:             "with_scope_spec",
-			req:              NewCreateKeyRequest("k4", "pol4").WithScopeSpec(scopeSpec),
+			name:             "with_sec_props",
+			req:              NewCreateKeyRequest("k4", "pol4", scope.SignatureStandard).WithSecurityProperties(secProps),
+			wantName:         "k4",
+			wantPolicy:       "pol4",
 			wantScopeSpecSet: true,
+			wantScope:        scope.SignatureStandard,
+			wantSecurity:     secProps,
+		},
+		{
+			name:                            "with_primitive_props",
+			req:                             NewCreateKeyRequest("k4", "pol4", scope.SignatureStandard).WithPrimitiveSpecificProperties(primitiveProps),
+			wantName:                        "k4",
+			wantPolicy:                      "pol4",
+			wantScopeSpecSet:                true,
+			wantScope:                       scope.SignatureStandard,
+			wantPrimitiveSpecificProperties: primitiveProps,
+		},
+		{
+			name:             "with_additional_props",
+			req:              NewCreateKeyRequest("k4", "pol4", scope.SignatureStandard).WithAdditionalProperties(map[string]string{"vendor": "ibm"}),
+			wantName:         "k4",
+			wantPolicy:       "pol4",
+			wantScopeSpecSet: true,
+			wantScope:        scope.SignatureStandard,
+			wantAdditional:   map[string]string{"vendor": "ibm"},
+		},
+		{
+			name: "with_all_props",
+			req: NewCreateKeyRequest("k4", "pol4", scope.SignatureStandard).
+				WithSecurityProperties(secProps).
+				WithPrimitiveSpecificProperties(primitiveProps).
+				WithAdditionalProperties(map[string]string{"vendor": "ibm"}),
+			wantName:                        "k4",
+			wantPolicy:                      "pol4",
+			wantScopeSpecSet:                true,
+			wantScope:                       scope.SignatureStandard,
+			wantSecurity:                    secProps,
+			wantPrimitiveSpecificProperties: primitiveProps,
+			wantAdditional:                  map[string]string{"vendor": "ibm"},
 		},
 		{
 			name:               "with_provider_requirements",
-			req:                NewCreateKeyRequest("k5", "pol5").WithProviderRequirements(providerReqs),
+			req:                NewCreateKeyRequest("k5", "pol5", scope.SignatureStandard).WithProviderRequirements(provReqs),
+			wantName:           "k5",
+			wantPolicy:         "pol5",
 			wantProviderReqSet: true,
+			wantProviderReqs:   provReqs,
+			wantScope:          scope.SignatureStandard,
 		},
 		{
 			name:               "with_provider_config",
-			req:                NewCreateKeyRequest("k6", "pol6").WithProviderConfiguration(map[string]string{"slot": "1"}),
+			req:                NewCreateKeyRequest("k6", "pol6", scope.SignatureStandard).WithProviderConfiguration(map[string]string{"slot": "1"}),
+			wantName:           "k6",
+			wantPolicy:         "pol6",
 			wantProviderCfgLen: 1,
+			wantProviderCfg:    map[string]string{"slot": "1"},
+			wantScope:          scope.SignatureStandard,
 		},
 	}
 	for _, tt := range tests {
@@ -196,14 +260,31 @@ func TestCreateKey(t *testing.T) {
 				spec, ok := got.KeySpecification.(*messages.CreateKeyRequest_TemplateId)
 				require.True(t, ok)
 				assert.Equal(t, tt.wantTemplateId, spec.TemplateId)
-			}
-			if tt.wantScopeSpecSet {
-				assert.NotNil(t, got.KeySpecification)
+			} else {
+				// TODO: once template is only optional, update
+				spec, ok := got.KeySpecification.(*messages.CreateKeyRequest_ScopeSpec)
+				require.True(t, ok)
+				scopeSpec, err := common.ScopeSpecificationFromProto(spec.ScopeSpec)
+				require.NoError(t, err, "Error converting scope specification from proto: %v", err)
+				require.Equal(t, tt.wantScope, scopeSpec.Scope)
+				if tt.wantSecurity != nil {
+					require.Equal(t, tt.wantSecurity, scopeSpec.SecurityProps)
+				}
+				if len(tt.wantAdditional) > 0 {
+					require.Equal(t, tt.wantAdditional, scopeSpec.AdditionalProps)
+				}
+				if tt.wantPrimitiveSpecificProperties != nil {
+					require.Equal(t, tt.wantPrimitiveSpecificProperties, scopeSpec.PrimitiveSpecificProps)
+				}
 			}
 			if tt.wantProviderReqSet {
 				assert.NotNil(t, got.ProviderRequirements)
+				require.Equal(t, tt.wantProviderReqs.ToProto(), got.ProviderRequirements)
 			}
 			assert.Len(t, got.ProviderConfiguration, tt.wantProviderCfgLen)
+			if tt.wantProviderCfgLen > 0 {
+				assert.Equal(t, tt.wantProviderCfg, got.ProviderConfiguration)
+			}
 		})
 	}
 }
@@ -212,7 +293,7 @@ func TestCreateKey(t *testing.T) {
 
 func TestReadKey(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -236,20 +317,28 @@ func TestReadKey(t *testing.T) {
 
 func TestListKeys(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
-	scope := &types.ScopeSpecification{}
+	secProps := &common.SecurityProperties{
+		SecurityStrength: 256,
+	}
+	sigProps, err := common.NewPrimitiveSpecificProperties(common.WithNonMalleable())
+	require.NoError(t, err)
 
 	tests := []struct {
-		name                string
-		req                 *ListKeysRequest
-		wantProviderId      string
-		wantPolicy          string
-		wantLifecycleState  types.KeyLifecycleState
-		wantPageSize        int32
-		wantPageToken       string
-		wantScopeSpecSet    bool
+		name               string
+		req                *ListKeysRequest
+		wantProviderId     string
+		wantPolicy         string
+		wantLifecycleState types.KeyLifecycleState
+		wantPageSize       int32
+		wantPageToken      string
+		wantScopeSpecSet   bool
+		wantScope          scope.Scope
+		wantSecurity       *common.SecurityProperties
+		wantAdditional     map[string]string
+		wantPrimitiveProps common.PrimitiveSpecificProperties
 	}{
 		{
 			name: "no_filters",
@@ -257,7 +346,7 @@ func TestListKeys(t *testing.T) {
 		},
 		{
 			name:           "with_provider_id",
-			req:            NewListKeysRequest().WithProviderId("hsm-1"),
+			req:            NewListKeysRequest().WithProviderID("hsm-1"),
 			wantProviderId: "hsm-1",
 		},
 		{
@@ -281,9 +370,17 @@ func TestListKeys(t *testing.T) {
 			wantPageToken: "tok-abc",
 		},
 		{
-			name:             "with_scope_spec",
-			req:              NewListKeysRequest().WithScopeSpec(scope),
-			wantScopeSpecSet: true,
+			name: "with_filter_properties",
+			req: NewListKeysRequest().
+				WithScope(scope.SignatureStandard).
+				WithSecurityProperties(secProps).
+				WithPrimitiveSpecificProperties(sigProps).
+				WithAdditionalProperties(map[string]string{"env": "prod"}),
+			wantScopeSpecSet:   true,
+			wantScope:          scope.SignatureStandard,
+			wantSecurity:       secProps,
+			wantAdditional:     map[string]string{"env": "prod"},
+			wantPrimitiveProps: sigProps,
 		},
 	}
 	for _, tt := range tests {
@@ -298,6 +395,18 @@ func TestListKeys(t *testing.T) {
 			assert.Equal(t, tt.wantPageToken, got.PageToken)
 			if tt.wantScopeSpecSet {
 				assert.NotNil(t, got.ScopeSpec)
+				scopeSpec, err := common.ScopeSpecificationFromProto(got.ScopeSpec)
+				require.NoError(t, err, "Error converting scope specification from proto: %v", err)
+				require.Equal(t, tt.wantScope, scopeSpec.Scope)
+				if tt.wantSecurity != nil {
+					require.Equal(t, tt.wantSecurity, scopeSpec.SecurityProps)
+				}
+				if len(tt.wantAdditional) > 0 {
+					require.Equal(t, tt.wantAdditional, scopeSpec.AdditionalProps)
+				}
+				if tt.wantPrimitiveProps != nil {
+					require.Equal(t, tt.wantPrimitiveProps, scopeSpec.PrimitiveSpecificProps)
+				}
 			}
 		})
 	}
@@ -307,7 +416,7 @@ func TestListKeys(t *testing.T) {
 
 func TestDeleteKey(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -331,7 +440,7 @@ func TestDeleteKey(t *testing.T) {
 
 func TestRotateKey(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -355,39 +464,56 @@ func TestRotateKey(t *testing.T) {
 
 func TestTransformKey(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
-	scope := &types.ScopeSpecification{}
+	secProps := &common.SecurityProperties{
+		SecurityStrength: 256,
+	}
+	sigProps, err := common.NewPrimitiveSpecificProperties(common.WithNonMalleable())
+	require.NoError(t, err)
 
 	tests := []struct {
-		name             string
-		req              *TransformKeyRequest
-		wantName         string
-		wantRetain       bool
-		wantTemplateId   string
-		wantScopeSpecSet bool
+		name               string
+		req                *TransformKeyRequest
+		wantName           string
+		wantRetain         bool
+		wantTemplateId     string
+		wantScopeSpecSet   bool
+		wantScope          scope.Scope
+		wantSecurity       *common.SecurityProperties
+		wantNonMalleable   bool
+		wantAdditional     map[string]string
+		wantPrimitiveProps common.PrimitiveSpecificProperties
 	}{
 		{
 			name:     "required_only",
-			req:      NewTransformKeyRequest("k1"),
+			req:      NewTransformKeyRequest("k1", scope.SignatureStandard),
 			wantName: "k1",
 		},
 		{
 			name:       "with_retain",
-			req:        NewTransformKeyRequest("k2").WithRetainKeyBytes(true),
+			req:        NewTransformKeyRequest("k2", scope.SignatureStandard).WithRetainKeyBytes(true),
 			wantName:   "k2",
 			wantRetain: true,
 		},
 		{
 			name:           "with_template_id",
-			req:            NewTransformKeyRequest("k3").WithTemplateId("rsa-2048"),
+			req:            NewTransformKeyRequest("k3", scope.SignatureStandard).WithTemplateID("rsa-2048"),
 			wantTemplateId: "rsa-2048",
 		},
 		{
-			name:             "with_scope_spec",
-			req:              NewTransformKeyRequest("k4").WithScopeSpec(scope),
-			wantScopeSpecSet: true,
+			name: "with_filter_properties",
+			req: NewTransformKeyRequest("k4", scope.SignatureStandard).
+				WithPrimitiveSpecificProperties(sigProps).
+				WithAdditionalProperties(map[string]string{"env": "prod"}).
+				WithSecurityProperties(secProps),
+			wantScopeSpecSet:   true,
+			wantScope:          scope.SignatureStandard,
+			wantNonMalleable:   true,
+			wantSecurity:       secProps,
+			wantAdditional:     map[string]string{"env": "prod"},
+			wantPrimitiveProps: sigProps,
 		},
 	}
 	for _, tt := range tests {
@@ -406,6 +532,25 @@ func TestTransformKey(t *testing.T) {
 			}
 			if tt.wantScopeSpecSet {
 				assert.NotNil(t, got.KeySpecification)
+				spec, ok := got.KeySpecification.(*messages.TransformKeyRequest_ScopeSpec)
+				require.True(t, ok)
+				scopeSpec, err := common.ScopeSpecificationFromProto(spec.ScopeSpec)
+				require.NoError(t, err, "Error converting scope specification from proto: %v", err)
+				require.Equal(t, tt.wantScope, scopeSpec.Scope)
+				if tt.wantSecurity != nil {
+					require.Equal(t, tt.wantSecurity, scopeSpec.SecurityProps)
+				}
+				if len(tt.wantAdditional) > 0 {
+					require.Equal(t, tt.wantAdditional, scopeSpec.AdditionalProps)
+				}
+				if tt.wantPrimitiveProps != nil {
+					require.Equal(t, tt.wantPrimitiveProps, scopeSpec.PrimitiveSpecificProps)
+				}
+				if tt.wantNonMalleable {
+					signatureSpec, ok := scopeSpec.PrimitiveSpecificProps.(*common.SignatureProperties)
+					require.True(t, ok)
+					require.True(t, signatureSpec.NonMalleable)
+				}
 			}
 		})
 	}
@@ -415,7 +560,7 @@ func TestTransformKey(t *testing.T) {
 
 func TestUpdateKeyPolicy(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
@@ -446,39 +591,69 @@ func TestUpdateKeyPolicy(t *testing.T) {
 
 func TestMigrateKey(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
+	props := &common.SecurityProperties{
+		SecurityStrength: 256,
+	}
+	sigProps, err := common.NewPrimitiveSpecificProperties(common.WithNonMalleable())
+	require.NoError(t, err)
+
 	tests := []struct {
-		name                   string
-		req                    *MigrateKeyRequest
-		wantName               string
-		wantStrategy           messages.MigrationStrategy
-		wantTargetInstanceId   string
-		wantScopeSpecSet       bool
-		wantTemplateId         string
+		name                 string
+		req                  *MigrateKeyRequest
+		wantName             string
+		wantStrategy         messages.MigrationStrategy
+		wantTargetInstanceId string
+		wantScopeSpecSet     bool
+		wantScope            scope.Scope
+		wantSecurity         *common.SecurityProperties
+		wantTemplateId       string
+		wantTargetId         string
+		wantTargetCfg        map[string]string
+		wantPrimitiveProps   common.PrimitiveSpecificProperties
+		wantAdditional       map[string]string
 	}{
 		{
 			name:         "required_only",
-			req:          NewMigrateKeyRequest("k1", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH),
+			req:          NewMigrateKeyRequest("k1", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithProviderTarget("hsm-1", nil),
 			wantName:     "k1",
 			wantStrategy: messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH,
 		},
 		{
 			name:                 "with_target_instance",
-			req:                  NewMigrateKeyRequest("k2", messages.MigrationStrategy_MIGRATION_STRATEGY_EXTRACT_AND_IMPORT).WithTargetInstanceId("inst-1"),
+			req:                  NewMigrateKeyRequest("k2", messages.MigrationStrategy_MIGRATION_STRATEGY_EXTRACT_AND_IMPORT).WithTargetInstanceID("inst-1"),
 			wantName:             "k2",
 			wantTargetInstanceId: "inst-1",
 		},
 		{
 			name:           "with_template_id",
-			req:            NewMigrateKeyRequest("k3", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithTemplateId("ec-p256"),
+			req:            NewMigrateKeyRequest("k3", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithTemplateID("ec-p256").WithTargetInstanceID("inst-1"),
 			wantTemplateId: "ec-p256",
 		},
 		{
-			name:             "with_scope_spec",
-			req:              NewMigrateKeyRequest("k4", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithScopeSpec(&types.ScopeSpecification{}),
-			wantScopeSpecSet: true,
+			name: "with_filter_properties",
+			req: NewMigrateKeyRequest("k4", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).
+				WithScope(scope.SignatureStandard).
+				WithSecurityProperties(props).
+				WithAdditionalProperties(map[string]string{"key": "value"}).
+				WithPrimitiveSpecificProperties(sigProps).
+				WithTargetInstanceID("inst-1"),
+			wantScopeSpecSet:     true,
+			wantScope:            scope.SignatureStandard,
+			wantSecurity:         props,
+			wantAdditional:       map[string]string{"key": "value"},
+			wantTargetInstanceId: "inst-1",
+			wantPrimitiveProps:   sigProps,
+		},
+		{
+			name: "with_provider_target",
+			req: NewMigrateKeyRequest("k5", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).
+				WithProviderTarget("hsm-2", map[string]string{"slot": "2"}),
+			wantStrategy:  messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH,
+			wantTargetId:  "hsm-2",
+			wantTargetCfg: map[string]string{"slot": "2"},
 		},
 	}
 	for _, tt := range tests {
@@ -497,6 +672,12 @@ func TestMigrateKey(t *testing.T) {
 				require.True(t, ok)
 				assert.Equal(t, tt.wantTargetInstanceId, target.TargetInstanceId)
 			}
+			if tt.wantTargetId != "" {
+				target, ok := got.Target.(*messages.MigrateKeyRequest_ProviderTarget)
+				require.True(t, ok)
+				require.Equal(t, tt.wantTargetId, target.ProviderTarget.ProviderId)
+				assert.Equal(t, tt.wantTargetCfg, target.ProviderTarget.Configuration)
+			}
 			if tt.wantTemplateId != "" {
 				spec, ok := got.KeySpecification.(*messages.MigrateKeyRequest_TemplateId)
 				require.True(t, ok)
@@ -504,6 +685,20 @@ func TestMigrateKey(t *testing.T) {
 			}
 			if tt.wantScopeSpecSet {
 				assert.NotNil(t, got.KeySpecification)
+				spec, ok := got.KeySpecification.(*messages.MigrateKeyRequest_ScopeSpec)
+				require.True(t, ok)
+				scopeSpec, err := common.ScopeSpecificationFromProto(spec.ScopeSpec)
+				require.NoError(t, err, "Error converting scope specification from proto: %v", err)
+				require.Equal(t, tt.wantScope, scopeSpec.Scope)
+				if tt.wantSecurity != nil {
+					require.Equal(t, tt.wantSecurity, scopeSpec.SecurityProps)
+				}
+				if len(tt.wantAdditional) > 0 {
+					require.Equal(t, tt.wantAdditional, scopeSpec.AdditionalProps)
+				}
+				if tt.wantPrimitiveProps != nil {
+					require.Equal(t, tt.wantPrimitiveProps, scopeSpec.PrimitiveSpecificProps)
+				}
 			}
 		})
 	}
@@ -511,50 +706,216 @@ func TestMigrateKey(t *testing.T) {
 
 // ── ValidateKeyOperation ──────────────────────────────────────────────────────
 
-func TestValidateKeyOperation(t *testing.T) {
+func TestValidateTransformKeyOperation(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
+	secProps := &common.SecurityProperties{
+		SecurityStrength: 256,
+	}
+	sigProps, err := common.NewPrimitiveSpecificProperties(common.WithNonMalleable())
+	require.NoError(t, err)
+
 	tests := []struct {
-		name                string
-		req                 *ValidateKeyOperationRequest
-		wantName            string
-		wantTransformIntent bool
-		wantMigrateIntent   bool
+		name               string
+		req                *TransformKeyRequest
+		wantName           string
+		wantRetain         bool
+		wantTemplateId     string
+		wantScopeSpecSet   bool
+		wantScope          scope.Scope
+		wantSecurity       *common.SecurityProperties
+		wantNonMalleable   bool
+		wantAdditional     map[string]string
+		wantPrimitiveProps common.PrimitiveSpecificProperties
 	}{
 		{
 			name:     "required_only",
-			req:      NewValidateKeyOperationRequest("k1"),
+			req:      NewTransformKeyRequest("k1", scope.SignatureStandard),
 			wantName: "k1",
 		},
 		{
-			name:                "with_transform_intent",
-			req:                 NewValidateKeyOperationRequest("k2").WithTransformIntent(&messages.ValidateTransformIntent{}),
-			wantTransformIntent: true,
+			name:       "with_retain",
+			req:        NewTransformKeyRequest("k2", scope.SignatureStandard).WithRetainKeyBytes(true),
+			wantName:   "k2",
+			wantRetain: true,
 		},
 		{
-			name:              "with_migrate_intent",
-			req:               NewValidateKeyOperationRequest("k3").WithMigrateIntent(&messages.ValidateMigrateIntent{}),
-			wantMigrateIntent: true,
+			name:           "with_template_id",
+			req:            NewTransformKeyRequest("k3", scope.SignatureStandard).WithTemplateID("rsa-2048"),
+			wantTemplateId: "rsa-2048",
+		},
+		{
+			name: "with_filter_properties",
+			req: NewTransformKeyRequest("k4", scope.SignatureStandard).
+				WithPrimitiveSpecificProperties(sigProps).
+				WithSecurityProperties(secProps).
+				WithAdditionalProperties(map[string]string{"prop1": "value1"}),
+			wantScopeSpecSet:   true,
+			wantScope:          scope.SignatureStandard,
+			wantNonMalleable:   true,
+			wantSecurity:       secProps,
+			wantAdditional:     map[string]string{"prop1": "value1"},
+			wantPrimitiveProps: sigProps,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := client.ValidateKeyOperation(ctx, tt.req)
+			validateReq, err := NewValidateTransformKeyRequest(tt.req)
+			require.NoError(t, err)
+			_, err = client.ValidateKeyOperation(ctx, validateReq)
+			require.NoError(t, err)
+			got := lastReq[*messages.ValidateKeyOperationRequest](mock)
+			if tt.wantName != "" {
+				require.Equal(t, tt.wantName, got.Name)
+			}
+			intent, ok := got.Intent.(*messages.ValidateKeyOperationRequest_Transform)
+			require.True(t, ok)
+			require.NotNil(t, intent.Transform)
+			require.NotNil(t, intent.Transform.KeySpecification)
+			if tt.wantRetain {
+				require.True(t, intent.Transform.PreferRetainBytes)
+			}
+			if tt.wantTemplateId != "" {
+				spec, ok := intent.Transform.KeySpecification.(*messages.ValidateTransformIntent_TemplateId)
+				require.True(t, ok)
+				assert.Equal(t, tt.wantTemplateId, spec.TemplateId)
+			}
+			if tt.wantScopeSpecSet {
+				spec, ok := intent.Transform.KeySpecification.(*messages.ValidateTransformIntent_ScopeSpec)
+				require.True(t, ok)
+				scopeSpec, err := common.ScopeSpecificationFromProto(spec.ScopeSpec)
+				require.NoError(t, err, "Error converting scope specification from proto: %v", err)
+				require.Equal(t, tt.wantScope, scopeSpec.Scope)
+				if tt.wantSecurity != nil {
+					require.Equal(t, tt.wantSecurity, scopeSpec.SecurityProps)
+				}
+				if len(tt.wantAdditional) > 0 {
+					require.Equal(t, tt.wantAdditional, scopeSpec.AdditionalProps)
+				}
+				if tt.wantPrimitiveProps != nil {
+					require.Equal(t, tt.wantPrimitiveProps, scopeSpec.PrimitiveSpecificProps)
+				}
+				if tt.wantNonMalleable {
+					signatureSpec, ok := spec.ScopeSpec.ScopeSpec.(*types.ScopeSpecification_Signature)
+					require.True(t, ok)
+					require.True(t, *signatureSpec.Signature.NonMalleable)
+				}
+			}
+		})
+	}
+}
+
+func TestValidateMigrateKeyOperation(t *testing.T) {
+	conn, mock := startServer(t)
+	client := newClient(conn)
+	ctx := context.Background()
+	props := &common.SecurityProperties{
+		SecurityStrength: 256,
+	}
+	sigProps, err := common.NewPrimitiveSpecificProperties(common.WithNonMalleable())
+	require.NoError(t, err)
+
+	tests := []struct {
+		name                 string
+		req                  *MigrateKeyRequest
+		wantName             string
+		wantStrategy         messages.MigrationStrategy
+		wantTargetInstanceId string
+		wantScopeSpecSet     bool
+		wantScope            scope.Scope
+		wantSecurity         *common.SecurityProperties
+		wantTemplateId       string
+		wantTargetId         string
+		wantTargetCfg        map[string]string
+		wantAdditional       map[string]string
+		wantPrimitiveProps   common.PrimitiveSpecificProperties
+	}{
+		{
+			name:         "required_only",
+			req:          NewMigrateKeyRequest("k1", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithProviderTarget("hsm-1", nil),
+			wantName:     "k1",
+			wantStrategy: messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH,
+		},
+		{
+			name:                 "with_target_instance",
+			req:                  NewMigrateKeyRequest("k2", messages.MigrationStrategy_MIGRATION_STRATEGY_EXTRACT_AND_IMPORT).WithTargetInstanceID("inst-1"),
+			wantName:             "k2",
+			wantTargetInstanceId: "inst-1",
+		},
+		{
+			name:           "with_template_id",
+			req:            NewMigrateKeyRequest("k3", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithTemplateID("ec-p256").WithTargetInstanceID("inst-1"),
+			wantTemplateId: "ec-p256",
+		},
+		{
+			name: "with_filter_properties_for_transformation",
+			req: NewMigrateKeyRequest("k4", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).
+				WithScope(scope.SignatureStandard).
+				WithAdditionalProperties(map[string]string{"filter": "value"}).
+				WithSecurityProperties(props).
+				WithPrimitiveSpecificProperties(sigProps).
+				WithTargetInstanceID("inst-1"),
+			wantScopeSpecSet:     true,
+			wantScope:            scope.SignatureStandard,
+			wantSecurity:         props,
+			wantAdditional:       map[string]string{"filter": "value"},
+			wantTargetInstanceId: "inst-1",
+			wantPrimitiveProps:   sigProps,
+		},
+		{
+			name: "with_provider_target",
+			req: NewMigrateKeyRequest("k5", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).
+				WithProviderTarget("hsm-2", map[string]string{"slot": "2"}),
+			wantStrategy:  messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH,
+			wantTargetId:  "hsm-2",
+			wantTargetCfg: map[string]string{"slot": "2"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			validateReq, err := NewValidateMigrateKeyRequest(tt.req)
+			require.NoError(t, err)
+			_, err = client.ValidateKeyOperation(ctx, validateReq)
 			require.NoError(t, err)
 			got := lastReq[*messages.ValidateKeyOperationRequest](mock)
 			if tt.wantName != "" {
 				assert.Equal(t, tt.wantName, got.Name)
 			}
-			if tt.wantTransformIntent {
-				_, ok := got.Intent.(*messages.ValidateKeyOperationRequest_Transform)
-				assert.True(t, ok)
+			intent, ok := got.Intent.(*messages.ValidateKeyOperationRequest_Migrate)
+			require.True(t, ok)
+			require.NotNil(t, intent.Migrate)
+			if tt.wantStrategy != 0 {
+				assert.Equal(t, tt.wantStrategy, intent.Migrate.PreferredStrategy)
 			}
-			if tt.wantMigrateIntent {
-				_, ok := got.Intent.(*messages.ValidateKeyOperationRequest_Migrate)
-				assert.True(t, ok)
+			if tt.wantTargetInstanceId != "" {
+				target, ok := intent.Migrate.Target.(*messages.ValidateMigrateIntent_TargetInstanceId)
+				require.True(t, ok)
+				assert.Equal(t, tt.wantTargetInstanceId, target.TargetInstanceId)
 			}
+			if tt.wantTargetId != "" {
+				target, ok := intent.Migrate.Target.(*messages.ValidateMigrateIntent_TargetProviderId)
+				require.True(t, ok)
+				require.Equal(t, tt.wantTargetId, target.TargetProviderId)
+			}
+			// TODO: Update if validate migrate request supports algorithm migration evaluation
+			// if tt.wantTemplateId != "" {
+			// 	require.NotNil(t, intent.Migrate.)
+			// 	spec, ok := got.KeySpecification.(*messages.MigrateKeyRequest_TemplateId)
+			// 	require.True(t, ok)
+			// 	assert.Equal(t, tt.wantTemplateId, spec.TemplateId)
+			// }
+			// if tt.wantScopeSpecSet {
+			// 	assert.NotNil(t, got.KeySpecification)
+			// 	spec, ok := got.KeySpecification.(*messages.MigrateKeyRequest_ScopeSpec)
+			// 	require.True(t, ok)
+			// 	scope, security, _ := extractScopeSpecFields(spec.ScopeSpec)
+			// 	require.Equal(t, tt.wantScope.ToProto(), scope)
+			// 	if tt.wantSecurity != nil {
+			// 		require.Equal(t, tt.wantSecurity.ToProto(), security)
+			// 	}
+			// }
 		})
 	}
 }
@@ -563,14 +924,14 @@ func TestValidateKeyOperation(t *testing.T) {
 
 func TestExportKey(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	tests := []struct {
-		name               string
-		req                *ExportKeyRequest
-		wantName           string
-		wantFormat         types.KeyFormat
+		name                string
+		req                 *ExportKeyRequest
+		wantName            string
+		wantFormat          types.KeyFormat
 		wantWrappingKeyName string
 	}{
 		{
@@ -603,54 +964,105 @@ func TestExportKey(t *testing.T) {
 
 func TestImportKey(t *testing.T) {
 	conn, mock := startServer(t)
-	client := NewClient(conn)
+	client := newClient(conn)
 	ctx := context.Background()
 
 	keyMaterial := []byte("raw-key-bytes")
+	secProps := &common.SecurityProperties{
+		SecurityStrength: 256,
+	}
+	sigProps, err := common.NewPrimitiveSpecificProperties(common.WithNonMalleable())
+	require.NoError(t, err)
 
 	tests := []struct {
-		name                  string
-		req                   *ImportKeyRequest
-		wantName              string
-		wantPolicyName        string
-		wantFormat            types.KeyFormat
-		wantUnwrappingKeyName string
-		wantProviderId        string
-		wantTemplateId        string
-		wantScopeSpecSet      bool
-		wantProviderCfgLen    int
+		name                            string
+		req                             *ImportKeyRequest
+		wantName                        string
+		wantPolicy                      string
+		wantFormat                      types.KeyFormat
+		wantUnwrappingKeyName           string
+		wantKeyMaterial                 []byte
+		wantProviderId                  string
+		wantTemplateId                  string
+		wantScopeSpecSet                bool
+		wantSecurity                    *common.SecurityProperties
+		wantScope                       scope.Scope
+		wantAdditional                  map[string]string
+		wantProviderCfg                 map[string]string
+		wantProviderCfgLen              int
+		wantPrimitiveSpecificProperties common.PrimitiveSpecificProperties
 	}{
 		{
-			name:           "required_only",
-			req:            NewImportKeyRequest("k1", "pol1", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW),
-			wantName:       "k1",
-			wantPolicyName: "pol1",
-			wantFormat:     types.KeyFormat_KEY_FORMAT_RAW,
+			name:            "required_only",
+			req:             NewImportKeyRequest("k1", "pol1", scope.SignatureStandard, keyMaterial, types.KeyFormat_KEY_FORMAT_RAW),
+			wantName:        "k1",
+			wantPolicy:      "pol1",
+			wantScope:       scope.SignatureStandard,
+			wantFormat:      types.KeyFormat_KEY_FORMAT_RAW,
+			wantKeyMaterial: keyMaterial,
 		},
 		{
-			name:                  "with_unwrapping_key",
-			req:                   NewImportKeyRequest("k2", "pol2", keyMaterial, types.KeyFormat_KEY_FORMAT_WRAPPED).WithUnwrappingKeyName("unwrap-key"),
+			name: "with_unwrapping_key",
+			req: NewImportKeyRequest("k2", "pol2", scope.SignatureStandard, keyMaterial, types.KeyFormat_KEY_FORMAT_WRAPPED).
+				WithUnwrappingKeyName("unwrap-key"),
 			wantUnwrappingKeyName: "unwrap-key",
+			wantFormat:            types.KeyFormat_KEY_FORMAT_WRAPPED,
+			wantKeyMaterial:       keyMaterial,
+			wantScope:             scope.SignatureStandard,
 		},
 		{
-			name:           "with_provider_id",
-			req:            NewImportKeyRequest("k3", "pol3", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW).WithProviderId("hsm-2"),
-			wantProviderId: "hsm-2",
+			name: "with_provider_id",
+			req: NewImportKeyRequest("k2", "pol2", scope.SignatureStandard, keyMaterial,
+				types.KeyFormat_KEY_FORMAT_RAW).WithProviderID("hsm-1"),
+			wantName:        "k2",
+			wantPolicy:      "pol2",
+			wantProviderId:  "hsm-1",
+			wantScope:       scope.SignatureStandard,
+			wantFormat:      types.KeyFormat_KEY_FORMAT_RAW,
+			wantKeyMaterial: keyMaterial,
 		},
 		{
-			name:           "with_template_id",
-			req:            NewImportKeyRequest("k4", "pol4", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW).WithTemplateId("aes-128"),
-			wantTemplateId: "aes-128",
+			name: "with_template_id",
+			req: NewImportKeyRequest("k3", "pol3", scope.SignatureStandard, keyMaterial,
+				types.KeyFormat_KEY_FORMAT_RAW).WithTemplateID("aes-256"),
+			wantName:        "k3",
+			wantPolicy:      "pol3",
+			wantTemplateId:  "aes-256",
+			wantScope:       scope.SignatureStandard,
+			wantKeyMaterial: keyMaterial,
+			wantFormat:      types.KeyFormat_KEY_FORMAT_RAW,
 		},
 		{
-			name:             "with_scope_spec",
-			req:              NewImportKeyRequest("k5", "pol5", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW).WithScopeSpec(&types.ScopeSpecification{}),
-			wantScopeSpecSet: true,
+			name: "with_filter_properties",
+			req: NewImportKeyRequest("k4", "pol4", scope.SignatureStandard, keyMaterial,
+				types.KeyFormat_KEY_FORMAT_RAW).
+				WithSecurityProperties(secProps).
+				WithAdditionalProperties(map[string]string{"env": "prod"}).
+				WithPrimitiveSpecificProperties(sigProps),
+			wantName:                        "k4",
+			wantPolicy:                      "pol4",
+			wantScopeSpecSet:                true,
+			wantScope:                       scope.SignatureStandard,
+			wantSecurity:                    secProps,
+			wantKeyMaterial:                 keyMaterial,
+			wantFormat:                      types.KeyFormat_KEY_FORMAT_RAW,
+			wantPrimitiveSpecificProperties: sigProps,
+			wantAdditional:                  map[string]string{"env": "prod"},
 		},
 		{
-			name:               "with_provider_config",
-			req:                NewImportKeyRequest("k6", "pol6", keyMaterial, types.KeyFormat_KEY_FORMAT_RAW).WithProviderConfiguration(map[string]string{"slot": "2"}),
+			name: "with_provider_ID_and_config",
+			req: NewImportKeyRequest("k5", "pol5", scope.SignatureStandard, keyMaterial,
+				types.KeyFormat_KEY_FORMAT_RAW).
+				WithProviderID("hsm-1").
+				WithProviderConfiguration(map[string]string{"slot": "1"}),
+			wantName:           "k5",
+			wantPolicy:         "pol5",
+			wantScope:          scope.SignatureStandard,
+			wantKeyMaterial:    keyMaterial,
+			wantFormat:         types.KeyFormat_KEY_FORMAT_RAW,
+			wantProviderId:     "hsm-1",
 			wantProviderCfgLen: 1,
+			wantProviderCfg:    map[string]string{"slot": "1"},
 		},
 	}
 	for _, tt := range tests {
@@ -661,23 +1073,46 @@ func TestImportKey(t *testing.T) {
 			if tt.wantName != "" {
 				assert.Equal(t, tt.wantName, got.Name)
 			}
-			if tt.wantPolicyName != "" {
-				assert.Equal(t, tt.wantPolicyName, got.PolicyName)
+			if tt.wantPolicy != "" {
+				assert.Equal(t, tt.wantPolicy, got.PolicyName)
 			}
-			if tt.wantFormat != 0 {
-				assert.Equal(t, tt.wantFormat, got.Format)
+			require.Equal(t, tt.wantFormat, got.Format)
+			require.Equal(t, tt.wantKeyMaterial, got.KeyMaterial)
+			if len(tt.wantUnwrappingKeyName) > 0 {
+				require.Equal(t, tt.wantUnwrappingKeyName, got.UnwrappingKeyName)
+			} else {
+				require.Empty(t, got.UnwrappingKeyName)
 			}
-			assert.Equal(t, tt.wantUnwrappingKeyName, got.UnwrappingKeyName)
 			assert.Equal(t, tt.wantProviderId, got.ProviderId)
 			if tt.wantTemplateId != "" {
 				spec, ok := got.KeySpecification.(*messages.ImportKeyRequest_TemplateId)
 				require.True(t, ok)
 				assert.Equal(t, tt.wantTemplateId, spec.TemplateId)
-			}
-			if tt.wantScopeSpecSet {
-				assert.NotNil(t, got.KeySpecification)
+			} else {
+				require.NotNil(t, got.KeySpecification)
+				// TODO: once template is only optional, update
+				spec, ok := got.KeySpecification.(*messages.ImportKeyRequest_ScopeSpec)
+				require.True(t, ok)
+				scopeSpec, err := common.ScopeSpecificationFromProto(spec.ScopeSpec)
+				require.NoError(t, err, "Error converting scope specification from proto: %v", err)
+				require.Equal(t, tt.wantScope, scopeSpec.Scope)
+				if tt.wantSecurity != nil {
+					require.Equal(t, tt.wantSecurity, scopeSpec.SecurityProps)
+				}
+				if len(tt.wantAdditional) > 0 {
+					require.Equal(t, tt.wantAdditional, scopeSpec.AdditionalProps)
+				}
+				if tt.wantPrimitiveSpecificProperties != nil {
+					require.Equal(t, tt.wantPrimitiveSpecificProperties, scopeSpec.PrimitiveSpecificProps)
+				}
 			}
 			assert.Len(t, got.ProviderConfiguration, tt.wantProviderCfgLen)
+			if tt.wantProviderCfgLen > 0 {
+				assert.Equal(t, tt.wantProviderCfg, got.ProviderConfiguration)
+			}
 		})
 	}
+}
+func TestValidateInputs(t *testing.T) {
+	t.Fatal("implement test to validate bad inputs are rejected with appropriate errors")
 }

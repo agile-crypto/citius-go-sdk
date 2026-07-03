@@ -5,7 +5,7 @@ default:
     ca_cert: "/etc/certs/ca.pem"
   auth:
     enabled: true
-    token: "my-token"
+    static_token: "my-token"
   timeout: "30s"
 
 key_management: {}

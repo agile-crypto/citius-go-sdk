@@ -8,9 +8,11 @@ default:
     min_version: "1.2"
   auth:
     enabled: true
-    token: "crypto-test-token"
+    static_token: "crypto-test-token"
   timeout: "10s"
 
 crypto: {}
+
+key_management: {}
 
 

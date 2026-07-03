@@ -18,7 +18,7 @@ import (
 // Connect builds a grpc.ClientConn from a resolved service config.
 // If tokenProvider is non-nil it is used for auth; otherwise, if cfg.Auth.Enabled
 // a StaticToken is created from cfg.Auth.Token.
-func Connect(cfg *config.Service, tokenProvider auth.TokenProvider) (*grpc.ClientConn, error) {
+func Connect(cfg *config.ServiceConfig, tokenProvider auth.TokenProvider) (*grpc.ClientConn, error) {
 	if cfg == nil {
 		return nil, fmt.Errorf("dial: service is not configured")
 	}
@@ -88,12 +88,12 @@ func buildCredentials(cfg *config.TLSConfig) (credentials.TransportCredentials, 
 	return credentials.NewTLS(tlsCfg), nil
 }
 
-func resolveTokenProvider(cfg *config.Service, override auth.TokenProvider) auth.TokenProvider {
+func resolveTokenProvider(cfg *config.ServiceConfig, override auth.TokenProvider) auth.TokenProvider {
 	if override != nil {
 		return override
 	}
-	if cfg.Auth.Enabled && cfg.Auth.Token != "" {
-		return auth.NewStaticToken(cfg.Auth.Token)
+	if cfg.Auth.Enabled && cfg.Auth.StaticToken != "" {
+		return auth.NewStaticToken(cfg.Auth.StaticToken)
 	}
 	return nil
 }
@@ -108,7 +108,7 @@ func parseTimeout(s string) time.Duration {
 
 // Timeout returns the parsed timeout duration for a service config.
 // Returns 0 if no timeout is configured.
-func Timeout(cfg *config.Service) time.Duration {
+func Timeout(cfg *config.ServiceConfig) time.Duration {
 	if cfg == nil {
 		return 0
 	}

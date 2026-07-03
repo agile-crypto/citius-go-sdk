@@ -43,11 +43,13 @@ func main() {
 	}
 
 	s := grpc.NewServer(grpc.Creds(credentials.NewTLS(tlsConfig)))
-	services.RegisterCryptoServiceServer(s, &impl.CryptoServer{
+	implServer := &impl.Server{
 		AuthorizeToken: func(token string) bool {
 			return token == static_token
 		},
-	})
+	}
+	services.RegisterCryptoServiceServer(s, implServer)
+	services.RegisterKeyManagementServiceServer(s, implServer)
 	lis, err := net.Listen("tcp", addr)
 	if err != nil {
 		log.Fatalf("failed to listen: %v", err)

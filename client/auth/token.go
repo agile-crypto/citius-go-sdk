@@ -1,6 +1,10 @@
 package auth
 
-import "context"
+import (
+	"context"
+	"fmt"
+	"os"
+)
 
 // TokenProvider is the extension point for dynamic token acquisition.
 // Implementations may perform OAuth2 flows, SPIFFE SVID fetches, or any
@@ -21,4 +25,26 @@ func NewStaticToken(token string) *StaticToken {
 
 func (s *StaticToken) Token(_ context.Context) (string, error) {
 	return s.value, nil
+}
+
+// TokenSource is a TokenProvider that reads a token from a file at the given path.
+type TokenSource struct {
+	path string
+}
+
+// NewTokenSource returns a TokenProvider that reads a token from the given file path.
+func NewTokenSource(path string) (*TokenSource, error) {
+	// Check file exists
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		return nil, fmt.Errorf("token source file does not exist: %s", path)
+	}
+	return &TokenSource{path: path}, nil
+}
+
+func (ts *TokenSource) Token(_ context.Context) (string, error) {
+	tokenBytes, err := os.ReadFile(ts.path)
+	if err != nil {
+		return "", fmt.Errorf("failed to read token from file %s: %w", ts.path, err)
+	}
+	return string(tokenBytes), nil
 }

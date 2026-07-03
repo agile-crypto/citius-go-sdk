@@ -274,10 +274,11 @@ func startServer(t *testing.T) (*grpc.ClientConn, *mockStreamingServer) {
 // ── Config loading test ───────────────────────────────────────────────────────
 
 func TestConfig_Load(t *testing.T) {
-	cfg, err := config.Load("testdata/config.yaml")
+	ctx := context.Background()
+	cfg, err := config.Load(ctx, "testdata/config.yaml")
 	require.NoError(t, err)
-	assert.NotNil(t, cfg.StreamingCrypto)
-	svc := cfg.Resolve(cfg.StreamingCrypto)
+	svc, err := cfg.Resolve(ctx, config.ServiceStreamingCrypto)
+	require.NoError(t, err)
 	require.NotNil(t, svc)
 	assert.True(t, svc.TLS.Insecure)
 	assert.False(t, svc.Auth.Enabled)
@@ -543,11 +544,11 @@ func TestNewXofSession(t *testing.T) {
 	ctx := context.Background()
 
 	tests := []struct {
-		name              string
-		req               *XofInitRequest
-		wantOutputLen     uint32
-		wantTemplateId    string
-		wantScopeSpecSet  bool
+		name             string
+		req              *XofInitRequest
+		wantOutputLen    uint32
+		wantTemplateId   string
+		wantScopeSpecSet bool
 	}{
 		{
 			name:           "with_template_id",
