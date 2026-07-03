@@ -82,49 +82,48 @@ func keyMetadataFromProto(m *messages.KeyMetadata) (*KeyMetadata, error) {
 	if m == nil {
 		return nil, nil
 	}
-	scopeSpec, err := common.ScopeSpecificationFromProto(m.ScopeSpec)
-	if err != nil {
-		return nil, fmt.Errorf("failed to convert KeyMetadata from proto: %w", err)
+	res := &KeyMetadata{
+		Name:                     m.Name,
+		TemplateId:               m.TemplateId,
+		Provider:                 m.Provider,
+		Version:                  m.Version,
+		Policy:                   m.Policy,
+		ProviderMetadata:         m.ProviderMetadata,
+		ImplementationProperties: m.ImplementationProperties,
+		Extractable:              m.Extractable,
+		LifecycleState:           m.LifecycleState,
 	}
-	templateInfo, err := common.TemplateInfoFromProto(m.TemplateInfo)
-	if err != nil {
-		return nil, fmt.Errorf("failed to convert KeyMetadata from proto: %w", err)
+	if m.ScopeSpec != nil {
+		scopeSpec, err := common.ScopeSpecificationFromProto(m.ScopeSpec)
+		if err != nil {
+			return nil, fmt.Errorf("failed to convert KeyMetadata from proto: %w", err)
+		}
+		res.ScopeSpec = scopeSpec
 	}
-	createdTime := time.Time{}
+	if m.TemplateInfo != nil {
+		templateInfo, err := common.TemplateInfoFromProto(m.TemplateInfo)
+		if err != nil {
+			return nil, fmt.Errorf("failed to convert KeyMetadata from proto: %w", err)
+		}
+		res.TemplateInfo = templateInfo
+	}
 	if m.CreatedTime != nil {
-		createdTime = m.CreatedTime.AsTime()
+		res.CreatedTime = m.CreatedTime.AsTime()
 	}
-	updatedTime := time.Time{}
 	if m.UpdatedTime != nil {
-		updatedTime = m.UpdatedTime.AsTime()
+		res.UpdatedTime = m.UpdatedTime.AsTime()
 	}
-	var publicKeyInfo *PublicKeyInfo
 	if len(m.PublicKeyBytes) > 0 {
 		if m.PublicKeyFormat == nil {
 			return nil, fmt.Errorf("failed to convert KeyMetadata from proto: missing format to interpret public key bytes")
 		}
-		publicKeyInfo = &PublicKeyInfo{
+		res.PublicKeyInfo = &PublicKeyInfo{
 			KeyBytes: m.PublicKeyBytes,
 			Format:   *m.PublicKeyFormat,
 		}
 	}
 
-	return &KeyMetadata{
-		Name:                     m.Name,
-		TemplateId:               m.TemplateId,
-		ScopeSpec:                scopeSpec,
-		Provider:                 m.Provider,
-		Version:                  m.Version,
-		CreatedTime:              createdTime,
-		UpdatedTime:              updatedTime,
-		Policy:                   m.Policy,
-		ProviderMetadata:         m.ProviderMetadata,
-		TemplateInfo:             templateInfo,
-		ImplementationProperties: m.ImplementationProperties,
-		Extractable:              m.Extractable,
-		LifecycleState:           m.LifecycleState,
-		PublicKeyInfo:            publicKeyInfo,
-	}, nil
+	return res, nil
 }
 
 // ArchivedKeyInfo wraps the proto ArchivedKeyInfo with no external proto dependencies.
