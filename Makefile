@@ -45,3 +45,43 @@ test-cover: ## Run tests and generate HTML coverage report
 	go test ./client/... -coverprofile=coverage.out -count=1
 	go tool cover -html=coverage.out -o coverage.html
 	@echo "Coverage report: coverage.html"
+
+# ---------------------------------------------------------------------------
+# Static analysis
+# ---------------------------------------------------------------------------
+vet: ## Run 'go vet' on all internal packages
+	go vet ./client/...
+
+lint: lint-go lint-proto ## Run all linters (Go + proto)
+
+lint-go: ## Run golangci-lint on internal/...
+	golangci-lint run ./client/...
+
+lint-proto: ## Run 'buf lint' on the proto tree
+	cd proto && buf lint
+	@echo "buf lint passed"
+
+# ---------------------------------------------------------------------------
+# Formatting
+# ---------------------------------------------------------------------------
+fmt: ## Format Go source (gofmt + goimports)
+	gofmt -w .
+	goimports -w .
+
+# ---------------------------------------------------------------------------
+# CI gate — MUST pass before merge
+# ---------------------------------------------------------------------------
+ci: _hooks-check lint test-race  ## CI entry point: lint + test-race 
+
+# Warn (not fail) if the git hooks have not been installed in this clone.
+_hooks-check:
+	@if [ "$$(git config core.hooksPath 2>/dev/null)" != ".githooks" ]; then \
+	    echo " Git hooks not installed. Run 'make hooks' to block bad pushes."; \
+	fi
+
+# ---------------------------------------------------------------------------
+# Git hooks — run once after cloning
+# ---------------------------------------------------------------------------
+hooks: ## Install .githooks/ as the local git hooks directory (run once per clone)
+	git config core.hooksPath .githooks
+	@echo "Git hooks installed from .githooks/"
