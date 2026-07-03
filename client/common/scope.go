@@ -1,6 +1,6 @@
 package common
 
-import "github.ibm.com/citius/go-sdk/gen/go/types"
+import "github.ibm.com/citius/go-sdk/gen/go/api/types"
 
 // Scope is the SDK-level type for the operational variant of a cryptographic primitive.
 // Each constant identifies a distinct caller interface: the set of parameters the caller
@@ -9,15 +9,15 @@ type Scope int
 
 const (
 	// ── Signature ──────────────────────────────────────────────────────────────
-	ScopeSignatureStandard            Scope = iota + 1 // Sign message directly
+	ScopeSignatureStandard             Scope = iota + 1 // Sign message directly
 	ScopeSignatureWithContext                           // Sign with domain separation context
-	ScopeSignaturePrehashed                            // Sign pre-computed digest
-	ScopeSignaturePrehashedWithContext                 // Sign digest with context
+	ScopeSignaturePrehashed                             // Sign pre-computed digest
+	ScopeSignaturePrehashedWithContext                  // Sign digest with context
 
 	// ── AEAD ───────────────────────────────────────────────────────────────────
 	ScopeAeadStandard      // Standard AEAD (nonce, optional AAD)
 	ScopeAeadDeterministic // Deterministic AEAD (no nonce, AAD required)
-	ScopeAeadStreaming      // Streaming AEAD (segment size param)
+	ScopeAeadStreaming     // Streaming AEAD (segment size param)
 
 	// ── MAC ────────────────────────────────────────────────────────────────────
 	ScopeMacStandard  // Standard MAC

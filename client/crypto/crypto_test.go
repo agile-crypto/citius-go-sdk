@@ -11,9 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.ibm.com/citius/go-sdk/client/common"
 	"github.ibm.com/citius/go-sdk/client/config"
-	"github.ibm.com/citius/go-sdk/gen/go/messages"
-	"github.ibm.com/citius/go-sdk/gen/go/services"
-	"github.ibm.com/citius/go-sdk/gen/go/types"
+	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
+	"github.ibm.com/citius/go-sdk/gen/go/api/services"
+	"github.ibm.com/citius/go-sdk/gen/go/api/types"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -709,14 +709,11 @@ func TestDigest(t *testing.T) {
 			require.NoError(t, err)
 			got := lastReq[*messages.DigestRequest](mock)
 			if tt.wantTemplateId != "" {
-				sel, ok := got.AlgorithmSelection.(*messages.DigestRequest_TemplateId)
-				require.True(t, ok)
-				assert.Equal(t, tt.wantTemplateId, sel.TemplateId)
+				assert.NotNil(t, got.TemplateId)
+				assert.Equal(t, tt.wantTemplateId, *got.TemplateId)
 			}
 			if tt.wantSecurityProps != nil {
-				scopeSpec, ok := got.AlgorithmSelection.(*messages.DigestRequest_ScopeSpec)
-				require.True(t, ok)
-				hashSpec, ok := scopeSpec.ScopeSpec.ScopeSpec.(*types.ScopeSpecification_Hash)
+				hashSpec, ok := got.ScopeSpec.ScopeSpec.(*types.ScopeSpecification_Hash)
 				require.True(t, ok)
 				assert.Equal(t, tt.wantSecurityProps.ToProto(), hashSpec.Hash.Security)
 			}
@@ -788,14 +785,11 @@ func TestXof(t *testing.T) {
 			got := lastReq[*messages.XofRequest](mock)
 			assert.Equal(t, tt.wantOutputLen, got.OutputLengthBytes)
 			if tt.wantTemplateId != "" {
-				sel, ok := got.AlgorithmSelection.(*messages.XofRequest_TemplateId)
-				require.True(t, ok)
-				assert.Equal(t, tt.wantTemplateId, sel.TemplateId)
+				assert.NotNil(t, got.TemplateId)
+				assert.Equal(t, tt.wantTemplateId, *got.TemplateId)
 			}
 			if tt.wantSecurityProps != nil {
-				scopeSpec, ok := got.AlgorithmSelection.(*messages.XofRequest_ScopeSpec)
-				require.True(t, ok)
-				hashSpec, ok := scopeSpec.ScopeSpec.ScopeSpec.(*types.ScopeSpecification_Hash)
+				hashSpec, ok := got.ScopeSpec.ScopeSpec.(*types.ScopeSpecification_Hash)
 				require.True(t, ok)
 				assert.Equal(t, tt.wantSecurityProps.ToProto(), hashSpec.Hash.Security)
 			}

@@ -5,8 +5,8 @@ import (
 
 	"github.ibm.com/citius/go-sdk/client/common"
 	"github.ibm.com/citius/go-sdk/client/common/scope"
-	"github.ibm.com/citius/go-sdk/gen/go/messages"
-	"github.ibm.com/citius/go-sdk/gen/go/types"
+	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
+	"github.ibm.com/citius/go-sdk/gen/go/api/types"
 )
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -114,36 +114,37 @@ func (r *CreateKeyRequest) WithAdditionalProperties(props map[string]string) *Cr
 }
 
 func (r *CreateKeyRequest) build() (*messages.CreateKeyRequest, error) {
-	scopeSpecSet := r.securityProps != nil || r.primitiveProps != nil || r.additionalProps != nil
-	// TODO: Update once template ID is only optional
-	if r.templateID != "" && scopeSpecSet {
-		return nil, fmt.Errorf("only one of template ID or scope specification can be set")
+	if !r.scope.IsValid() {
+		return nil, fmt.Errorf("invalid scope: %v", r.scope)
+	}
+	if r.keyName == "" {
+		return nil, fmt.Errorf("key name must be set")
+	}
+	if r.policyName == "" {
+		return nil, fmt.Errorf("policy name must be set")
 	}
 	var providerReqs *types.ProviderRequirements
 	if r.providerReqs != nil {
 		providerReqs = r.providerReqs.ToProto()
 	}
+	// building scope specification works with nil properties, in case they are not set and
+	// only the scope is set
+	protoSpec, err := buildProtoScopeSpec(r.scope, r.securityProps, r.primitiveProps, r.additionalProps)
+	if err != nil {
+		return nil, fmt.Errorf("error when converting request to proto: %w", err)
+	}
+
 	res := &messages.CreateKeyRequest{
 		Name:                  r.keyName,
 		Policy:                r.policyName,
 		ProviderId:            r.providerID,
 		ProviderConfiguration: r.providerCfg,
 		ProviderRequirements:  providerReqs,
+		ScopeSpec:             protoSpec,
 	}
 	if r.templateID != "" {
-		res.KeySpecification = &messages.CreateKeyRequest_TemplateId{
-			TemplateId: r.templateID,
-		}
-	} else {
-		// building scope specification works with nil properties, in case they are not set and
-		// only the scope is set
-		protoSpec, err := buildProtoScopeSpec(r.scope, r.securityProps, r.primitiveProps, r.additionalProps)
-		if err != nil {
-			return nil, fmt.Errorf("error when converting request to proto: %w", err)
-		}
-		res.KeySpecification = &messages.CreateKeyRequest_ScopeSpec{
-			ScopeSpec: protoSpec,
-		}
+		templateID := r.templateID
+		res.TemplateId = &templateID
 	}
 	return res, nil
 }
@@ -360,29 +361,26 @@ func (r *TransformKeyRequest) WithTemplateID(id string) *TransformKeyRequest {
 }
 
 func (r *TransformKeyRequest) build() (*messages.TransformKeyRequest, error) {
-	scopeSpecSet := r.securityProps != nil || r.primitiveProps != nil || r.additionalProps != nil
-	// TODO: Update once template ID is only optional
-	if r.templateID != "" && scopeSpecSet {
-		return nil, fmt.Errorf("only one of template ID or scope specification can be set")
+	if !r.scope.IsValid() {
+		return nil, fmt.Errorf("invalid scope: %v", r.scope)
+	}
+	if r.keyName == "" {
+		return nil, fmt.Errorf("key name must be set")
+	}
+	// building scope specification works with nil properties, in case they are not set and
+	// only the scope is set
+	protoSpec, err := buildProtoScopeSpec(r.scope, r.securityProps, r.primitiveProps, r.additionalProps)
+	if err != nil {
+		return nil, fmt.Errorf("error when converting request to proto: %w", err)
 	}
 	res := &messages.TransformKeyRequest{
 		Name:           r.keyName,
 		RetainKeyBytes: r.retainBytes,
+		ScopeSpec:      protoSpec,
 	}
 	if r.templateID != "" {
-		res.KeySpecification = &messages.TransformKeyRequest_TemplateId{
-			TemplateId: r.templateID,
-		}
-	} else {
-		// building scope specification works with nil properties, in case they are not set and
-		// only the scope is set
-		protoSpec, err := buildProtoScopeSpec(r.scope, r.securityProps, r.primitiveProps, r.additionalProps)
-		if err != nil {
-			return nil, fmt.Errorf("error when converting request to proto: %w", err)
-		}
-		res.KeySpecification = &messages.TransformKeyRequest_ScopeSpec{
-			ScopeSpec: protoSpec,
-		}
+		templateID := r.templateID
+		res.TemplateId = &templateID
 	}
 	return res, nil
 }
@@ -482,16 +480,18 @@ func (r *MigrateKeyRequest) WithTemplateID(id string) *MigrateKeyRequest {
 }
 
 func (r *MigrateKeyRequest) build() (*messages.MigrateKeyRequest, error) {
+	if r.keyName == "" {
+		return nil, fmt.Errorf("key name must be set")
+	}
+	if r.targetInstanceID == "" && r.providerID == "" {
+		return nil, fmt.Errorf("at least one of target instance ID or provider ID must be set")
+	}
 	if r.targetInstanceID != "" && r.providerID != "" {
 		return nil, fmt.Errorf("only one of target instance ID or provider ID can be set")
 	}
 	scopeSpecSet := r.securityProps != nil || r.additionalProps != nil || r.primitiveProps != nil
 	if r.scope == nil && scopeSpecSet {
 		return nil, fmt.Errorf("scope must be set when using security, primitive-specific, or additional properties options")
-	}
-	if r.scope != nil && r.templateID != "" {
-		// TODO: Update once template ID is only optional
-		return nil, fmt.Errorf("only one of template ID or scope specification can be set")
 	}
 
 	res := &messages.MigrateKeyRequest{
@@ -518,13 +518,11 @@ func (r *MigrateKeyRequest) build() (*messages.MigrateKeyRequest, error) {
 		if err != nil {
 			return nil, fmt.Errorf("error when converting request to proto: %w", err)
 		}
-		res.KeySpecification = &messages.MigrateKeyRequest_ScopeSpec{
-			ScopeSpec: protoSpec,
-		}
-	} else if r.templateID != "" {
-		res.KeySpecification = &messages.MigrateKeyRequest_TemplateId{
-			TemplateId: r.templateID,
-		}
+		res.ScopeSpec = protoSpec
+	}
+	if r.templateID != "" {
+		templateID := r.templateID
+		res.TemplateId = &templateID
 	}
 	return res, nil
 }
@@ -549,18 +547,8 @@ func NewValidateTransformKeyRequest(transformReq *TransformKeyRequest) (*Validat
 	}
 	transformIntent := &messages.ValidateTransformIntent{
 		PreferRetainBytes: transformReqProto.RetainKeyBytes,
-	}
-	switch spec := transformReqProto.KeySpecification.(type) {
-	case *messages.TransformKeyRequest_ScopeSpec:
-		transformIntent.KeySpecification = &messages.ValidateTransformIntent_ScopeSpec{
-			ScopeSpec: spec.ScopeSpec,
-		}
-	case *messages.TransformKeyRequest_TemplateId:
-		transformIntent.KeySpecification = &messages.ValidateTransformIntent_TemplateId{
-			TemplateId: spec.TemplateId,
-		}
-	default:
-		return nil, fmt.Errorf("invalid key specification type in transform request")
+		ScopeSpec:         transformReqProto.ScopeSpec,
+		TemplateId:        transformReqProto.TemplateId,
 	}
 
 	return &ValidateKeyOperationRequest{
@@ -724,10 +712,14 @@ func (r *ImportKeyRequest) WithTemplateID(id string) *ImportKeyRequest {
 }
 
 func (r *ImportKeyRequest) build() (*messages.ImportKeyRequest, error) {
-	scopeSpecSet := r.securityProps != nil || r.primitiveProps != nil || r.additionalProps != nil
-	// TODO: Update once template ID is only optional
-	if r.templateID != "" && scopeSpecSet {
-		return nil, fmt.Errorf("only one of template ID or scope specification can be set")
+	if !r.scope.IsValid() {
+		return nil, fmt.Errorf("invalid scope: %v", r.scope)
+	}
+	if r.inner.Name == "" {
+		return nil, fmt.Errorf("key name must be set")
+	}
+	if r.templateID == "" {
+		return nil, fmt.Errorf("template ID must be set for import key request")
 	}
 	if r.inner.Format == types.KeyFormat_KEY_FORMAT_WRAPPED && r.inner.UnwrappingKeyName == "" {
 		return nil, fmt.Errorf("unwrapping key name must be set when format is KEY_FORMAT_WRAPPED")
@@ -735,20 +727,16 @@ func (r *ImportKeyRequest) build() (*messages.ImportKeyRequest, error) {
 	if r.inner.Format != types.KeyFormat_KEY_FORMAT_WRAPPED && r.inner.UnwrappingKeyName != "" {
 		return nil, fmt.Errorf("unwrapping key name should not be set when format is not KEY_FORMAT_WRAPPED")
 	}
-	if r.templateID != "" {
-		r.inner.KeySpecification = &messages.ImportKeyRequest_TemplateId{
-			TemplateId: r.templateID,
-		}
-	} else {
-		// building scope specification works with nil properties, in case they are not set and
-		// only the scope is set
-		protoSpec, err := buildProtoScopeSpec(r.scope, r.securityProps, r.primitiveProps, r.additionalProps)
-		if err != nil {
-			return nil, fmt.Errorf("error when converting request to proto: %w", err)
-		}
-		r.inner.KeySpecification = &messages.ImportKeyRequest_ScopeSpec{
-			ScopeSpec: protoSpec,
-		}
-	}
+
+	r.inner.TemplateId = r.templateID
+	// No scope specification allowed for import key request
+	// // building scope specification works with nil properties, in case they are not set and
+	// // only the scope is set
+	// protoSpec, err := buildProtoScopeSpec(r.scope, r.securityProps, r.primitiveProps, r.additionalProps)
+	// if err != nil {
+	// 	return nil, fmt.Errorf("error when converting request to proto: %w", err)
+	// }
+	// r.inner.ScopeSpec = protoSpec
+
 	return r.inner, nil
 }

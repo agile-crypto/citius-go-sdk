@@ -3,7 +3,7 @@ package streamingcrypto
 import (
 	"context"
 
-	"github.ibm.com/citius/go-sdk/gen/go/messages"
+	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
 )
 
 // ── EncryptSession ────────────────────────────────────────────────────────────
@@ -37,7 +37,7 @@ type DecryptSession struct {
 
 func (s *DecryptSession) Update(ctx context.Context, chunk []byte) (*messages.DecryptUpdateResponse, error) {
 	return s.client.grpc.DecryptUpdate(ctx, &messages.DecryptUpdateRequest{
-		OperationId:    s.operationId,
+		OperationId:     s.operationId,
 		CiphertextChunk: chunk,
 	})
 }

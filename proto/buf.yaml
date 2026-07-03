@@ -12,6 +12,8 @@ lint:
     # Allow legacy imports from google/api and google/protobuf
     - IMPORT_USED
     - PACKAGE_DIRECTORY_MATCH
+    - PACKAGE_SAME_DIRECTORY
+    - PACKAGE_SAME_GO_PACKAGE
 build:
   excludes:
     - google

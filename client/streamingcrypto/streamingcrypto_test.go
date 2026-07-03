@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.ibm.com/citius/go-sdk/client/config"
-	"github.ibm.com/citius/go-sdk/gen/go/messages"
-	"github.ibm.com/citius/go-sdk/gen/go/services"
-	"github.ibm.com/citius/go-sdk/gen/go/types"
+	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
+	"github.ibm.com/citius/go-sdk/gen/go/api/services"
+	"github.ibm.com/citius/go-sdk/gen/go/api/types"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -524,12 +524,11 @@ func TestNewDigestSession(t *testing.T) {
 				assert.Equal(t, tt.wantOpId, got.OperationId)
 			}
 			if tt.wantTemplateId != "" {
-				sel, ok := got.AlgorithmSelection.(*messages.DigestInitRequest_TemplateId)
-				require.True(t, ok)
-				assert.Equal(t, tt.wantTemplateId, sel.TemplateId)
+				assert.NotNil(t, got.TemplateId)
+				assert.Equal(t, tt.wantTemplateId, *got.TemplateId)
 			}
 			if tt.wantScopeSpecSet {
-				assert.NotNil(t, got.AlgorithmSelection)
+				assert.NotNil(t, got.ScopeSpec)
 			}
 			assert.Equal(t, tt.wantPolicyName, got.PolicyName)
 		})
@@ -571,12 +570,11 @@ func TestNewXofSession(t *testing.T) {
 			got := lastReq[*messages.XofInitRequest](mock)
 			assert.Equal(t, tt.wantOutputLen, got.OutputLengthBytes)
 			if tt.wantTemplateId != "" {
-				sel, ok := got.AlgorithmSelection.(*messages.XofInitRequest_TemplateId)
-				require.True(t, ok)
-				assert.Equal(t, tt.wantTemplateId, sel.TemplateId)
+				assert.NotNil(t, got.TemplateId)
+				assert.Equal(t, tt.wantTemplateId, *got.TemplateId)
 			}
 			if tt.wantScopeSpecSet {
-				assert.NotNil(t, got.AlgorithmSelection)
+				assert.NotNil(t, got.ScopeSpec)
 			}
 		})
 	}

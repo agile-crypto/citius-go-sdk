@@ -6,7 +6,7 @@ import (
 	"github.ibm.com/citius/go-sdk/client/auth"
 	"github.ibm.com/citius/go-sdk/client/config"
 	"github.ibm.com/citius/go-sdk/client/internal/dial"
-	"github.ibm.com/citius/go-sdk/gen/go/services"
+	"github.ibm.com/citius/go-sdk/gen/go/api/services"
 	"google.golang.org/grpc"
 )
 

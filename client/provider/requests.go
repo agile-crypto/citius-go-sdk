@@ -1,8 +1,8 @@
 package provider
 
 import (
-	"github.ibm.com/citius/go-sdk/gen/go/services"
-	"github.ibm.com/citius/go-sdk/gen/go/types"
+	"github.ibm.com/citius/go-sdk/gen/go/api/services"
+	"github.ibm.com/citius/go-sdk/gen/go/api/types"
 )
 
 // ── ListProviders ─────────────────────────────────────────────────────────────
@@ -112,7 +112,9 @@ func NewUpdateProviderInstanceRequest(instance *types.ProviderInstance) *UpdateP
 	return &UpdateProviderInstanceRequest{inner: &services.UpdateProviderInstanceRequest{Instance: instance}}
 }
 
-func (r *UpdateProviderInstanceRequest) build() *services.UpdateProviderInstanceRequest { return r.inner }
+func (r *UpdateProviderInstanceRequest) build() *services.UpdateProviderInstanceRequest {
+	return r.inner
+}
 
 // ── DeleteProviderInstance ────────────────────────────────────────────────────
 
@@ -124,7 +126,9 @@ func NewDeleteProviderInstanceRequest(instanceId string) *DeleteProviderInstance
 	return &DeleteProviderInstanceRequest{inner: &services.DeleteProviderInstanceRequest{InstanceId: instanceId}}
 }
 
-func (r *DeleteProviderInstanceRequest) build() *services.DeleteProviderInstanceRequest { return r.inner }
+func (r *DeleteProviderInstanceRequest) build() *services.DeleteProviderInstanceRequest {
+	return r.inner
+}
 
 // ── MatchProviders ────────────────────────────────────────────────────────────
 

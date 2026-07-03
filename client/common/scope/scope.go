@@ -1,6 +1,6 @@
 package scope
 
-import "github.ibm.com/citius/go-sdk/gen/go/types"
+import "github.ibm.com/citius/go-sdk/gen/go/api/types"
 
 // Scope is the SDK-level type for the operational variant of a cryptographic primitive.
 // Each constant identifies a distinct caller interface: the set of parameters the caller
