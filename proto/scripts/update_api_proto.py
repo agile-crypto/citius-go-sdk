@@ -428,7 +428,7 @@ def run_continue(proto_packages: list[str], tmp_dir: Path) -> None:
     ok, err = step_lint(API_DIR)
     if ok:
         step_cleanup(tmp_dir)
-        print('\nDone: proto/api is up to date.')
+        print('Done: proto/api is up to date.')
     else:
         print(err)
         print('\nbuf lint still fails. Fix the issues and run --continue again.')
