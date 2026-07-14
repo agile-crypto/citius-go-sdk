@@ -48,7 +48,9 @@ func buildCredentials(cfg *config.TLSConfig) (credentials.TransportCredentials, 
 	if cfg.Insecure {
 		return insecure.NewCredentials(), nil
 	}
-
+	if cfg.ServerName == "" {
+		return nil, fmt.Errorf("dial: TLS server name is required; set TLS.ServerName in config")
+	}
 	tlsCfg := &tls.Config{}
 
 	switch cfg.MinVersion {
