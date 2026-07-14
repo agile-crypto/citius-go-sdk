@@ -84,6 +84,11 @@ func TestLoad(t *testing.T) {
 			path:    "testdata/nonexistent.yaml",
 			wantErr: true,
 		},
+		{
+			name:    "invalid_service",
+			path:    "testdata/invalid_service_name.yaml",
+			wantErr: true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -177,14 +182,21 @@ func TestResolve(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			svc, err := cfg.Resolve(context.Background(), tt.override)
+			// Also resolve from file
+			svc0, err0 := ResolveConfigFromFile(context.Background(), "testdata/full.yaml", tt.override)
 			if tt.wantErr {
 				assert.Error(t, err)
 				assert.Nil(t, svc)
+				assert.Error(t, err0)
+				assert.Nil(t, svc0)
 				return
 			}
 			require.NoError(t, err)
 			require.NotNil(t, svc)
 			tt.check(t, svc)
+			require.NoError(t, err0)
+			require.NotNil(t, svc0)
+			tt.check(t, svc0)
 		})
 	}
 }
@@ -238,7 +250,7 @@ func TestResolve_PartialConfig(t *testing.T) {
 	}
 }
 
-func TestResolve_WithTokenSource(t *testing.T) {
+func TestResolveTokenProvider_WithTokenSource(t *testing.T) {
 
 	tests := []struct {
 		name               string
@@ -295,5 +307,80 @@ func TestResolve_WithTokenSource(t *testing.T) {
 				tt.checkTokenProvider(t, tokenProvider)
 			}
 		})
+	}
+}
+
+func TestResolveTokenProvider_AuthEnabled(t *testing.T) {
+	tc := []struct {
+		name          string
+		tokenSource   string
+		staticToken   string
+		expectedToken string
+		wantErr       bool
+	}{
+		{
+			name:    "missing_token",
+			wantErr: true,
+		},
+		{
+			name:        "invalid_token_source",
+			tokenSource: "invalid_path.token",
+			wantErr:     true,
+		},
+	}
+	for _, tt := range tc {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := ServiceConfig{
+				Endpoint: "localhost:5000",
+				TLS: TLSConfig{
+					Insecure: true,
+				},
+				Auth: AuthConfig{
+					Enabled:     true,
+					TokenSource: tt.tokenSource,
+				},
+			}
+			tokenProvider, err := cfg.ResolveTokenProvider()
+			if tt.wantErr {
+				require.Error(t, err)
+				require.Nil(t, tokenProvider)
+			} else {
+				ctx := context.Background()
+				require.NoError(t, err)
+				tok, err := tokenProvider.Token(ctx)
+				require.NoError(t, err)
+				require.Equal(t, tt.expectedToken, tok)
+			}
+		})
+	}
+}
+
+func TestService_String(t *testing.T) {
+	for svc := range serviceMax {
+		if svc == ServiceUnknown {
+			require.Equal(t, ServiceUnknownString, svc.String())
+		} else {
+			s, ok := servicesName[svc]
+			require.True(t, ok)
+			require.Equal(t, s, svc.String())
+		}
+	}
+}
+
+func TestService_Parse_UnknownServiceReturnsError(t *testing.T) {
+	var svc Service
+	err := svc.Parse("unknown_service")
+	require.Error(t, err)
+}
+
+func TestService_StringAndParseAreConsistent(t *testing.T) {
+	for svc := range serviceMax {
+		if svc != ServiceUnknown {
+			s := svc.String()
+			var parsedSvc Service
+			err := parsedSvc.Parse(s)
+			require.NoError(t, err)
+			require.Equal(t, svc, parsedSvc)
+		}
 	}
 }

@@ -12,6 +12,8 @@ import (
 
 type Service int
 
+const ServiceUnknownString string = "unknown"
+
 const (
 	ServiceUnknown Service = iota
 	ServiceKeyManagement
@@ -21,48 +23,43 @@ const (
 	ServiceKeyEstablishment
 	ServiceProvider
 	ServiceStreamingCrypto
+
+	serviceMax
 )
 
-func (s Service) String() string {
-	switch s {
-	case ServiceKeyManagement:
-		return "key_management"
-	case ServiceCrypto:
-		return "crypto"
-	case ServiceCryptoPolicy:
-		return "crypto_policy"
-	case ServiceDiscovery:
-		return "discovery"
-	case ServiceKeyEstablishment:
-		return "key_establishment"
-	case ServiceProvider:
-		return "provider"
-	case ServiceStreamingCrypto:
-		return "streaming_crypto"
-	default:
-		return fmt.Sprintf("unknown(%d)", s)
+var servicesName map[Service]string = map[Service]string{
+	ServiceKeyManagement:    "key_management",
+	ServiceCrypto:           "crypto",
+	ServiceCryptoPolicy:     "crypto_policy",
+	ServiceDiscovery:        "discovery",
+	ServiceKeyEstablishment: "key_establishment",
+	ServiceProvider:         "provider",
+	ServiceStreamingCrypto:  "streaming_crypto",
+}
+
+// Holds mapping string -> Service
+var servicesValue map[string]Service = func() map[string]Service {
+	res := make(map[string]Service, len(servicesName))
+	for s, name := range servicesName {
+		res[name] = s
 	}
+	return res
+}()
+
+func (s Service) String() string {
+	str, ok := servicesName[s]
+	if !ok {
+		return ServiceUnknownString
+	}
+	return str
 }
 
 func (s *Service) Parse(str string) error {
-	switch str {
-	case "key_management":
-		*s = ServiceKeyManagement
-	case "crypto":
-		*s = ServiceCrypto
-	case "crypto_policy":
-		*s = ServiceCryptoPolicy
-	case "discovery":
-		*s = ServiceDiscovery
-	case "key_establishment":
-		*s = ServiceKeyEstablishment
-	case "provider":
-		*s = ServiceProvider
-	case "streaming_crypto":
-		*s = ServiceStreamingCrypto
-	default:
+	svc, ok := servicesValue[str]
+	if !ok {
 		return fmt.Errorf("unknown service name %q", str)
 	}
+	*s = svc
 	return nil
 }
 
@@ -186,6 +183,7 @@ func (sdk *Config) Resolve(ctx context.Context, service Service) (*ServiceConfig
 	return &svcCfg, nil
 }
 
+// ResolveTokenProvider returns the instance of [auth.TokenProvider] described by the configuration.
 func (cfg *ServiceConfig) ResolveTokenProvider() (auth.TokenProvider, error) {
 	const op = "config.(ServiceConfig).ResolveTokenProvider"
 	var tokenProvider auth.TokenProvider = nil
