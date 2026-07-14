@@ -25,19 +25,16 @@ var (
 var ctx context.Context = context.Background()
 
 func initServices(cfg *config.ServiceConfig) {
-	tokenProvider, err := cfg.ResolveTokenProvider()
-	if err != nil {
-		log.Fatalf("failed to resolve token provider: %v", err)
-	}
-	cryptoClient, err = crypto.NewClientFromConfig(ctx, cfg, tokenProvider)
+	var err error
+	cryptoClient, err = crypto.NewClientFromConfig(ctx, cfg)
 	if err != nil {
 		log.Fatalf("failed to create crypto client: %v", err)
 	}
-	kmClient, err = keymanagement.NewClientFromConfig(ctx, cfg, tokenProvider)
+	kmClient, err = keymanagement.NewClientFromConfig(ctx, cfg)
 	if err != nil {
 		log.Fatalf("failed to create key management client: %v", err)
 	}
-	policyClient, err = cryptopolicy.NewClientFromConfig(ctx, cfg, tokenProvider)
+	policyClient, err = cryptopolicy.NewClientFromConfig(ctx, cfg)
 	if err != nil {
 		log.Fatalf("failed to create crypto policy client: %v", err)
 	}
@@ -90,7 +87,7 @@ func buildTLSConfig(tlsServerName string, tlsCACertFile string) *config.TLSConfi
 	return &config.TLSConfig{
 		Insecure:   false,
 		ServerName: tlsServerName,
-		MinVersion: string(config.TLS12),
+		MinVersion: config.TLSVersion1_2,
 		CACert:     tlsCACertFile,
 	}
 }

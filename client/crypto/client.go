@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	"github.ibm.com/citius/go-sdk/client/auth"
 	"github.ibm.com/citius/go-sdk/client/config"
 	"github.ibm.com/citius/go-sdk/client/internal/dial"
 	"github.ibm.com/citius/go-sdk/client/internal/errors"
@@ -29,11 +28,7 @@ func NewClientFromConfigFile(ctx context.Context, path string) (*Client, error) 
 	if err != nil {
 		return nil, errors.Wrap(op, err)
 	}
-	tokenProvider, err := cfg.ResolveTokenProvider()
-	if err != nil {
-		return nil, errors.Wrap(op, err)
-	}
-	client, err := NewClientFromConfig(ctx, cfg, tokenProvider)
+	client, err := NewClientFromConfig(ctx, cfg)
 	if err != nil {
 		return nil, errors.Wrap(op, err)
 	}
@@ -41,9 +36,9 @@ func NewClientFromConfigFile(ctx context.Context, path string) (*Client, error) 
 }
 
 // NewClientFromConfig constructs a Client from a resolved service config.
-func NewClientFromConfig(ctx context.Context, cfg *config.ServiceConfig, tokenProvider auth.TokenProvider) (*Client, error) {
+func NewClientFromConfig(ctx context.Context, cfg *config.ServiceConfig) (*Client, error) {
 	const op = "crypto.NewClientFromConfig"
-	conn, err := dial.Connect(cfg, tokenProvider)
+	conn, err := dial.Connect(cfg)
 	if err != nil {
 		return nil, errors.Wrap(op, err)
 	}

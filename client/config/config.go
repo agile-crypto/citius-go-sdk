@@ -10,8 +10,11 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// Service represents a service name in the SDK configuration.
+// It is used to identify which service's configuration to resolve from the SDK config file.
 type Service int
 
+// ServiceUnknownString is the string representation of an unknown service.
 const ServiceUnknownString string = "unknown"
 
 const (
@@ -46,6 +49,7 @@ var servicesValue map[string]Service = func() map[string]Service {
 	return res
 }()
 
+// String returns the string representation of the Service.
 func (s Service) String() string {
 	str, ok := servicesName[s]
 	if !ok {
@@ -54,6 +58,8 @@ func (s Service) String() string {
 	return str
 }
 
+// Parse sets the Service value based on the provided string representation.
+// Returns an error if the string does not correspond to a known service.
 func (s *Service) Parse(str string) error {
 	svc, ok := servicesValue[str]
 	if !ok {
@@ -106,11 +112,13 @@ type ServiceConfigOverride struct {
 	Timeout  string      `yaml:"timeout"`
 }
 
+// TLSVersion represents the version of TLS to use for secure connections.
 type TLSVersion string
 
 const (
-	TLS12 TLSVersion = "1.2"
-	TLS13 TLSVersion = "1.3"
+	TLSVersionUnspecified TLSVersion = ""
+	TLSVersion1_2         TLSVersion = "1.2"
+	TLSVersion1_3         TLSVersion = "1.3"
 )
 
 // TLSConfig holds TLS transport configuration.
@@ -122,9 +130,9 @@ type TLSConfig struct {
 	ClientCert string `yaml:"client_cert"`
 	ClientKey  string `yaml:"client_key"`
 	// Insecure disables server certificate verification. Development only.
-	Insecure   bool   `yaml:"insecure"`
-	ServerName string `yaml:"server_name"`
-	MinVersion string `yaml:"min_version"`
+	Insecure   bool       `yaml:"insecure"`
+	ServerName string     `yaml:"server_name"`
+	MinVersion TLSVersion `yaml:"min_version"`
 }
 
 // AuthConfig controls whether and how requests are authenticated.

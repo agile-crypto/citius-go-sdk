@@ -16,9 +16,8 @@ import (
 )
 
 // Connect builds a grpc.ClientConn from a resolved service config.
-// If tokenProvider is non-nil it is used for auth; otherwise, if cfg.Auth.Enabled
-// a StaticToken is created from cfg.Auth.Token.
-func Connect(cfg *config.ServiceConfig, tokenProvider auth.TokenProvider) (*grpc.ClientConn, error) {
+// The auth token provider is built from the config, if auth is enabled.
+func Connect(cfg *config.ServiceConfig) (*grpc.ClientConn, error) {
 	if cfg == nil {
 		return nil, fmt.Errorf("dial: service is not configured")
 	}
@@ -33,9 +32,12 @@ func Connect(cfg *config.ServiceConfig, tokenProvider auth.TokenProvider) (*grpc
 	opts = append(opts, grpc.WithTransportCredentials(creds))
 
 	// Auth interceptor
-	provider := resolveTokenProvider(cfg, tokenProvider)
-	if provider != nil {
-		opts = append(opts, grpc.WithUnaryInterceptor(auth.UnaryInterceptor(provider)))
+	tokenProvider, err := cfg.ResolveTokenProvider()
+	if err != nil {
+		return nil, fmt.Errorf("dial: resolve token provider: %w", err)
+	}
+	if tokenProvider != nil {
+		opts = append(opts, grpc.WithUnaryInterceptor(auth.UnaryInterceptor(tokenProvider)))
 	}
 
 	// Per-call timeout via context; connection-level timeout is handled by callers.
@@ -54,13 +56,15 @@ func buildCredentials(cfg *config.TLSConfig) (credentials.TransportCredentials, 
 	tlsCfg := &tls.Config{}
 
 	switch cfg.MinVersion {
-	case string(config.TLS12):
+	case config.TLSVersion1_2:
 		tlsCfg.MinVersion = tls.VersionTLS12
-	case string(config.TLS13):
+	case config.TLSVersion1_3:
 		tlsCfg.MinVersion = tls.VersionTLS13
-	default:
-		// Default to TLS 1.2 if not specified or unrecognized.
+	case config.TLSVersionUnspecified:
+		// Default to TLS 1.2 if not specified.
 		tlsCfg.MinVersion = tls.VersionTLS12
+	default:
+		return nil, fmt.Errorf("dial: unsupported TLS version %q; must be one of %q, %q", cfg.MinVersion, config.TLSVersion1_2, config.TLSVersion1_3)
 	}
 
 	if cfg.CACert != "" {

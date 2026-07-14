@@ -5,6 +5,8 @@ default:
     client_cert: "/etc/certs/client.pem"
     client_key: "/etc/certs/client.key"
     insecure: false
+    server_name: "default.example.com"
+    min_version: "1.3"
   auth:
     enabled: true
     static_token: "default-token"

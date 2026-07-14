@@ -25,6 +25,8 @@ func TestLoad(t *testing.T) {
 				assert.Equal(t, "/etc/certs/ca.pem", cfg.Default.TLS.CACert)
 				assert.Equal(t, "/etc/certs/client.pem", cfg.Default.TLS.ClientCert)
 				assert.Equal(t, "/etc/certs/client.key", cfg.Default.TLS.ClientKey)
+				assert.Equal(t, "default.example.com", cfg.Default.TLS.ServerName)
+				assert.Equal(t, TLSVersion1_3, cfg.Default.TLS.MinVersion)
 				assert.False(t, cfg.Default.TLS.Insecure)
 				assert.True(t, cfg.Default.Auth.Enabled)
 				assert.Equal(t, "default-token", cfg.Default.Auth.StaticToken)
