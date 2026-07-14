@@ -13,7 +13,7 @@ func metadataFromProto(m *messages.OperationMetadata) *Metadata {
 
 // ── EncryptResponse ───────────────────────────────────────────────────────────
 
-// EncryptResponse wraps the proto EncryptResponse with no external proto dependencies.
+// EncryptResponse contains the ciphertext and metadata returned by the provider after a successful encryption operation.
 type EncryptResponse struct {
 	inner *messages.EncryptResponse
 }
@@ -22,17 +22,20 @@ func newEncryptResponse(r *messages.EncryptResponse) *EncryptResponse {
 	return &EncryptResponse{inner: r}
 }
 
+// Ciphertext returns the ciphertext resulting from the encryption operation.
 func (r *EncryptResponse) Ciphertext() []byte {
 	return r.inner.Ciphertext
 }
 
+// Metadata returns the operation metadata produced by the provider,
+// including any system-generated parameters and user context.
 func (r *EncryptResponse) Metadata() *Metadata {
 	return metadataFromProto(r.inner.Metadata)
 }
 
 // ── DecryptResponse ───────────────────────────────────────────────────────────
 
-// DecryptResponse wraps the proto DecryptResponse with no external proto dependencies.
+// DecryptResponse contains the plaintext and metadata returned by the provider after a successful decryption operation.
 type DecryptResponse struct {
 	inner *messages.DecryptResponse
 }
@@ -41,17 +44,20 @@ func newDecryptResponse(r *messages.DecryptResponse) *DecryptResponse {
 	return &DecryptResponse{inner: r}
 }
 
+// Plaintext returns the plaintext resulting from the decryption operation.
 func (r *DecryptResponse) Plaintext() []byte {
 	return r.inner.Plaintext
 }
 
+// Metadata returns the operation metadata produced by the provider,
+// including any system-generated parameters and user context.
 func (r *DecryptResponse) Metadata() *Metadata {
 	return metadataFromProto(r.inner.Metadata)
 }
 
 // ── SignResponse ──────────────────────────────────────────────────────────────
 
-// SignResponse wraps the proto SignResponse with no external proto dependencies.
+// SignResponse contains the signature and metadata returned by the provider after a successful signing operation.
 type SignResponse struct {
 	inner *messages.SignResponse
 }
@@ -60,17 +66,20 @@ func newSignResponse(r *messages.SignResponse) *SignResponse {
 	return &SignResponse{inner: r}
 }
 
+// Signature returns the signature resulting from the signing operation.
 func (r *SignResponse) Signature() []byte {
 	return r.inner.Signature
 }
 
+// Metadata returns the operation metadata produced by the provider,
+// including any system-generated parameters and user context.
 func (r *SignResponse) Metadata() *Metadata {
 	return metadataFromProto(r.inner.Metadata)
 }
 
 // ── VerifyResponse ────────────────────────────────────────────────────────────
 
-// VerifyResponse wraps the proto VerifyResponse with no external proto dependencies.
+// VerifyResponse contains the verification result and metadata returned by the provider after a successful verification operation.
 type VerifyResponse struct {
 	inner *messages.VerifyResponse
 }
@@ -79,17 +88,20 @@ func newVerifyResponse(r *messages.VerifyResponse) *VerifyResponse {
 	return &VerifyResponse{inner: r}
 }
 
+// Valid reports whether the signature verified successfully.
 func (r *VerifyResponse) Valid() bool {
 	return r.inner.Valid
 }
 
+// Metadata returns the operation metadata produced by the provider,
+// including any system-generated parameters and user context.
 func (r *VerifyResponse) Metadata() *Metadata {
 	return metadataFromProto(r.inner.Metadata)
 }
 
 // ── DigestSignResponse ──────────────────────────────────────────────────────────────
 
-// DigestSignResponse wraps the proto DigestSignResponse with no external proto dependencies.
+// DigestSignResponse contains the signature and metadata returned by the provider after a successful digest signing operation.
 type DigestSignResponse struct {
 	inner *messages.DigestSignResponse
 }
@@ -98,17 +110,20 @@ func newDigestSignResponse(r *messages.DigestSignResponse) *DigestSignResponse {
 	return &DigestSignResponse{inner: r}
 }
 
+// Signature returns the signature resulting from the digest signing operation.
 func (r *DigestSignResponse) Signature() []byte {
 	return r.inner.Signature
 }
 
+// Metadata returns the operation metadata produced by the provider,
+// including any system-generated parameters and user context.
 func (r *DigestSignResponse) Metadata() *Metadata {
 	return metadataFromProto(r.inner.Metadata)
 }
 
 // ── DigestVerifyResponse ────────────────────────────────────────────────────────────
 
-// DigestVerifyResponse wraps the proto DigestVerifyResponse with no external proto dependencies.
+// DigestVerifyResponse contains the verification result and metadata returned by the provider after a successful digest verification operation.
 type DigestVerifyResponse struct {
 	inner *messages.DigestVerifyResponse
 }
@@ -117,17 +132,20 @@ func newDigestVerifyResponse(r *messages.DigestVerifyResponse) *DigestVerifyResp
 	return &DigestVerifyResponse{inner: r}
 }
 
+// Valid reports whether the digest signature verified successfully.
 func (r *DigestVerifyResponse) Valid() bool {
 	return r.inner.Valid
 }
 
+// Metadata returns the operation metadata produced by the provider,
+// including any system-generated parameters and user context.
 func (r *DigestVerifyResponse) Metadata() *Metadata {
 	return metadataFromProto(r.inner.Metadata)
 }
 
 // ── GenerateMACResponse ───────────────────────────────────────────────────────
 
-// GenerateMACResponse wraps the proto GenerateMACResponse with no external proto dependencies.
+// GenerateMACResponse contains the MAC and metadata returned by the provider after a successful MAC generation operation.
 type GenerateMACResponse struct {
 	inner *messages.GenerateMACResponse
 }
@@ -141,13 +159,15 @@ func (r *GenerateMACResponse) Mac() []byte {
 	return r.inner.Mac
 }
 
+// Metadata returns the operation metadata produced by the provider,
+// including any system-generated parameters and user context.
 func (r *GenerateMACResponse) Metadata() *Metadata {
 	return metadataFromProto(r.inner.Metadata)
 }
 
 // ── VerifyMACResponse ─────────────────────────────────────────────────────────
 
-// VerifyMACResponse wraps the proto VerifyMACResponse with no external proto dependencies.
+// VerifyMACResponse contains the verification result and metadata returned by the provider after a successful MAC verification operation.
 type VerifyMACResponse struct {
 	inner *messages.VerifyMACResponse
 }
@@ -161,13 +181,15 @@ func (r *VerifyMACResponse) Valid() bool {
 	return r.inner.Valid
 }
 
+// Metadata returns the operation metadata produced by the provider,
+// including any system-generated parameters and user context.
 func (r *VerifyMACResponse) Metadata() *Metadata {
 	return metadataFromProto(r.inner.Metadata)
 }
 
 // ── DigestResponse ────────────────────────────────────────────────────────────
 
-// DigestResponse wraps the proto DigestResponse with no external proto dependencies.
+// DigestResponse contains the computed hash digest and metadata returned by the provider after a successful digest operation.
 type DigestResponse struct {
 	inner *messages.DigestResponse
 }
@@ -181,13 +203,14 @@ func (r *DigestResponse) Digest() []byte {
 	return r.inner.Digest
 }
 
+// Metadata returns the operation metadata produced by the provider,
 func (r *DigestResponse) Metadata() *Metadata {
 	return metadataFromProto(r.inner.Metadata)
 }
 
 // ── XofResponse ───────────────────────────────────────────────────────────────
 
-// XofResponse wraps the proto XofResponse with no external proto dependencies.
+// XofResponse contains the computed XOF result and metadata returned by the provider after a successful XOF operation.
 type XofResponse struct {
 	inner *messages.XofResponse
 }
@@ -201,13 +224,14 @@ func (r *XofResponse) Output() []byte {
 	return r.inner.Output
 }
 
+// Metadata returns the operation metadata produced by the provider,
 func (r *XofResponse) Metadata() *Metadata {
 	return metadataFromProto(r.inner.Metadata)
 }
 
 // ── GenerateRandomResponse ────────────────────────────────────────────────────
 
-// GenerateRandomResponse wraps the proto GenerateRandomResponse with no external proto dependencies.
+// GenerateRandomResponse contains the cryptographically random bytes and metadata returned by the provider after a successful random byte generation operation.
 type GenerateRandomResponse struct {
 	inner *messages.GenerateRandomResponse
 }
@@ -226,13 +250,14 @@ func (r *GenerateRandomResponse) ProviderId() string {
 	return r.inner.ProviderId
 }
 
+// Metadata returns the operation metadata produced by the provider,
 func (r *GenerateRandomResponse) Metadata() *Metadata {
 	return metadataFromProto(r.inner.Metadata)
 }
 
 // ── SeedRandomResponse ────────────────────────────────────────────────────────
 
-// SeedRandomResponse wraps the proto SeedRandomResponse with no external proto dependencies.
+// SeedRandomResponse contains the result of the random seed operation and metadata returned by the provider after a successful random seed operation.
 type SeedRandomResponse struct {
 	inner *messages.SeedRandomResponse
 }
