@@ -157,6 +157,11 @@ func (c *Client) DeletePolicy(ctx context.Context, policyName string) (bool, err
 // List cryptographic policies, with optional filtering by name prefix and pagination support through page size and page token.
 // Returns the list of policy names, matching the optional name prefix filter if provided, along with a next page token if
 // there are more results to retrieve, and an error if the operation fails.
+//
+// Available options:
+//   - WithNamePrefix(string): Filters the policies by the specified name prefix.
+//   - WithPageSize(int32): Sets the maximum number of policies to return in a single response.
+//   - WithPageToken(string): Specifies the token for retrieving the results (next page of a previous result).
 func (c *Client) ListPolicies(ctx context.Context, opts ...Option) (*ListPoliciesResponse, error) {
 	opt := getOpts(opts...)
 	req := &messages.ListCryptoPoliciesRequest{

@@ -172,7 +172,7 @@ func vendorParamsToProto(vendor string, algorithmName string, opts ...Option) (*
 }
 
 // Sets vendor-specific parameters for encryption. If the algorithm is not vendor-specific, then
-// the vendor paramaters may be omitted (set to nil or empty). The algorithm name must be set and
+// the vendor parameters may be omitted (set to nil or empty). The algorithm name must be set and
 // must match the algorithm backed by the request's key.
 //
 // Available options:
@@ -363,7 +363,7 @@ func (r *SignRequest) WithContextParams(context []byte) *SignRequest {
 }
 
 // Sets vendor-specific parameters for signature. If the algorithm is not vendor-specific, then
-// the vendor paramaters may be omitted (set to nil or empty). The algorithm name must be set and
+// the vendor parameters may be omitted (set to nil or empty). The algorithm name must be set and
 // must match the algorithm backed by the request's key.
 //
 // Available options:
@@ -551,7 +551,7 @@ func (r *DigestSignRequest) WithContextParams(context []byte) *DigestSignRequest
 }
 
 // Sets vendor-specific parameters for signature. If the algorithm is not vendor-specific, then
-// the vendor paramaters may be omitted (set to nil or empty). The algorithm name must be set and
+// the vendor parameters may be omitted (set to nil or empty). The algorithm name must be set and
 // must match the algorithm backed by the request's key.
 //
 // Available options:
@@ -739,7 +739,7 @@ func (r *GenerateMACRequest) WithContextParams(context []byte) *GenerateMACReque
 }
 
 // Sets vendor-specific parameters for MAC signature. If the algorithm is not vendor-specific, then
-// the vendor paramaters may be omitted (set to nil or empty). The algorithm name must be set and
+// the vendor parameters may be omitted (set to nil or empty). The algorithm name must be set and
 // must match the algorithm backed by the request's key.
 //
 // Available options:
