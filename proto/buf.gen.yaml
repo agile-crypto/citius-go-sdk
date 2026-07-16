@@ -9,8 +9,3 @@ plugins:
     out: ../gen/go
     opt:
       - paths=source_relative
-  - plugin: buf.build/grpc-ecosystem/gateway:v2.26.0
-    out: ../gen/go
-    opt:
-      - paths=source_relative
-      - generate_unbound_methods=true
