@@ -36,8 +36,7 @@ func buildReqWithErr[T any](res T, requestType string, errs []error) (T, error) 
 
 // ── Encrypt ───────────────────────────────────────────────────────────────────
 
-// EncryptRequest builds an Encrypt request. Exactly one scope param With*Params
-// method must be called.
+// EncryptRequest builds a request for encryption.
 type EncryptRequest struct {
 	inner *messages.EncryptRequest
 	errs  []error
@@ -173,7 +172,7 @@ func vendorParamsToProto(vendor string, algorithmName string, opts ...Option) (*
 }
 
 // Sets vendor-specific parameters for encryption. If the algorithm is not vendor-specific, then
-// the vendor paramaters may be omitted (set to nil or empty). The algorithm name must be set and
+// the vendor parameters may be omitted (set to nil or empty). The algorithm name must be set and
 // must match the algorithm backed by the request's key.
 //
 // Available options:
@@ -205,15 +204,14 @@ func (r *EncryptRequest) build() (*messages.EncryptRequest, error) {
 
 // ── Decrypt ───────────────────────────────────────────────────────────────────
 
-// DecryptRequest builds a Decrypt request. Exactly one scope param With*Params
-// method must be called, matching the encryption scope.
+// DecryptRequest builds a request for decryption.
 type DecryptRequest struct {
 	inner *messages.DecryptRequest
 	errs  []error
 }
 
 // Creates a new [DecryptRequest] with the required parameters keyName, ciphertext, and metadata,
-// ready for performing an encryption operation without additional operational parameters.
+// ready for performing a decryption operation without additional operational parameters.
 //
 // Scope-specific operational parameters can be set with the With*Params methods on [DecryptRequest].
 // Only one scope-specific set of parameters can be set. If multiple are set, the
@@ -313,8 +311,7 @@ func (r *DecryptRequest) build() (*messages.DecryptRequest, error) {
 
 // ── Sign ──────────────────────────────────────────────────────────────────────
 
-// SignRequest builds a Sign request. Exactly one scope param With*Params method must
-// be called.
+// SignRequest builds a request for signing.
 type SignRequest struct {
 	inner *messages.SignRequest
 	errs  []error
@@ -366,7 +363,7 @@ func (r *SignRequest) WithContextParams(context []byte) *SignRequest {
 }
 
 // Sets vendor-specific parameters for signature. If the algorithm is not vendor-specific, then
-// the vendor paramaters may be omitted (set to nil or empty). The algorithm name must be set and
+// the vendor parameters may be omitted (set to nil or empty). The algorithm name must be set and
 // must match the algorithm backed by the request's key.
 //
 // Available options:
@@ -399,8 +396,7 @@ func (r *SignRequest) build() (*messages.SignRequest, error) {
 
 // ── Verify ────────────────────────────────────────────────────────────────────
 
-// VerifyRequest builds a Verify request. Exactly one scope param With*Params method
-// must be called, matching the signing scope.
+// VerifyRequest builds a request for verification.
 type VerifyRequest struct {
 	inner *messages.VerifyRequest
 	errs  []error
@@ -487,8 +483,7 @@ func (r *VerifyRequest) build() (*messages.VerifyRequest, error) {
 
 // ── DigestSign ────────────────────────────────────────────────────────────────
 
-// DigestSignRequest builds a DigestSign request. Exactly one scope param
-// With* method must be called.
+// DigestSignRequest builds a request for digest signing.
 type DigestSignRequest struct {
 	inner *messages.DigestSignRequest
 	errs  []error
@@ -556,7 +551,7 @@ func (r *DigestSignRequest) WithContextParams(context []byte) *DigestSignRequest
 }
 
 // Sets vendor-specific parameters for signature. If the algorithm is not vendor-specific, then
-// the vendor paramaters may be omitted (set to nil or empty). The algorithm name must be set and
+// the vendor parameters may be omitted (set to nil or empty). The algorithm name must be set and
 // must match the algorithm backed by the request's key.
 //
 // Available options:
@@ -589,8 +584,7 @@ func (r *DigestSignRequest) build() (*messages.DigestSignRequest, error) {
 
 // ── DigestVerify ──────────────────────────────────────────────────────────────
 
-// DigestVerifyRequest builds a DigestVerify request. Exactly one scope param
-// With* method must be called.
+// DigestVerifyRequest builds a request for digest verification.
 type DigestVerifyRequest struct {
 	inner *messages.DigestVerifyRequest
 	errs  []error
@@ -690,8 +684,7 @@ func (r *DigestVerifyRequest) build() (*messages.DigestVerifyRequest, error) {
 
 // ── GenerateMAC ───────────────────────────────────────────────────────────────
 
-// GenerateMACRequest builds a GenerateMAC request. Exactly one scope param
-// With*Params method must be called.
+// GenerateMACRequest builds a request for generating a MAC.
 type GenerateMACRequest struct {
 	inner *messages.GenerateMACRequest
 	errs  []error
@@ -746,7 +739,7 @@ func (r *GenerateMACRequest) WithContextParams(context []byte) *GenerateMACReque
 }
 
 // Sets vendor-specific parameters for MAC signature. If the algorithm is not vendor-specific, then
-// the vendor paramaters may be omitted (set to nil or empty). The algorithm name must be set and
+// the vendor parameters may be omitted (set to nil or empty). The algorithm name must be set and
 // must match the algorithm backed by the request's key.
 //
 // Available options:
@@ -777,8 +770,7 @@ func (r *GenerateMACRequest) build() (*messages.GenerateMACRequest, error) {
 
 // ── VerifyMAC ─────────────────────────────────────────────────────────────────
 
-// VerifyMACRequest builds a VerifyMAC request. Exactly one scope param With*
-// method must be called, matching the MAC generation scope.
+// VerifyMACRequest builds a request for verification of a MAC.
 type VerifyMACRequest struct {
 	inner *messages.VerifyMACRequest
 	errs  []error

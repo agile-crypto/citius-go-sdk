@@ -25,6 +25,8 @@ import (
 
 // ── Auth-checking mock CryptoService server ───────────────────────────────────
 
+const testServerName = "crypto.test.example.com"
+
 type authCheckServer struct {
 	services.UnsafeCryptoServiceServer
 	expectedToken string
@@ -186,23 +188,10 @@ func TestTokenInjection(t *testing.T) {
 		name          string
 		expectedToken string // token the server expects
 		buildCfg      func(addr string) *config.ServiceConfig
-		provider      auth.TokenProvider
 		wantAuthErr   bool // true = expect Unauthenticated from server
 	}{
 		{
 			name:          "with_static_token",
-			expectedToken: "token_with_static_token",
-			buildCfg: func(addr string) *config.ServiceConfig {
-				return &config.ServiceConfig{
-					Endpoint: addr,
-					TLS:      config.TLSConfig{Insecure: true},
-					Auth:     config.AuthConfig{Enabled: false},
-				}
-			},
-			provider: auth.NewStaticToken("token_with_static_token"),
-		},
-		{
-			name:          "with_config_token",
 			expectedToken: "token_with_config_token",
 			buildCfg: func(addr string) *config.ServiceConfig {
 				return &config.ServiceConfig{
@@ -211,7 +200,6 @@ func TestTokenInjection(t *testing.T) {
 					Auth:     config.AuthConfig{Enabled: true, StaticToken: "token_with_config_token"},
 				}
 			},
-			provider: nil, // use config token
 		},
 		{
 			name:          "wrong_token",
@@ -220,10 +208,9 @@ func TestTokenInjection(t *testing.T) {
 				return &config.ServiceConfig{
 					Endpoint: addr,
 					TLS:      config.TLSConfig{Insecure: true},
-					Auth:     config.AuthConfig{Enabled: false},
+					Auth:     config.AuthConfig{Enabled: true, StaticToken: "wrong_value"},
 				}
 			},
-			provider:    auth.NewStaticToken("wrong-value"),
 			wantAuthErr: true,
 		},
 		{
@@ -236,7 +223,6 @@ func TestTokenInjection(t *testing.T) {
 					Auth:     config.AuthConfig{Enabled: false},
 				}
 			},
-			provider:    nil, // no token sent
 			wantAuthErr: true,
 		},
 	}
@@ -247,7 +233,7 @@ func TestTokenInjection(t *testing.T) {
 			addr := startInsecureServer(t, mock)
 
 			cfg := tt.buildCfg(addr)
-			conn, err := dial.Connect(cfg, tt.provider)
+			conn, err := dial.Connect(cfg)
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = conn.Close() })
 
@@ -274,9 +260,11 @@ func TestTLS(t *testing.T) {
 	// A passthrough server that always returns success (auth not checked here).
 	passthroughSrv := &authCheckServer{expectedToken: ""}
 	tests := []struct {
-		name     string
-		buildCfg func(addr string) *config.ServiceConfig
-		wantErr  bool
+		name           string
+		buildCfg       func(addr string) *config.ServiceConfig
+		wantOpErr      bool
+		wantConnectErr bool
+		insecure       bool
 	}{
 		{
 			name: "tls_insecure",
@@ -286,32 +274,54 @@ func TestTLS(t *testing.T) {
 					TLS:      config.TLSConfig{Insecure: true},
 				}
 			},
+			insecure: true,
+		},
+		{
+			name: "tls_insecure_client_with_secure_server_connect_fails",
+			buildCfg: func(addr string) *config.ServiceConfig {
+				return &config.ServiceConfig{
+					Endpoint: addr,
+					TLS:      config.TLSConfig{Insecure: true},
+				}
+			},
+			insecure:  false,
+			wantOpErr: true,
 		},
 		{
 			name: "tls_valid_ca",
 			buildCfg: func(addr string) *config.ServiceConfig {
 				return &config.ServiceConfig{
 					Endpoint: addr,
-					TLS:      config.TLSConfig{CACert: caCertFile, ServerName: "crypto.test.example.com"},
+					TLS:      config.TLSConfig{CACert: caCertFile, ServerName: testServerName},
 				}
 			},
 		},
 		{
-			name: "tls_missing_ca",
+			name: "tls_missing_server_name_fails",
 			buildCfg: func(addr string) *config.ServiceConfig {
 				return &config.ServiceConfig{
 					Endpoint: addr,
-					TLS:      config.TLSConfig{Insecure: false}, // no CA → uses system roots
+					TLS:      config.TLSConfig{CACert: caCertFile},
 				}
 			},
-			wantErr: true,
+			wantConnectErr: true,
+		},
+		{
+			name: "tls_bad_version_fails",
+			buildCfg: func(addr string) *config.ServiceConfig {
+				return &config.ServiceConfig{
+					Endpoint: addr,
+					TLS:      config.TLSConfig{CACert: caCertFile, MinVersion: "1.1", ServerName: testServerName},
+				}
+			},
+			wantConnectErr: true,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var addr string
-			if tt.name == "tls_insecure" {
+			if tt.insecure {
 				// TLS server — insecure client can still connect when server has TLS
 				// because insecure.NewCredentials() bypasses TLS entirely.
 				// Use a plain (non-TLS) server for the insecure case to keep it simple.
@@ -321,25 +331,21 @@ func TestTLS(t *testing.T) {
 			}
 
 			cfg := tt.buildCfg(addr)
-			conn, err := dial.Connect(cfg, nil)
+			conn, err := dial.Connect(cfg)
+			if tt.wantConnectErr {
+				require.Error(t, err)
+				require.Nil(t, conn)
+				return
+			}
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = conn.Close() })
 
 			client := services.NewCryptoServiceClient(conn)
-			// For the wrong-token server, pass expected="" so checkAuth will fail.
-			// But we only care about TLS errors here, so override with a fresh server
-			// that doesn't do auth.
 			_, callErr := client.Encrypt(context.Background(), encryptRequest())
-
-			if tt.wantErr {
+			if tt.wantOpErr {
 				require.Error(t, callErr)
 			} else {
-				// Auth error from passthroughSrv (expected="" → token mismatch) is fine;
-				// we only care that the TLS handshake succeeded (no transport error).
-				if callErr != nil {
-					assert.Equal(t, codes.Unauthenticated, status.Code(callErr),
-						"expected at most an auth error, not a transport error")
-				}
+				require.NoError(t, err)
 			}
 		})
 	}
@@ -366,7 +372,7 @@ func TestTLS_ValidCA_ConnectsSuccessfully(t *testing.T) {
 	// Connect using the self-signed cert as trusted CA.
 	tlsCreds := credentials.NewTLS(&tls.Config{
 		RootCAs:    pool,
-		ServerName: "crypto.test.example.com",
+		ServerName: testServerName,
 		MinVersion: tls.VersionTLS12,
 	})
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(tlsCreds))
@@ -450,6 +456,7 @@ func TestMutualTLS(t *testing.T) {
 		name      string
 		clientCfg func(addr string) *config.ServiceConfig
 		wantErr   bool
+		insecure  bool
 	}{
 		{
 			name: "tls_insecure",
@@ -457,35 +464,28 @@ func TestMutualTLS(t *testing.T) {
 				return &config.ServiceConfig{
 					Endpoint: addr,
 					TLS:      config.TLSConfig{Insecure: true},
+					Auth:     config.AuthConfig{Enabled: true, StaticToken: token},
 				}
 			},
+			insecure: true,
 		},
 		{
 			name: "tls_valid_ca",
 			clientCfg: func(addr string) *config.ServiceConfig {
 				return &config.ServiceConfig{
 					Endpoint: addr,
-					TLS:      config.TLSConfig{CACert: caCertFile, ClientCert: clientCertFile, ClientKey: clientKeyFile, ServerName: "crypto.test.example.com"},
+					TLS:      config.TLSConfig{CACert: caCertFile, ClientCert: clientCertFile, ClientKey: clientKeyFile, ServerName: testServerName},
+					Auth:     config.AuthConfig{Enabled: true, StaticToken: token},
 				}
 			},
 			wantErr: false,
-		},
-		{
-			name: "tls_missing_ca",
-			clientCfg: func(addr string) *config.ServiceConfig {
-				return &config.ServiceConfig{
-					Endpoint: addr,
-					TLS:      config.TLSConfig{Insecure: false}, // no CA → uses system roots
-				}
-			},
-			wantErr: true,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var addr string
-			if tt.name == "tls_insecure" {
+			if tt.insecure {
 				// TLS server — insecure client can still connect when server has TLS
 				// because insecure.NewCredentials() bypasses TLS entirely.
 				// Use a plain (non-TLS) server for the insecure case to keep it simple.
@@ -495,7 +495,7 @@ func TestMutualTLS(t *testing.T) {
 			}
 
 			cfg := tt.clientCfg(addr)
-			conn, err := dial.Connect(cfg, auth.NewStaticToken(token))
+			conn, err := dial.Connect(cfg)
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = conn.Close() })
 

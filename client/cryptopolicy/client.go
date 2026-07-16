@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.ibm.com/citius/go-sdk/client/auth"
 	"github.ibm.com/citius/go-sdk/client/config"
 	"github.ibm.com/citius/go-sdk/client/internal/dial"
 	"github.ibm.com/citius/go-sdk/client/internal/errors"
@@ -22,7 +21,7 @@ type Client struct {
 
 // NewClientFromConfigFile constructs a Client from a config file path.
 // The config file is expected to be in YAML format and contain the necessary
-// configuration for the crypto service.
+// configuration for the crypto policy service.
 // The file path is taken as is and is not modified (e.g. no base path is added).
 func NewClientFromConfigFile(ctx context.Context, path string) (*Client, error) {
 	const op = "cryptopolicy.NewClientFromConfigFile"
@@ -30,11 +29,7 @@ func NewClientFromConfigFile(ctx context.Context, path string) (*Client, error) 
 	if err != nil {
 		return nil, errors.Wrap(op, err)
 	}
-	tokenProvider, err := cfg.ResolveTokenProvider()
-	if err != nil {
-		return nil, errors.Wrap(op, err)
-	}
-	client, err := NewClientFromConfig(ctx, cfg, tokenProvider)
+	client, err := NewClientFromConfig(ctx, cfg)
 	if err != nil {
 		return nil, errors.Wrap(op, err)
 	}
@@ -42,9 +37,9 @@ func NewClientFromConfigFile(ctx context.Context, path string) (*Client, error) 
 }
 
 // NewClientFromConfig constructs a Client from a resolved service config.
-func NewClientFromConfig(ctx context.Context, cfg *config.ServiceConfig, tokenProvider auth.TokenProvider) (*Client, error) {
+func NewClientFromConfig(ctx context.Context, cfg *config.ServiceConfig) (*Client, error) {
 	const op = "cryptopolicy.NewClientFromConfig"
-	conn, err := dial.Connect(cfg, tokenProvider)
+	conn, err := dial.Connect(cfg)
 	if err != nil {
 		return nil, errors.Wrap(op, err)
 	}
@@ -162,6 +157,11 @@ func (c *Client) DeletePolicy(ctx context.Context, policyName string) (bool, err
 // List cryptographic policies, with optional filtering by name prefix and pagination support through page size and page token.
 // Returns the list of policy names, matching the optional name prefix filter if provided, along with a next page token if
 // there are more results to retrieve, and an error if the operation fails.
+//
+// Available options:
+//   - WithNamePrefix(string): Filters the policies by the specified name prefix.
+//   - WithPageSize(int32): Sets the maximum number of policies to return in a single response.
+//   - WithPageToken(string): Specifies the token for retrieving the results (next page of a previous result).
 func (c *Client) ListPolicies(ctx context.Context, opts ...Option) (*ListPoliciesResponse, error) {
 	opt := getOpts(opts...)
 	req := &messages.ListCryptoPoliciesRequest{

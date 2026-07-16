@@ -10,7 +10,12 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// Service represents a service name in the SDK configuration.
+// It is used to identify which service's configuration to resolve from the SDK config file.
 type Service int
+
+// ServiceUnknownString is the string representation of an unknown service.
+const ServiceUnknownString string = "unknown"
 
 const (
 	ServiceUnknown Service = iota
@@ -21,62 +26,63 @@ const (
 	ServiceKeyEstablishment
 	ServiceProvider
 	ServiceStreamingCrypto
+
+	serviceMax
 )
 
-func (s Service) String() string {
-	switch s {
-	case ServiceKeyManagement:
-		return "key_management"
-	case ServiceCrypto:
-		return "crypto"
-	case ServiceCryptoPolicy:
-		return "crypto_policy"
-	case ServiceDiscovery:
-		return "discovery"
-	case ServiceKeyEstablishment:
-		return "key_establishment"
-	case ServiceProvider:
-		return "provider"
-	case ServiceStreamingCrypto:
-		return "streaming_crypto"
-	default:
-		return fmt.Sprintf("unknown(%d)", s)
-	}
+var servicesName map[Service]string = map[Service]string{
+	ServiceKeyManagement:    "key_management",
+	ServiceCrypto:           "crypto",
+	ServiceCryptoPolicy:     "crypto_policy",
+	ServiceDiscovery:        "discovery",
+	ServiceKeyEstablishment: "key_establishment",
+	ServiceProvider:         "provider",
+	ServiceStreamingCrypto:  "streaming_crypto",
 }
 
+// Holds mapping string -> Service
+var servicesValue map[string]Service = func() map[string]Service {
+	res := make(map[string]Service, len(servicesName))
+	for s, name := range servicesName {
+		res[name] = s
+	}
+	return res
+}()
+
+// String returns the string representation of the Service.
+func (s Service) String() string {
+	str, ok := servicesName[s]
+	if !ok {
+		return ServiceUnknownString
+	}
+	return str
+}
+
+// Parse sets the Service value based on the provided string representation.
+// Returns an error if the string does not correspond to a known service.
 func (s *Service) Parse(str string) error {
-	switch str {
-	case "key_management":
-		*s = ServiceKeyManagement
-	case "crypto":
-		*s = ServiceCrypto
-	case "crypto_policy":
-		*s = ServiceCryptoPolicy
-	case "discovery":
-		*s = ServiceDiscovery
-	case "key_establishment":
-		*s = ServiceKeyEstablishment
-	case "provider":
-		*s = ServiceProvider
-	case "streaming_crypto":
-		*s = ServiceStreamingCrypto
-	default:
+	svc, ok := servicesValue[str]
+	if !ok {
 		return fmt.Errorf("unknown service name %q", str)
 	}
+	*s = svc
 	return nil
 }
 
-// Config holds the top-level Config configuration loaded from a YAML file.
+// Config holds the top-level configuration loaded from a YAML file.
 type Config struct {
-	Default   ServiceConfig                      `yaml:"default"`
-	Overrides map[Service]*ServiceConfigOverride `yaml:",inline"`
+	Default   ServiceConfig
+	Overrides map[Service]*ServiceConfigOverride
 }
 
+// configYAML is an intermediate struct used for unmarshaling the YAML configuration file, that
+// is then converted to the final [Config] struct.
 type configYAML struct {
 	Default   ServiceConfig                     `yaml:"default"`
 	Overrides map[string]*ServiceConfigOverride `yaml:",inline"`
 }
 
+// toConfig converts the intermediate [configYAML] struct to the final [Config] struct, resolving service names to [Service] values.
 func (c *configYAML) toConfig() (*Config, error) {
 	overrides := make(map[Service]*ServiceConfigOverride, len(c.Overrides))
 	for k, v := range c.Overrides {
@@ -109,11 +115,16 @@ type ServiceConfigOverride struct {
 	Timeout  string      `yaml:"timeout"`
 }
 
+// TLSVersion represents the version of TLS to use for secure connections.
 type TLSVersion string
 
 const (
-	TLS12 TLSVersion = "1.2"
-	TLS13 TLSVersion = "1.3"
+	// Unspecified means the default TLS version will be used
+	TLSVersionUnspecified TLSVersion = ""
+	// TLS 1.2
+	TLSVersion1_2 TLSVersion = "1.2"
+	// TLS 1.3
+	TLSVersion1_3 TLSVersion = "1.3"
 )
 
 // TLSConfig holds TLS transport configuration.
@@ -125,9 +136,9 @@ type TLSConfig struct {
 	ClientCert string `yaml:"client_cert"`
 	ClientKey  string `yaml:"client_key"`
 	// Insecure disables server certificate verification. Development only.
-	Insecure   bool   `yaml:"insecure"`
-	ServerName string `yaml:"server_name"`
-	MinVersion string `yaml:"min_version"`
+	Insecure   bool       `yaml:"insecure"`
+	ServerName string     `yaml:"server_name"`
+	MinVersion TLSVersion `yaml:"min_version"`
 }
 
 // AuthConfig controls whether and how requests are authenticated.
@@ -186,6 +197,7 @@ func (sdk *Config) Resolve(ctx context.Context, service Service) (*ServiceConfig
 	return &svcCfg, nil
 }
 
+// ResolveTokenProvider returns the instance of [auth.TokenProvider] described by the configuration.
 func (cfg *ServiceConfig) ResolveTokenProvider() (auth.TokenProvider, error) {
 	const op = "config.(ServiceConfig).ResolveTokenProvider"
 	var tokenProvider auth.TokenProvider = nil

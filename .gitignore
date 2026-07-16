@@ -1,6 +1,8 @@
 # Go mod related files
 go.sum
 
+citius.env
+
 # Generated code
 gen
 *.gen.go

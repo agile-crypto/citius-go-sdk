@@ -236,3 +236,11 @@ func (m *Metadata) GetSystemParamsJSON() ([]byte, error) {
 	}
 	return nil, fmt.Errorf("no provider output found in metadata")
 }
+
+func (m *Metadata) ToProto() *messages.OperationMetadata {
+	return m.inner
+}
+
+func (m *Metadata) FromProto(p *messages.OperationMetadata) {
+	m.inner = p
+}

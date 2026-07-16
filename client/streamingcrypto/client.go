@@ -3,7 +3,6 @@ package streamingcrypto
 import (
 	"context"
 
-	"github.ibm.com/citius/go-sdk/client/auth"
 	"github.ibm.com/citius/go-sdk/client/config"
 	"github.ibm.com/citius/go-sdk/client/internal/dial"
 	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
@@ -17,8 +16,8 @@ type Client struct {
 }
 
 // NewClientFromConfig constructs a Client from a resolved service config.
-func NewClientFromConfig(cfg *config.ServiceConfig, tokenProvider auth.TokenProvider) (*Client, error) {
-	conn, err := dial.Connect(cfg, tokenProvider)
+func NewClientFromConfig(cfg *config.ServiceConfig) (*Client, error) {
+	conn, err := dial.Connect(cfg)
 	if err != nil {
 		return nil, err
 	}

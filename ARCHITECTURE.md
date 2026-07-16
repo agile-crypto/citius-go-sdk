@@ -20,17 +20,17 @@ The SDK sits between application code and seven Citius gRPC services. The genera
 
 ```
 client/
-  config/            # YAML schema structs + Load/Resolve
-  auth/              # TokenProvider interface, StaticToken, UnaryInterceptor
+  config/            # YAML schema structs + Load/Resolve, ResolveConfigFromFile, ResolveTokenProvider
+  auth/              # TokenProvider interface, StaticToken, TokenSource, UnaryInterceptor
   internal/
     dial/            # gRPC connection factory (not importable outside the module)
-  keymanagement/     # client.go, requests.go
-  crypto/            # client.go, requests.go
-  cryptopolicy/      # client.go, requests.go
-  discovery/         # client.go, requests.go
-  keyestablishment/  # client.go, requests.go
-  provider/          # client.go, requests.go
-  streamingcrypto/   # client.go, requests.go, session.go
+  keymanagement/     # client, requests/responses
+  crypto/            # client, requests/responses, metadata
+  cryptopolicy/      # client, requests/responses
+  discovery/         # client, requests (old SDK-style with proto types exported, to be updated)
+  keyestablishment/  # client, requests (old SDK-style with proto types exported, to be updated)
+  provider/          # client, requests (old SDK-style with proto types exported, to be updated)
+  streamingcrypto/   # client, requests, session.go (old SDK-style with proto types exported, to be updated)
 
 gen/go/
   messages/          # protobuf request/response message types
@@ -47,44 +47,44 @@ gen/go/
 ### Structs
 
 ```go
-type SDK struct {
-    Default          Service          `yaml:"default"`
-    KeyManagement    *ServiceOverride `yaml:"key_management"`
-    Crypto           *ServiceOverride `yaml:"crypto"`
-    CryptoPolicy     *ServiceOverride `yaml:"crypto_policy"`
-    Discovery        *ServiceOverride `yaml:"discovery"`
-    KeyEstablishment *ServiceOverride `yaml:"key_establishment"`
-    Provider         *ServiceOverride `yaml:"provider"`
-    StreamingCrypto  *ServiceOverride `yaml:"streaming_crypto"`
+// Config holds the top-level configuration loaded from a YAML file.
+type Config struct {
+	Default   ServiceConfig
+	Overrides map[Service]*ServiceConfigOverride
 }
 
-type Service struct {
-    Endpoint string
-    TLS      TLSConfig
-    Auth     AuthConfig
-    Timeout  string
+// configYAML is an intermediate struct used for unmarshaling the YAML configuration file, that
+// is then converted to the final [Config] struct.
+type configYAML struct {
+	Default   ServiceConfig                     `yaml:"default"`
+	Overrides map[string]*ServiceConfigOverride `yaml:",inline"`
 }
 
-type ServiceOverride struct {
-    Endpoint string
-    TLS      *TLSConfig   // nil = inherit from default
-    Auth     *AuthConfig  // nil = inherit from default
-    Timeout  string
+// ServiceConfig is a fully resolved configuration for a single service.
+type ServiceConfig struct {
+	Endpoint string     `yaml:"endpoint"`
+	TLS      TLSConfig  `yaml:"tls"`
+	Auth     AuthConfig `yaml:"auth"`
+	Timeout  string     `yaml:"timeout"`
 }
+
+// ServiceConfigOverride holds per-service overrides on top of the default.
+// Fields left at their zero value inherit from the default.
+type ServiceConfigOverride struct {
+	Endpoint string      `yaml:"endpoint"`
+	TLS      *TLSConfig  `yaml:"tls"`
+	Auth     *AuthConfig `yaml:"auth"`
+	Timeout  string      `yaml:"timeout"`
+}
+
+// ResolveFromConfigFile reads a YAML config file at path and resolves the configuration for the given service.
+// Returns an error if the service is not configured or if the config file cannot be read or parsed.
+func ResolveConfigFromFile(ctx context.Context, path string, serviceName Service) (*ServiceConfig, error) {...}
+
+// ResolveTokenProvider returns the instance of [auth.TokenProvider] described by the configuration.
+func (cfg *ServiceConfig) ResolveTokenProvider() (auth.TokenProvider, error) {...}
+
 ```
-
-### Merge semantics
-
-`Resolve(override *ServiceOverride) *Service` applies this logic:
-
-1. Start from a copy of `Default`.
-2. If `override` is `nil` (service not declared in YAML), return `nil`.
-3. If `override.Endpoint` is non-empty, replace it.
-4. If `override.TLS` is non-nil, replace the whole TLS block.
-5. If `override.Auth` is non-nil, replace the whole auth block.
-6. If `override.Timeout` is non-empty, replace it.
-
-Callers guard against nil: `svc := cfg.Resolve(cfg.KeyManagement); if svc == nil { ... }`.
 
 ---
 

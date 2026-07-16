@@ -24,7 +24,6 @@ type EvaluatePolicyRequest struct {
 //     of the specified key.
 //   - the template ID and provider ID with [WithTemplateID] and [WithProviderID], in that case the (operation, template, provider) triplet
 //     is evaluated against the policy.
-//   - the scope specification with [WithScopeSpec], in that case the operation is evaluated against the policy with a hypothetical key
 //
 // No other options are available.
 func NewEvaluatePolicyRequest(policyName string, operation types.CryptoOperation) *EvaluatePolicyRequest {
