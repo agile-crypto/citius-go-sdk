@@ -1,3 +1,7 @@
+
+.PHONY: help
+.PHONY: sdk clean
+.PHONY: test test-race test-cover
 .PHONY: proto-update-api
 
 # Default goal: print help when `make` is run with no arguments.
@@ -14,9 +18,7 @@ help: ## Show this help (list all available targets)
 	     $(MAKEFILE_LIST)
 
 sdk: ## Generate the .pb.go files from the .proto files in proto/
-	@echo "Generating protobuf files..."
-	@cd proto && buf dep update && buf generate
-	@echo "Done"
+	./proto/build_proto.sh
 
 clean: ## Delete all the generated files in gen/
 	@echo "Cleaning generated files..."
