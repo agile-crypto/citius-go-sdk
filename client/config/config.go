@@ -69,17 +69,20 @@ func (s *Service) Parse(str string) error {
 	return nil
 }
 
-// Config holds the top-level Config configuration loaded from a YAML file.
+// Config holds the top-level configuration loaded from a YAML file.
 type Config struct {
-	Default   ServiceConfig                      `yaml:"default"`
-	Overrides map[Service]*ServiceConfigOverride `yaml:",inline"`
+	Default   ServiceConfig
+	Overrides map[Service]*ServiceConfigOverride
 }
 
+// configYAML is an intermediate struct used for unmarshaling the YAML configuration file, that
+// is then converted to the final [Config] struct.
 type configYAML struct {
 	Default   ServiceConfig                     `yaml:"default"`
 	Overrides map[string]*ServiceConfigOverride `yaml:",inline"`
 }
 
+// toConfig converts the intermediate [configYAML] struct to the final [Config] struct, resolving service names to [Service] values.
 func (c *configYAML) toConfig() (*Config, error) {
 	overrides := make(map[Service]*ServiceConfigOverride, len(c.Overrides))
 	for k, v := range c.Overrides {
@@ -116,9 +119,12 @@ type ServiceConfigOverride struct {
 type TLSVersion string
 
 const (
+	// Unspecified means the default TLS version will be used
 	TLSVersionUnspecified TLSVersion = ""
-	TLSVersion1_2         TLSVersion = "1.2"
-	TLSVersion1_3         TLSVersion = "1.3"
+	// TLS 1.2
+	TLSVersion1_2 TLSVersion = "1.2"
+	// TLS 1.3
+	TLSVersion1_3 TLSVersion = "1.3"
 )
 
 // TLSConfig holds TLS transport configuration.

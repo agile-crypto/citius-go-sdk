@@ -94,16 +94,6 @@ func buildCredentials(cfg *config.TLSConfig) (credentials.TransportCredentials, 
 	return credentials.NewTLS(tlsCfg), nil
 }
 
-func resolveTokenProvider(cfg *config.ServiceConfig, override auth.TokenProvider) auth.TokenProvider {
-	if override != nil {
-		return override
-	}
-	if cfg.Auth.Enabled && cfg.Auth.StaticToken != "" {
-		return auth.NewStaticToken(cfg.Auth.StaticToken)
-	}
-	return nil
-}
-
 func parseTimeout(s string) time.Duration {
 	if s == "" {
 		return 0
