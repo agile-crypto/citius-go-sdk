@@ -4,23 +4,24 @@ The Citius Go SDK provides idiomatic Go clients for the Citius cryptographic ser
 
 **Module:** `github.ibm.com/citius/go-sdk`
 
-See `examples/` for example use cases.
+---
+## Examples
 
-**Note**: Before running the examples, the Protocol Buffers types must be generated with `make sdk`. 
+Examples are available in the `examples/`folder.
 
 ---
 
 ## Services
 
-| Package | gRPC Service | Responsibility |
-|---|---|---|
-| `client/keymanagement` | `KeyManagementService` | Key lifecycle: create, read, list, delete, rotate, transform, migrate, import/export |
-| `client/crypto` | `CryptoService` | Encrypt, decrypt, sign, verify, MAC, digest, XOF, random generation |
-| `client/cryptopolicy` | `CryptoPolicyService` | Policy CRUD and evaluation (single and batch) |
-| `client/discovery` | `AlgorithmDiscoveryService` | Algorithm template and scope enumeration |
-| `client/keyestablishment` | `KeyEstablishmentService` | Key wrap/unwrap, derivation, key agreement, KEM encapsulation/decapsulation |
-| `client/provider` | `ProviderService` | Provider type catalog and provider instance registry |
-| `client/streamingcrypto` | `StreamingCryptoService` | Multi-part streaming and AEAD message operations |
+| Package                   | gRPC Service                | Responsibility                                                                       |
+| ------------------------- | --------------------------- | ------------------------------------------------------------------------------------ |
+| `client/keymanagement`    | `KeyManagementService`      | Key lifecycle: create, read, list, delete, rotate, transform, migrate, import/export |
+| `client/crypto`           | `CryptoService`             | Encrypt, decrypt, sign, verify, MAC, digest, XOF, random generation                  |
+| `client/cryptopolicy`     | `CryptoPolicyService`       | Policy CRUD and evaluation                                                           |
+| `client/discovery`        | `AlgorithmDiscoveryService` | Algorithm template and scope enumeration                                             |
+| `client/keyestablishment` | `KeyEstablishmentService`   | Key wrap/unwrap, derivation, key agreement, KEM encapsulation/decapsulation          |
+| `client/provider`         | `ProviderService`           | Provider type catalog and provider instance registry                                 |
+| `client/streamingcrypto`  | `StreamingCryptoService`    | Multi-part streaming operations                                                      |
 
 ---
 
@@ -48,6 +49,24 @@ In `.go` files:
 ```go
 import "github.ibm.com/citius/go-sdk/client/crypto"
 ```
+
+**NB**: Run `go mod tidy` to refresh your Go dependencies
+### Generated files
+
+The `proto` directory contains the Protocol Buffers definitions (types and RPC services). Go bindings (`.pb.go` files) are generated from these definitions and must be regenerated after any change by running:
+
+```
+make sdk
+```
+
+**Required dependencies** for code generation: 
+- [buf](https://buf.build/docs/installation)
+- `protoc-gen-go`, installation with `go install google.golang.org/protobuf/cmd/protoc-gen-go@latest`
+- `protoc-gen-go-grpc`, installation with `go install google.golang.org/protobuf/cmd/protoc-gen-go-grpc@latest`
+
+**Removing the generated files**: run `make clean` to delete the `gen/` folder
+
+**Note**: The package dependencies may need update/cleanup after re-generation of Go code, run `go mod tidy`
 
 ---
 
@@ -458,3 +477,38 @@ make test-cover
 go test ./client/... # + options
 ```
 
+---
+
+## API Protocol Buffers
+
+The folder `proto` contains Protocol Buffers definitions (types and RPC services) defined in the abstract crypto API repository, but also scripts used to update and modify `.proto` files. The folder structure is as follows:
+```
+proto/
+ |-- api/     # API protos
+      |-- messages/   
+	  |-- services/ 
+	  |-- types/
+ |-- google/  # Google types 
+ |-- scripts/ # Various internal scripts (see internal README)
+ |-- buf.gen.yaml # buf YAML file for Go code generation
+ |-- build_proto.sh
+```
+
+The `gen/` folder contains the generated Go code and has the following structure, mirroring the `proto` structure for the API protos:
+
+```
+gen/
+  |-- go/
+      |-- api/
+		   |-- messages/
+		   |-- services/
+		   |-- types/
+```
+
+If the API's repository is updated, the Protocol Buffers definitions and generated Go code can be updated with the command: 
+
+```
+make proto-update-api
+``` 
+
+This will pull the content of the `proto` folder of the API repository into the `proto/api` folder of this repository, and proceed to Go code generation. The script does not delete the `gen/` folder before re-generating the Go code. Instead, it overrides files with their new version. If `proto` file has a different name or is removed, then an old `.pb.go` file may co-exist with the newly generated Go code, which may cause issues. In that case, run `make clean` before running `make proto-update-api`
