@@ -29,7 +29,7 @@ API_REPO_URL := git@github.ibm.com:citius/api.git
 PROTO_PACKAGES := messages,services,types
 PROTO_FOLDER := proto
 TMP_DIR_PROTO := tmp_proto
-MODULE := github.ibm.com/citius/go-sdk
+MODULE := github.com/agile-crypto/go-sdk
 
 proto-update-api: ## Update the API proto definitions to match the latest version of the API specification (as defined by the main branch of the API repo)
 	@bash scripts/update_api_proto.sh "$(API_REPO_URL)" "$(MODULE)" "$(PROTO_PACKAGES)" "$(PROTO_FOLDER)" "$(TMP_DIR_PROTO)"
