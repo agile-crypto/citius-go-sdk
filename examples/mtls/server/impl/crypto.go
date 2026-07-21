@@ -4,7 +4,7 @@ import (
 	"context"
 	"log"
 
-	messages "github.ibm.com/citius/go-sdk/gen/go/api/messages"
+	messages "github.com/agile-crypto/go-sdk/gen/go/api/messages"
 )
 
 func (s *Server) Encrypt(ctx context.Context, req *messages.EncryptRequest) (*messages.EncryptResponse, error) {

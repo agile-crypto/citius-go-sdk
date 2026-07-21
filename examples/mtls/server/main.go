@@ -7,9 +7,9 @@ import (
 	"net"
 	"os"
 
-	"github.ibm.com/citius/go-sdk-examples/mtls/resources"
-	"github.ibm.com/citius/go-sdk-examples/mtls/server/impl"
-	services "github.ibm.com/citius/go-sdk/gen/go/api/services"
+	"github.com/agile-crypto/go-sdk-examples/mtls/resources"
+	"github.com/agile-crypto/go-sdk-examples/mtls/server/impl"
+	services "github.com/agile-crypto/go-sdk/gen/go/api/services"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 )

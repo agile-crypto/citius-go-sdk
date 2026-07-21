@@ -9,11 +9,11 @@ import (
 	"net"
 	"os"
 
-	"github.ibm.com/citius/go-sdk/client/common/scope"
-	"github.ibm.com/citius/go-sdk/client/config"
-	"github.ibm.com/citius/go-sdk/client/crypto"
-	"github.ibm.com/citius/go-sdk/client/cryptopolicy"
-	"github.ibm.com/citius/go-sdk/client/keymanagement"
+	"github.com/agile-crypto/go-sdk/client/common/scope"
+	"github.com/agile-crypto/go-sdk/client/config"
+	"github.com/agile-crypto/go-sdk/client/crypto"
+	"github.com/agile-crypto/go-sdk/client/cryptopolicy"
+	"github.com/agile-crypto/go-sdk/client/keymanagement"
 )
 
 var (

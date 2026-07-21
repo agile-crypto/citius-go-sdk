@@ -4,10 +4,10 @@ import (
 	"context"
 	"log"
 
-	"github.ibm.com/citius/go-sdk-examples/mtls/resources"
-	"github.ibm.com/citius/go-sdk/client/common/scope"
-	"github.ibm.com/citius/go-sdk/client/crypto"
-	"github.ibm.com/citius/go-sdk/client/keymanagement"
+	"github.com/agile-crypto/go-sdk-examples/mtls/resources"
+	"github.com/agile-crypto/go-sdk/client/common/scope"
+	"github.com/agile-crypto/go-sdk/client/crypto"
+	"github.com/agile-crypto/go-sdk/client/keymanagement"
 )
 
 const cfgFile = "mtls-config.yaml"
