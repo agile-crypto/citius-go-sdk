@@ -3,8 +3,8 @@ package primitive
 import (
 	"testing"
 
+	"github.com/agile-crypto/go-sdk/client/common/scope"
 	"github.com/stretchr/testify/require"
-	"github.ibm.com/citius/go-sdk/client/common/scope"
 )
 
 func TestPrimitive_String_AllHaveStringRepr(t *testing.T) {

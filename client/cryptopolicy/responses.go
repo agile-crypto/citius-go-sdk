@@ -3,7 +3,7 @@ package cryptopolicy
 import (
 	"fmt"
 
-	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
+	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
 )
 
 type ListPoliciesResponse struct {

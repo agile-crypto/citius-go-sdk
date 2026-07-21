@@ -3,9 +3,9 @@ package common
 import (
 	"fmt"
 
-	"github.ibm.com/citius/go-sdk/client/common/primitive"
-	"github.ibm.com/citius/go-sdk/client/common/scope"
-	"github.ibm.com/citius/go-sdk/gen/go/api/types"
+	"github.com/agile-crypto/go-sdk/client/common/primitive"
+	"github.com/agile-crypto/go-sdk/client/common/scope"
+	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 )
 
 type ScopeSpecification struct {

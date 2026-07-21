@@ -5,9 +5,9 @@ import (
 	"os"
 	"testing"
 
+	"github.com/agile-crypto/go-sdk/client/auth"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.ibm.com/citius/go-sdk/client/auth"
 )
 
 func TestLoad(t *testing.T) {

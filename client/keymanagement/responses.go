@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.ibm.com/citius/go-sdk/client/common"
-	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
-	"github.ibm.com/citius/go-sdk/gen/go/api/types"
+	"github.com/agile-crypto/go-sdk/client/common"
+	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
+	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 )
 
 // ImplementationProperties wraps the proto ImplementationProperties with no external proto dependencies.

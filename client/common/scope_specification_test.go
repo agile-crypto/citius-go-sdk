@@ -3,9 +3,9 @@ package common
 import (
 	"testing"
 
+	"github.com/agile-crypto/go-sdk/client/common/scope"
+	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 	"github.com/stretchr/testify/require"
-	"github.ibm.com/citius/go-sdk/client/common/scope"
-	"github.ibm.com/citius/go-sdk/gen/go/api/types"
 )
 
 // extractScopeSpecFields returns (Security, AdditionalProperties) from any ScopeSpec variant.

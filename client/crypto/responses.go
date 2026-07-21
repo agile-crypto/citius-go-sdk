@@ -1,6 +1,6 @@
 package crypto
 
-import "github.ibm.com/citius/go-sdk/gen/go/api/messages"
+import "github.com/agile-crypto/go-sdk/gen/go/api/messages"
 
 // metadataFromProto converts a proto OperationMetadata to the SDK Metadata type.
 // Returns nil if m is nil.

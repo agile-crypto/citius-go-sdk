@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.ibm.com/citius/go-sdk/client/common"
-	"github.ibm.com/citius/go-sdk/client/internal/errors"
-	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
-	"github.ibm.com/citius/go-sdk/gen/go/api/types"
+	"github.com/agile-crypto/go-sdk/client/common"
+	"github.com/agile-crypto/go-sdk/client/internal/errors"
+	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
+	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 

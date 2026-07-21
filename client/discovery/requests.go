@@ -1,8 +1,8 @@
 package discovery
 
 import (
-	"github.ibm.com/citius/go-sdk/gen/go/api/services"
-	"github.ibm.com/citius/go-sdk/gen/go/api/types"
+	"github.com/agile-crypto/go-sdk/gen/go/api/services"
+	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 )
 
 // ── ListTemplates ─────────────────────────────────────────────────────────────
