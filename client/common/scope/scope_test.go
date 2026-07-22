@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 	"github.com/stretchr/testify/require"
-	"github.ibm.com/citius/go-sdk/gen/go/api/types"
 )
 
 func TestScope_AllScopesCanBeConvertedToString(t *testing.T) {

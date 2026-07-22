@@ -2,7 +2,7 @@
 
 The Citius Go SDK provides idiomatic Go clients for the Citius cryptographic services platform. It wraps seven gRPC services behind a consistent, ergonomic API with built-in support for TLS, bearer-token authentication, and YAML-based configuration.
 
-**Module:** `github.ibm.com/citius/go-sdk`
+**Module:** `github.com/agile-crypto/go-sdk`
 
 ---
 ## Examples
@@ -39,15 +39,15 @@ The import must be replaced in `go.mod`
 ```
 require (
 	...
-	github.ibm.com/citius/go-sdk // Auto-included if imported in some go file
+	github.com/agile-crypto/go-sdk // Auto-included if imported in some go file
 )
 
-replace github.ibm.com/citius/go-sdk => path/to/local/repo
+replace github.com/agile-crypto/go-sdk => path/to/local/repo
 ```
 
 In `.go` files:
 ```go
-import "github.ibm.com/citius/go-sdk/client/crypto"
+import "github.com/agile-crypto/go-sdk/client/crypto"
 ```
 
 **NB**: Run `go mod tidy` to refresh your Go dependencies
@@ -116,7 +116,7 @@ package main
 import (
 	"context"
 	"log"
-	"github.ibm.com/citius/go-sdk/client/crypto"
+	"github.com/agile-crypto/go-sdk/client/crypto"
 )
 client, err := crypto.NewClientFromConfigFile(context.Background(), "path/to/config/file.yaml")
 if err != nil {
@@ -238,7 +238,7 @@ package main
 import (
 	"context"
 	"log"
-	"github.ibm.com/citius/go-sdk/client/crypto"
+	"github.com/agile-crypto/go-sdk/client/crypto"
 )
 
 func main() {
@@ -283,7 +283,7 @@ package main
 import (
 	"context"
 	"log"
-	kms "github.ibm.com/citius/go-sdk/client/keymanagement"
+	kms "github.com/agile-crypto/go-sdk/client/keymanagement"
 )
 
 func main() {
@@ -328,8 +328,8 @@ package main
 import (
 	"context"
 	"log"
-	policy "github.ibm.com/citius/go-sdk/client/cryptopolicy"
-	"github.ibm.com/citius/go-sdk/gen/go/api/types"
+	policy "github.com/agile-crypto/go-sdk/client/cryptopolicy"
+	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 )
 
 func main() {
@@ -375,8 +375,8 @@ package main
 import (
 	"context"
 	"log"
-	crypto "github.ibm.com/citius/go-sdk/client/streamingcrypto"
-	"github.ibm.com/citius/go-sdk/client/config"
+	crypto "github.com/agile-crypto/go-sdk/client/streamingcrypto"
+	"github.com/agile-crypto/go-sdk/client/config"
 )
 
 ctx := context.Background()
@@ -416,8 +416,8 @@ package main
 
 import (
 	"context"
-    crypto "github.ibm.com/citius/go-sdk/client/streamingcrypto"
-    "github.ibm.com/citius/go-sdk/gen/go/types"
+    crypto "github.com/agile-crypto/go-sdk/client/streamingcrypto"
+    "github.com/agile-crypto/go-sdk/gen/go/types"
 )
 
 func main() {

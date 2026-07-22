@@ -1,6 +1,6 @@
 package common
 
-import "github.ibm.com/citius/go-sdk/gen/go/api/types"
+import "github.com/agile-crypto/go-sdk/gen/go/api/types"
 
 type ProviderRequirements struct {
 	Fips140Certified          bool

@@ -1,4 +1,4 @@
-module github.ibm.com/citius/go-sdk
+module github.com/agile-crypto/go-sdk
 
 go 1.26.1
 

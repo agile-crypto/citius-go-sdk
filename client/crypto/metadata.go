@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
+	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
 )
 
 // –– Operation Metadata ––––––––––––––––––––––––––––––––––––––––––––––––––––––

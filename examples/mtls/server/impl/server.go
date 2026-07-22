@@ -3,7 +3,7 @@ package impl
 import (
 	"context"
 
-	services "github.ibm.com/citius/go-sdk/gen/go/api/services"
+	services "github.com/agile-crypto/go-sdk/gen/go/api/services"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"

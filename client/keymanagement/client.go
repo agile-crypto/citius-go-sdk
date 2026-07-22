@@ -4,11 +4,11 @@ import (
 	"context"
 	"time"
 
-	"github.ibm.com/citius/go-sdk/client/config"
-	"github.ibm.com/citius/go-sdk/client/internal/dial"
-	"github.ibm.com/citius/go-sdk/client/internal/errors"
-	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
-	"github.ibm.com/citius/go-sdk/gen/go/api/services"
+	"github.com/agile-crypto/go-sdk/client/config"
+	"github.com/agile-crypto/go-sdk/client/internal/dial"
+	"github.com/agile-crypto/go-sdk/client/internal/errors"
+	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
+	"github.com/agile-crypto/go-sdk/gen/go/api/services"
 	"google.golang.org/grpc"
 )
 

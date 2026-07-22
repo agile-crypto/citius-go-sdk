@@ -3,8 +3,8 @@ package cryptopolicy
 import (
 	"fmt"
 
-	"github.ibm.com/citius/go-sdk/gen/go/api/messages"
-	"github.ibm.com/citius/go-sdk/gen/go/api/types"
+	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
+	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 )
 
 // ── EvaluatePolicy ────────────────────────────────────────────────────────────

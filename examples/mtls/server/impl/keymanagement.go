@@ -4,7 +4,7 @@ import (
 	"context"
 	"log"
 
-	messages "github.ibm.com/citius/go-sdk/gen/go/api/messages"
+	messages "github.com/agile-crypto/go-sdk/gen/go/api/messages"
 )
 
 func (s *Server) CreateKey(ctx context.Context, req *messages.CreateKeyRequest) (*messages.CreateKeyResponse, error) {

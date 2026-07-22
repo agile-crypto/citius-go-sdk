@@ -6,11 +6,11 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/agile-crypto/go-sdk/client/config"
+	"github.com/agile-crypto/go-sdk/gen/go/api/services"
+	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.ibm.com/citius/go-sdk/client/config"
-	"github.ibm.com/citius/go-sdk/gen/go/api/services"
-	"github.ibm.com/citius/go-sdk/gen/go/api/types"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
