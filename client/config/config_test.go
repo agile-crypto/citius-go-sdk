@@ -6,16 +6,18 @@ import (
 	"testing"
 
 	"github.com/agile-crypto/go-sdk/client/auth"
+	"github.com/agile-crypto/go-sdk/client/internal/errors"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestLoad(t *testing.T) {
 	tests := []struct {
-		name    string
-		path    string
-		wantErr bool
-		check   func(t *testing.T, cfg *Config)
+		name     string
+		path     string
+		wantErr  bool
+		wantCode errors.Code
+		check    func(t *testing.T, cfg *Config)
 	}{
 		{
 			name: "full_config",
@@ -87,9 +89,22 @@ func TestLoad(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:    "invalid_service",
-			path:    "testdata/invalid_service_name.yaml",
-			wantErr: true,
+			name:     "invalid_service",
+			path:     "testdata/invalid_service_name.yaml",
+			wantErr:  true,
+			wantCode: errors.CodeInvalidConfig,
+		},
+		{
+			name:     "invalid_value_type",
+			path:     "testdata/invalid_value_type.yaml",
+			wantErr:  true,
+			wantCode: errors.CodeInvalidConfig,
+		},
+		{
+			name:     "malformed_yaml",
+			path:     "testdata/malformed.yaml",
+			wantErr:  true,
+			wantCode: errors.CodeInvalidConfig,
 		},
 	}
 
@@ -98,6 +113,11 @@ func TestLoad(t *testing.T) {
 			cfg, err := Load(context.Background(), tt.path)
 			if tt.wantErr {
 				require.Error(t, err)
+				if tt.wantCode != errors.CodeInternal {
+					var e *errors.Error
+					require.True(t, errors.As(err, &e))
+					assert.Equal(t, tt.wantCode, e.Code)
+				}
 				return
 			}
 			require.NoError(t, err)

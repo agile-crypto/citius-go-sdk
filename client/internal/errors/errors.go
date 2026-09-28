@@ -15,6 +15,7 @@ const (
 	CodeNotImplemented                 // 9 — stub / future feature
 	CodeUnauthenticated                // 10 — missing / invalid credentials
 	CodeFailedPrecondition             // 13 — lifecycle / state precondition not met
+	CodeInvalidConfig                  // SDK configuration is malformed or inconsistent
 )
 
 type Op string
@@ -44,6 +45,9 @@ func Wrap(op Op, err error, opts ...Option) *Error {
 		code = e.Code
 	}
 	opt := getOpts(opts)
+	if opt.withCode != nil {
+		code = *opt.withCode
+	}
 	return &Error{Op: op, Code: code, Message: opt.withMessage, Wrapped: err}
 }
 

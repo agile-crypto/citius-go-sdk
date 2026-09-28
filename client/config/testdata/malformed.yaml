@@ -1,0 +1,3 @@
+default:
+  endpoint: "default.example.com:443"
+   tls: {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/agile-crypto/go-sdk/client/auth"
 	"github.com/agile-crypto/go-sdk/client/config"
+	"github.com/agile-crypto/go-sdk/client/internal/errors"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
@@ -20,6 +21,11 @@ import (
 func Connect(cfg *config.ServiceConfig) (*grpc.ClientConn, error) {
 	if cfg == nil {
 		return nil, fmt.Errorf("dial: service is not configured")
+	}
+
+	// Timeout validation only; the timeout is applied per-call by callers.
+	if _, err := parseTimeout(cfg.Timeout); err != nil {
+		return nil, err
 	}
 
 	var opts []grpc.DialOption
@@ -39,19 +45,16 @@ func Connect(cfg *config.ServiceConfig) (*grpc.ClientConn, error) {
 	if tokenProvider != nil {
 		opts = append(opts, grpc.WithUnaryInterceptor(auth.UnaryInterceptor(tokenProvider)))
 	}
-
-	// Per-call timeout via context; connection-level timeout is handled by callers.
-	_ = parseTimeout(cfg.Timeout) // validated but applied per-call by callers
-
 	return grpc.NewClient(cfg.Endpoint, opts...)
 }
 
 func buildCredentials(cfg *config.TLSConfig) (credentials.TransportCredentials, error) {
+	const op = "dial.buildCredentials"
 	if cfg.Insecure {
 		return insecure.NewCredentials(), nil
 	}
 	if cfg.ServerName == "" {
-		return nil, fmt.Errorf("dial: TLS server name is required; set TLS.ServerName in config")
+		return nil, errors.New(op, errors.CodeInvalidConfig, "TLS server name is required; set TLS.ServerName in config")
 	}
 	tlsCfg := &tls.Config{}
 
@@ -64,7 +67,11 @@ func buildCredentials(cfg *config.TLSConfig) (credentials.TransportCredentials, 
 		// Default to TLS 1.2 if not specified.
 		tlsCfg.MinVersion = tls.VersionTLS12
 	default:
-		return nil, fmt.Errorf("dial: unsupported TLS version %q; must be one of %q, %q", cfg.MinVersion, config.TLSVersion1_2, config.TLSVersion1_3)
+		return nil, errors.New(op, errors.CodeInvalidConfig, "unsupported TLS version %q; must be one of %q, %q", cfg.MinVersion, config.TLSVersion1_2, config.TLSVersion1_3)
+	}
+
+	if (cfg.ClientCert == "") != (cfg.ClientKey == "") {
+		return nil, errors.New(op, errors.CodeInvalidConfig, "TLS client_cert and client_key must be set together")
 	}
 
 	if cfg.CACert != "" {
@@ -79,7 +86,7 @@ func buildCredentials(cfg *config.TLSConfig) (credentials.TransportCredentials, 
 		tlsCfg.RootCAs = pool
 	}
 
-	if cfg.ClientCert != "" && cfg.ClientKey != "" {
+	if cfg.ClientCert != "" {
 		cert, err := tls.LoadX509KeyPair(cfg.ClientCert, cfg.ClientKey)
 		if err != nil {
 			return nil, fmt.Errorf("load client cert/key: %w", err)
@@ -94,19 +101,27 @@ func buildCredentials(cfg *config.TLSConfig) (credentials.TransportCredentials, 
 	return credentials.NewTLS(tlsCfg), nil
 }
 
-func parseTimeout(s string) time.Duration {
+func parseTimeout(s string) (time.Duration, error) {
+	const op = "dial.parseTimeout"
 	if s == "" {
-		return 0
+		return 0, nil
 	}
-	d, _ := time.ParseDuration(s)
-	return d
+	d, err := time.ParseDuration(s)
+	if err != nil {
+		return 0, errors.Wrap(op, err, errors.WithCode(errors.CodeInvalidConfig))
+	}
+	if d < 0 {
+		return 0, errors.New(op, errors.CodeInvalidConfig, "timeout %q must not be negative", s)
+	}
+	return d, nil
 }
 
 // Timeout returns the parsed timeout duration for a service config.
-// Returns 0 if no timeout is configured.
+// Returns 0 if no timeout is configured or if it is invalid; [Connect] rejects invalid timeouts.
 func Timeout(cfg *config.ServiceConfig) time.Duration {
 	if cfg == nil {
 		return 0
 	}
-	return parseTimeout(cfg.Timeout)
+	d, _ := parseTimeout(cfg.Timeout)
+	return d
 }

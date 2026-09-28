@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 )
 
 // TokenProvider is the extension point for dynamic token acquisition.
@@ -46,5 +47,6 @@ func (ts *TokenSource) Token(_ context.Context) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("failed to read token from file %s: %w", ts.path, err)
 	}
-	return string(tokenBytes), nil
+	// Token files commonly end with a newline, which must not be sent in the header.
+	return strings.TrimSpace(string(tokenBytes)), nil
 }

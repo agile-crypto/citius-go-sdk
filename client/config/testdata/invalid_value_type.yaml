@@ -1,0 +1,5 @@
+default:
+  endpoint: "default.example.com:443"
+  tls:
+    insecure: "maybe"
+crypto: {}
