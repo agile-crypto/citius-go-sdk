@@ -3,9 +3,9 @@ package discovery
 import (
 	"context"
 
+	"github.com/agile-crypto/citius-api-go/gen/go/services"
 	"github.com/agile-crypto/go-sdk/client/config"
 	"github.com/agile-crypto/go-sdk/client/internal/dial"
-	"github.com/agile-crypto/go-sdk/gen/go/api/services"
 	"google.golang.org/grpc"
 )
 

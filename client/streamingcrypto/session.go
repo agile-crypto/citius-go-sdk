@@ -3,7 +3,7 @@ package streamingcrypto
 import (
 	"context"
 
-	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
+	"github.com/agile-crypto/citius-api-go/gen/go/messages"
 )
 
 // ── EncryptSession ────────────────────────────────────────────────────────────
@@ -242,6 +242,5 @@ func (s *VerifyMessageSession) Next(ctx context.Context, chunk []byte) (*message
 func (s *VerifyMessageSession) Final(ctx context.Context, signature []byte) (*messages.VerifyMessageFinalResponse, error) {
 	return s.client.grpc.VerifyMessageFinal(ctx, &messages.VerifyMessageFinalRequest{
 		OperationId: s.operationId,
-		Signature:   signature,
 	})
 }

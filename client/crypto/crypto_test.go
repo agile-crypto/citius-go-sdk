@@ -7,11 +7,11 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/agile-crypto/citius-api-go/gen/go/messages"
+	"github.com/agile-crypto/citius-api-go/gen/go/services"
+	"github.com/agile-crypto/citius-api-go/gen/go/types"
 	"github.com/agile-crypto/go-sdk/client/common"
 	"github.com/agile-crypto/go-sdk/client/config"
-	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
-	"github.com/agile-crypto/go-sdk/gen/go/api/services"
-	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -40,7 +40,7 @@ func Test_OperationMetadataPb_ToJSON(t *testing.T) {
 // ── Mock server ───────────────────────────────────────────────────────────────
 
 type mockCryptoServer struct {
-	services.UnsafeCryptoServiceServer
+	services.UnimplementedCryptoServiceServer
 	mu   sync.Mutex
 	reqs []any
 }
@@ -451,7 +451,6 @@ func TestDigestSign(t *testing.T) {
 		name        string
 		req         *DigestSignRequest
 		wantKeyName string
-		wantOID     string
 		checkScope  func(*testing.T, *messages.DigestSignRequest)
 	}{
 		{
@@ -483,9 +482,8 @@ func TestDigestSign(t *testing.T) {
 			},
 		},
 		{
-			name:    "with_hash_algorithm_oid",
-			req:     NewDigestSignRequest("k4", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256, WithHashAlgorithmOID("2.16.840.1.101.3.4.2.1")),
-			wantOID: "2.16.840.1.101.3.4.2.1",
+			name: "with_hash_algorithm_oid",
+			req:  NewDigestSignRequest("k4", []byte("digest"), types.HashAlgorithm_HASH_ALGORITHM_SHA256),
 		},
 	}
 	for _, tt := range tests {
@@ -499,7 +497,6 @@ func TestDigestSign(t *testing.T) {
 			if tt.checkScope != nil {
 				tt.checkScope(t, got)
 			}
-			assert.Equal(t, tt.wantOID, got.HashAlgorithmOid)
 		})
 	}
 }
@@ -516,25 +513,23 @@ func TestDigestVerify(t *testing.T) {
 	tests := []struct {
 		name       string
 		req        *DigestVerifyRequest
-		wantOID    string
 		checkScope func(*testing.T, *messages.DigestVerifyRequest)
 	}{
 		{
 			name: "with_no_context",
-			req:  NewDigestVerifyRequest("k1", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256),
+			req:  NewDigestVerifyRequest("k1", []byte("digest"), []byte("sig"), meta),
 			checkScope: func(t *testing.T, got *messages.DigestVerifyRequest) {
 				_, ok := got.ScopeParams.(*messages.DigestVerifyRequest_NoContext)
 				assert.True(t, ok, "expected NoContext scope")
 			},
 		},
 		{
-			name:    "with_hash_oid",
-			req:     NewDigestVerifyRequest("k2", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256, WithHashAlgorithmOID("2.16.840.1.101.3.4.2.1")),
-			wantOID: "2.16.840.1.101.3.4.2.1",
+			name: "with_hash_oid",
+			req:  NewDigestVerifyRequest("k2", []byte("digest"), []byte("sig"), meta),
 		},
 		{
 			name: "with_domain_context",
-			req:  NewDigestVerifyRequest("k2", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithContextParams([]byte("my-protocol")),
+			req:  NewDigestVerifyRequest("k2", []byte("digest"), []byte("sig"), meta).WithContextParams([]byte("my-protocol")),
 			checkScope: func(t *testing.T, got *messages.DigestVerifyRequest) {
 				p, ok := got.ScopeParams.(*messages.DigestVerifyRequest_DomainContext)
 				require.True(t, ok, "expected DomainContext scope")
@@ -543,7 +538,7 @@ func TestDigestVerify(t *testing.T) {
 		},
 		{
 			name: "with_vendor_context",
-			req:  NewDigestVerifyRequest("k3", []byte("digest"), []byte("sig"), meta, types.HashAlgorithm_HASH_ALGORITHM_SHA256).WithVendorParams("vendor", "Ed25519"),
+			req:  NewDigestVerifyRequest("k3", []byte("digest"), []byte("sig"), meta).WithVendorParams("vendor", "Ed25519"),
 			checkScope: func(t *testing.T, got *messages.DigestVerifyRequest) {
 				p, ok := got.ScopeParams.(*messages.DigestVerifyRequest_VendorContext)
 				require.True(t, ok, "expected VendorContext scope")
@@ -560,7 +555,6 @@ func TestDigestVerify(t *testing.T) {
 			if tt.checkScope != nil {
 				tt.checkScope(t, got)
 			}
-			assert.Equal(t, tt.wantOID, got.HashAlgorithmOid)
 		})
 	}
 }

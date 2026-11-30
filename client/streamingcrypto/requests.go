@@ -1,8 +1,8 @@
 package streamingcrypto
 
 import (
-	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
-	"github.com/agile-crypto/go-sdk/gen/go/api/types"
+	"github.com/agile-crypto/citius-api-go/gen/go/messages"
+	"github.com/agile-crypto/citius-api-go/gen/go/types"
 )
 
 // ── EncryptInitRequest ────────────────────────────────────────────────────────
@@ -13,8 +13,8 @@ type EncryptInitRequest struct {
 	inner *messages.EncryptInitRequest
 }
 
-func NewEncryptInitRequest(keyName, operationId string) *EncryptInitRequest {
-	return &EncryptInitRequest{inner: &messages.EncryptInitRequest{KeyName: keyName, OperationId: operationId}}
+func NewEncryptInitRequest(keyName string) *EncryptInitRequest {
+	return &EncryptInitRequest{inner: &messages.EncryptInitRequest{KeyName: keyName}}
 }
 
 func (r *EncryptInitRequest) WithNoParams() *EncryptInitRequest {
@@ -57,8 +57,8 @@ type DecryptInitRequest struct {
 	inner *messages.DecryptInitRequest
 }
 
-func NewDecryptInitRequest(keyName, operationId string) *DecryptInitRequest {
-	return &DecryptInitRequest{inner: &messages.DecryptInitRequest{KeyName: keyName, OperationId: operationId}}
+func NewDecryptInitRequest(keyName string) *DecryptInitRequest {
+	return &DecryptInitRequest{inner: &messages.DecryptInitRequest{KeyName: keyName}}
 }
 
 func (r *DecryptInitRequest) WithNoParams() *DecryptInitRequest {
@@ -101,8 +101,8 @@ type SignInitRequest struct {
 	inner *messages.SignInitRequest
 }
 
-func NewSignInitRequest(keyName, operationId string) *SignInitRequest {
-	return &SignInitRequest{inner: &messages.SignInitRequest{KeyName: keyName, OperationId: operationId}}
+func NewSignInitRequest(keyName string) *SignInitRequest {
+	return &SignInitRequest{inner: &messages.SignInitRequest{KeyName: keyName}}
 }
 
 func (r *SignInitRequest) WithNoContext() *SignInitRequest {
@@ -135,8 +135,8 @@ type VerifyInitRequest struct {
 	inner *messages.VerifyInitRequest
 }
 
-func NewVerifyInitRequest(keyName, operationId string) *VerifyInitRequest {
-	return &VerifyInitRequest{inner: &messages.VerifyInitRequest{KeyName: keyName, OperationId: operationId}}
+func NewVerifyInitRequest(keyName string) *VerifyInitRequest {
+	return &VerifyInitRequest{inner: &messages.VerifyInitRequest{KeyName: keyName}}
 }
 
 func (r *VerifyInitRequest) WithNoContext() *VerifyInitRequest {
@@ -169,8 +169,8 @@ type DigestInitRequest struct {
 	inner *messages.DigestInitRequest
 }
 
-func NewDigestInitRequest(operationId string) *DigestInitRequest {
-	return &DigestInitRequest{inner: &messages.DigestInitRequest{OperationId: operationId}}
+func NewDigestInitRequest() *DigestInitRequest {
+	return &DigestInitRequest{inner: &messages.DigestInitRequest{}}
 }
 
 func (r *DigestInitRequest) WithTemplateId(id string) *DigestInitRequest {
@@ -203,8 +203,8 @@ type XofInitRequest struct {
 	inner *messages.XofInitRequest
 }
 
-func NewXofInitRequest(operationId string, outputLengthBytes uint32) *XofInitRequest {
-	return &XofInitRequest{inner: &messages.XofInitRequest{OperationId: operationId, OutputLengthBytes: outputLengthBytes}}
+func NewXofInitRequest(outputLengthBytes uint32) *XofInitRequest {
+	return &XofInitRequest{inner: &messages.XofInitRequest{OutputLengthBytes: outputLengthBytes}}
 }
 
 func (r *XofInitRequest) WithTemplateId(id string) *XofInitRequest {
@@ -237,8 +237,8 @@ type EncryptMessageInitRequest struct {
 	inner *messages.EncryptMessageInitRequest
 }
 
-func NewEncryptMessageInitRequest(keyName, operationId string) *EncryptMessageInitRequest {
-	return &EncryptMessageInitRequest{inner: &messages.EncryptMessageInitRequest{KeyName: keyName, OperationId: operationId}}
+func NewEncryptMessageInitRequest(keyName string) *EncryptMessageInitRequest {
+	return &EncryptMessageInitRequest{inner: &messages.EncryptMessageInitRequest{KeyName: keyName}}
 }
 
 func (r *EncryptMessageInitRequest) WithNoParams() *EncryptMessageInitRequest {
@@ -281,8 +281,8 @@ type DecryptMessageInitRequest struct {
 	inner *messages.DecryptMessageInitRequest
 }
 
-func NewDecryptMessageInitRequest(keyName, operationId string) *DecryptMessageInitRequest {
-	return &DecryptMessageInitRequest{inner: &messages.DecryptMessageInitRequest{KeyName: keyName, OperationId: operationId}}
+func NewDecryptMessageInitRequest(keyName string) *DecryptMessageInitRequest {
+	return &DecryptMessageInitRequest{inner: &messages.DecryptMessageInitRequest{KeyName: keyName}}
 }
 
 func (r *DecryptMessageInitRequest) WithNoParams() *DecryptMessageInitRequest {
@@ -325,8 +325,8 @@ type SignMessageInitRequest struct {
 	inner *messages.SignMessageInitRequest
 }
 
-func NewSignMessageInitRequest(keyName, operationId string) *SignMessageInitRequest {
-	return &SignMessageInitRequest{inner: &messages.SignMessageInitRequest{KeyName: keyName, OperationId: operationId}}
+func NewSignMessageInitRequest(keyName string) *SignMessageInitRequest {
+	return &SignMessageInitRequest{inner: &messages.SignMessageInitRequest{KeyName: keyName}}
 }
 
 func (r *SignMessageInitRequest) WithNoContext() *SignMessageInitRequest {
@@ -359,8 +359,8 @@ type VerifyMessageInitRequest struct {
 	inner *messages.VerifyMessageInitRequest
 }
 
-func NewVerifyMessageInitRequest(keyName, operationId string) *VerifyMessageInitRequest {
-	return &VerifyMessageInitRequest{inner: &messages.VerifyMessageInitRequest{KeyName: keyName, OperationId: operationId}}
+func NewVerifyMessageInitRequest(keyName string) *VerifyMessageInitRequest {
+	return &VerifyMessageInitRequest{inner: &messages.VerifyMessageInitRequest{KeyName: keyName}}
 }
 
 func (r *VerifyMessageInitRequest) WithNoContext() *VerifyMessageInitRequest {

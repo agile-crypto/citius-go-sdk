@@ -3,9 +3,9 @@ package common
 import (
 	"fmt"
 
+	"github.com/agile-crypto/citius-api-go/gen/go/types"
 	"github.com/agile-crypto/go-sdk/client/common/primitive"
 	"github.com/agile-crypto/go-sdk/client/common/scope"
-	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 )
 
 type ScopeSpecification struct {

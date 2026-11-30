@@ -8,11 +8,11 @@ import (
 	"os"
 	"testing"
 
+	"github.com/agile-crypto/citius-api-go/gen/go/messages"
+	"github.com/agile-crypto/citius-api-go/gen/go/services"
 	"github.com/agile-crypto/go-sdk/client/auth"
 	"github.com/agile-crypto/go-sdk/client/config"
 	"github.com/agile-crypto/go-sdk/client/internal/dial"
-	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
-	"github.com/agile-crypto/go-sdk/gen/go/api/services"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -28,7 +28,7 @@ import (
 const testServerName = "crypto.test.example.com"
 
 type authCheckServer struct {
-	services.UnsafeCryptoServiceServer
+	services.UnimplementedCryptoServiceServer
 	expectedToken string
 }
 

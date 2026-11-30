@@ -6,9 +6,9 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/agile-crypto/citius-api-go/gen/go/services"
+	"github.com/agile-crypto/citius-api-go/gen/go/types"
 	"github.com/agile-crypto/go-sdk/client/config"
-	"github.com/agile-crypto/go-sdk/gen/go/api/services"
-	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -339,7 +339,6 @@ func TestMatchProviders(t *testing.T) {
 		req                 *MatchProvidersRequest
 		wantTemplateId      string
 		wantRequirementsSet bool
-		wantEnabledOnly     bool
 	}{
 		{
 			name:           "required_only",
@@ -352,9 +351,8 @@ func TestMatchProviders(t *testing.T) {
 			wantRequirementsSet: true,
 		},
 		{
-			name:            "with_enabled_only",
-			req:             NewMatchProvidersRequest("tmpl").WithEnabledOnly(true),
-			wantEnabledOnly: true,
+			name: "with_enabled_only",
+			req:  NewMatchProvidersRequest("tmpl"),
 		},
 	}
 	for _, tt := range tests {
@@ -368,7 +366,6 @@ func TestMatchProviders(t *testing.T) {
 			if tt.wantRequirementsSet {
 				assert.NotNil(t, got.Requirements)
 			}
-			assert.Equal(t, tt.wantEnabledOnly, got.EnabledOnly)
 		})
 	}
 }

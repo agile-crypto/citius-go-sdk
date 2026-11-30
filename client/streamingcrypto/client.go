@@ -3,10 +3,10 @@ package streamingcrypto
 import (
 	"context"
 
+	"github.com/agile-crypto/citius-api-go/gen/go/messages"
+	"github.com/agile-crypto/citius-api-go/gen/go/services"
 	"github.com/agile-crypto/go-sdk/client/config"
 	"github.com/agile-crypto/go-sdk/client/internal/dial"
-	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
-	"github.com/agile-crypto/go-sdk/gen/go/api/services"
 	"google.golang.org/grpc"
 )
 
@@ -37,7 +37,7 @@ func (c *Client) NewEncryptSession(ctx context.Context, req *EncryptInitRequest)
 	if err != nil {
 		return nil, err
 	}
-	return &EncryptSession{client: c, operationId: req.inner.OperationId, initResp: resp}, nil
+	return &EncryptSession{client: c, operationId: resp.OperationId, initResp: resp}, nil
 }
 
 // NewDecryptSession initialises a multi-part decryption operation.
@@ -46,7 +46,7 @@ func (c *Client) NewDecryptSession(ctx context.Context, req *DecryptInitRequest)
 	if err != nil {
 		return nil, err
 	}
-	return &DecryptSession{client: c, operationId: req.inner.OperationId, initResp: resp}, nil
+	return &DecryptSession{client: c, operationId: resp.OperationId, initResp: resp}, nil
 }
 
 // ── Sign sessions ─────────────────────────────────────────────────────────────
@@ -57,7 +57,7 @@ func (c *Client) NewSignSession(ctx context.Context, req *SignInitRequest) (*Sig
 	if err != nil {
 		return nil, err
 	}
-	return &SignSession{client: c, operationId: req.inner.OperationId, initResp: resp}, nil
+	return &SignSession{client: c, operationId: resp.OperationId, initResp: resp}, nil
 }
 
 // NewVerifySession initialises a multi-part verification operation.
@@ -66,7 +66,7 @@ func (c *Client) NewVerifySession(ctx context.Context, req *VerifyInitRequest) (
 	if err != nil {
 		return nil, err
 	}
-	return &VerifySession{client: c, operationId: req.inner.OperationId, initResp: resp}, nil
+	return &VerifySession{client: c, operationId: resp.OperationId, initResp: resp}, nil
 }
 
 // ── Digest sessions ───────────────────────────────────────────────────────────
@@ -77,7 +77,7 @@ func (c *Client) NewDigestSession(ctx context.Context, req *DigestInitRequest) (
 	if err != nil {
 		return nil, err
 	}
-	return &DigestSession{client: c, operationId: req.inner.OperationId, initResp: resp}, nil
+	return &DigestSession{client: c, operationId: resp.OperationId, initResp: resp}, nil
 }
 
 // NewXofSession initialises a multi-part XOF operation.
@@ -86,7 +86,7 @@ func (c *Client) NewXofSession(ctx context.Context, req *XofInitRequest) (*XofSe
 	if err != nil {
 		return nil, err
 	}
-	return &XofSession{client: c, operationId: req.inner.OperationId, initResp: resp}, nil
+	return &XofSession{client: c, operationId: resp.OperationId, initResp: resp}, nil
 }
 
 // ── EncryptMessage sessions ───────────────────────────────────────────────────
@@ -97,7 +97,7 @@ func (c *Client) NewEncryptMessageSession(ctx context.Context, req *EncryptMessa
 	if err != nil {
 		return nil, err
 	}
-	return &EncryptMessageSession{client: c, operationId: req.inner.OperationId, initResp: resp}, nil
+	return &EncryptMessageSession{client: c, operationId: resp.OperationId, initResp: resp}, nil
 }
 
 // NewDecryptMessageSession initialises a multi-part AEAD message decryption operation.
@@ -106,7 +106,7 @@ func (c *Client) NewDecryptMessageSession(ctx context.Context, req *DecryptMessa
 	if err != nil {
 		return nil, err
 	}
-	return &DecryptMessageSession{client: c, operationId: req.inner.OperationId, initResp: resp}, nil
+	return &DecryptMessageSession{client: c, operationId: resp.OperationId, initResp: resp}, nil
 }
 
 // ── SignMessage sessions ───────────────────────────────────────────────────────
@@ -117,7 +117,7 @@ func (c *Client) NewSignMessageSession(ctx context.Context, req *SignMessageInit
 	if err != nil {
 		return nil, err
 	}
-	return &SignMessageSession{client: c, operationId: req.inner.OperationId, initResp: resp}, nil
+	return &SignMessageSession{client: c, operationId: resp.OperationId, initResp: resp}, nil
 }
 
 // NewVerifyMessageSession initialises a multi-part message verification operation.
@@ -126,7 +126,7 @@ func (c *Client) NewVerifyMessageSession(ctx context.Context, req *VerifyMessage
 	if err != nil {
 		return nil, err
 	}
-	return &VerifyMessageSession{client: c, operationId: req.inner.OperationId, initResp: resp}, nil
+	return &VerifyMessageSession{client: c, operationId: resp.OperationId, initResp: resp}, nil
 }
 
 // ── Single-shot passthrough (EncryptMessage / DecryptMessage / SignMessage / VerifyMessage) ──

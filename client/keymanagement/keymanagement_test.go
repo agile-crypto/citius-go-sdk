@@ -6,12 +6,12 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/agile-crypto/citius-api-go/gen/go/messages"
+	"github.com/agile-crypto/citius-api-go/gen/go/services"
+	"github.com/agile-crypto/citius-api-go/gen/go/types"
 	"github.com/agile-crypto/go-sdk/client/common"
 	"github.com/agile-crypto/go-sdk/client/common/scope"
 	"github.com/agile-crypto/go-sdk/client/config"
-	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
-	"github.com/agile-crypto/go-sdk/gen/go/api/services"
-	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -93,6 +93,11 @@ func (m *mockKMSServer) ExportKey(_ context.Context, req *messages.ExportKeyRequ
 func (m *mockKMSServer) ImportKey(_ context.Context, req *messages.ImportKeyRequest) (*messages.ImportKeyResponse, error) {
 	m.capture(req)
 	return &messages.ImportKeyResponse{}, nil
+}
+
+func (m *mockKMSServer) UpdateKeyState(_ context.Context, req *messages.UpdateKeyStateRequest) (*messages.UpdateKeyStateResponse, error) {
+	m.capture(req)
+	return &messages.UpdateKeyStateResponse{}, nil
 }
 
 // ── Test helpers ──────────────────────────────────────────────────────────────

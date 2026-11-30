@@ -6,10 +6,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/agile-crypto/citius-api-go/gen/go/messages"
+	"github.com/agile-crypto/citius-api-go/gen/go/services"
+	"github.com/agile-crypto/citius-api-go/gen/go/types"
 	"github.com/agile-crypto/go-sdk/client/config"
-	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
-	"github.com/agile-crypto/go-sdk/gen/go/api/services"
-	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -96,6 +96,36 @@ func (m *mockStreamingServer) VerifyUpdate(_ context.Context, req *messages.Veri
 func (m *mockStreamingServer) VerifyFinal(_ context.Context, req *messages.VerifyFinalRequest) (*messages.VerifyFinalResponse, error) {
 	m.capture(req)
 	return &messages.VerifyFinalResponse{Valid: true}, nil
+}
+
+func (m *mockStreamingServer) GenerateMACInit(_ context.Context, req *messages.GenerateMACInitRequest) (*messages.GenerateMACInitResponse, error) {
+	m.capture(req)
+	return &messages.GenerateMACInitResponse{}, nil
+}
+
+func (m *mockStreamingServer) GenerateMACUpdate(_ context.Context, req *messages.GenerateMACUpdateRequest) (*messages.GenerateMACUpdateResponse, error) {
+	m.capture(req)
+	return &messages.GenerateMACUpdateResponse{}, nil
+}
+
+func (m *mockStreamingServer) GenerateMACFinal(_ context.Context, req *messages.GenerateMACFinalRequest) (*messages.GenerateMACFinalResponse, error) {
+	m.capture(req)
+	return &messages.GenerateMACFinalResponse{}, nil
+}
+
+func (m *mockStreamingServer) VerifyMACInit(_ context.Context, req *messages.VerifyMACInitRequest) (*messages.VerifyMACInitResponse, error) {
+	m.capture(req)
+	return &messages.VerifyMACInitResponse{}, nil
+}
+
+func (m *mockStreamingServer) VerifyMACUpdate(_ context.Context, req *messages.VerifyMACUpdateRequest) (*messages.VerifyMACUpdateResponse, error) {
+	m.capture(req)
+	return &messages.VerifyMACUpdateResponse{}, nil
+}
+
+func (m *mockStreamingServer) VerifyMACFinal(_ context.Context, req *messages.VerifyMACFinalRequest) (*messages.VerifyMACFinalResponse, error) {
+	m.capture(req)
+	return &messages.VerifyMACFinalResponse{}, nil
 }
 
 func (m *mockStreamingServer) DigestInit(_ context.Context, req *messages.DigestInitRequest) (*messages.DigestInitResponse, error) {
@@ -230,7 +260,7 @@ func (m *mockStreamingServer) VerifyMessageNext(_ context.Context, req *messages
 
 func (m *mockStreamingServer) VerifyMessageFinal(_ context.Context, req *messages.VerifyMessageFinalRequest) (*messages.VerifyMessageFinalResponse, error) {
 	m.capture(req)
-	return &messages.VerifyMessageFinalResponse{Valid: true}, nil
+	return &messages.VerifyMessageFinalResponse{Success: true}, nil
 }
 
 func (m *mockStreamingServer) DigestEncryptUpdate(_ context.Context, req *messages.DigestEncryptUpdateRequest) (*messages.DigestEncryptUpdateResponse, error) {
@@ -251,6 +281,11 @@ func (m *mockStreamingServer) SignEncryptUpdate(_ context.Context, req *messages
 func (m *mockStreamingServer) DecryptVerifyUpdate(_ context.Context, req *messages.DecryptVerifyUpdateRequest) (*messages.DecryptVerifyUpdateResponse, error) {
 	m.capture(req)
 	return &messages.DecryptVerifyUpdateResponse{}, nil
+}
+
+func (m *mockStreamingServer) CancelOperation(_ context.Context, req *messages.CancelOperationRequest) (*messages.CancelOperationResponse, error) {
+	m.capture(req)
+	return &messages.CancelOperationResponse{}, nil
 }
 
 // ── Test helpers ──────────────────────────────────────────────────────────────
@@ -295,39 +330,37 @@ func TestNewEncryptSession(t *testing.T) {
 		name          string
 		req           *EncryptInitRequest
 		wantKeyName   string
-		wantOpId      string
 		wantParamsSet bool
 	}{
 		{
 			name:          "with_no_params",
-			req:           NewEncryptInitRequest("k1", "op-1").WithNoParams(),
+			req:           NewEncryptInitRequest("k1").WithNoParams(),
 			wantKeyName:   "k1",
-			wantOpId:      "op-1",
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_aead_params",
-			req:           NewEncryptInitRequest("k2", "op-2").WithAeadParams(&types.AeadEncryptParams{}),
+			req:           NewEncryptInitRequest("k2").WithAeadParams(&types.AeadEncryptParams{}),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_xts_params",
-			req:           NewEncryptInitRequest("k3", "op-3").WithXtsParams(&types.XtsEncryptParams{}),
+			req:           NewEncryptInitRequest("k3").WithXtsParams(&types.XtsEncryptParams{}),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_asymmetric_params",
-			req:           NewEncryptInitRequest("k4", "op-4").WithAsymmetricParams(&types.AsymmetricEncryptParams{}),
+			req:           NewEncryptInitRequest("k4").WithAsymmetricParams(&types.AsymmetricEncryptParams{}),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_vendor_params",
-			req:           NewEncryptInitRequest("k5", "op-5").WithVendorParams(&types.VendorEncryptionParams{}),
+			req:           NewEncryptInitRequest("k5").WithVendorParams(&types.VendorEncryptionParams{}),
 			wantParamsSet: true,
 		},
 		{
 			name: "with_user_context",
-			req:  NewEncryptInitRequest("k6", "op-6").WithNoParams().WithUserContext(map[string]string{"env": "test"}),
+			req:  NewEncryptInitRequest("k6").WithNoParams().WithUserContext(map[string]string{"env": "test"}),
 		},
 	}
 	for _, tt := range tests {
@@ -338,9 +371,6 @@ func TestNewEncryptSession(t *testing.T) {
 			got := lastReq[*messages.EncryptInitRequest](mock)
 			if tt.wantKeyName != "" {
 				assert.Equal(t, tt.wantKeyName, got.KeyName)
-			}
-			if tt.wantOpId != "" {
-				assert.Equal(t, tt.wantOpId, got.OperationId)
 			}
 			if tt.wantParamsSet {
 				assert.NotNil(t, got.ScopeParams)
@@ -364,18 +394,18 @@ func TestNewDecryptSession(t *testing.T) {
 	}{
 		{
 			name:          "with_no_params",
-			req:           NewDecryptInitRequest("k1", "op-1").WithNoParams(),
+			req:           NewDecryptInitRequest("k1").WithNoParams(),
 			wantKeyName:   "k1",
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_aead_params",
-			req:           NewDecryptInitRequest("k2", "op-2").WithAeadParams(&types.AeadEncryptParams{}),
+			req:           NewDecryptInitRequest("k2").WithAeadParams(&types.AeadEncryptParams{}),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_vendor_params",
-			req:           NewDecryptInitRequest("k3", "op-3").WithVendorParams(&types.VendorEncryptionParams{}),
+			req:           NewDecryptInitRequest("k3").WithVendorParams(&types.VendorEncryptionParams{}),
 			wantParamsSet: true,
 		},
 	}
@@ -410,18 +440,18 @@ func TestNewSignSession(t *testing.T) {
 	}{
 		{
 			name:          "with_no_context",
-			req:           NewSignInitRequest("k1", "op-1").WithNoContext(),
+			req:           NewSignInitRequest("k1").WithNoContext(),
 			wantKeyName:   "k1",
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_domain_context",
-			req:           NewSignInitRequest("k2", "op-2").WithDomainContext(&types.SignatureDomainContext{}),
+			req:           NewSignInitRequest("k2").WithDomainContext(&types.SignatureDomainContext{}),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_vendor_context",
-			req:           NewSignInitRequest("k3", "op-3").WithVendorContext(&types.VendorSignatureContext{}),
+			req:           NewSignInitRequest("k3").WithVendorContext(&types.VendorSignatureContext{}),
 			wantParamsSet: true,
 		},
 	}
@@ -455,17 +485,17 @@ func TestNewVerifySession(t *testing.T) {
 	}{
 		{
 			name:          "with_no_context",
-			req:           NewVerifyInitRequest("k1", "op-1").WithNoContext(),
+			req:           NewVerifyInitRequest("k1").WithNoContext(),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_domain_context",
-			req:           NewVerifyInitRequest("k2", "op-2").WithDomainContext(&types.SignatureDomainContext{}),
+			req:           NewVerifyInitRequest("k2").WithDomainContext(&types.SignatureDomainContext{}),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_vendor_context",
-			req:           NewVerifyInitRequest("k3", "op-3").WithVendorContext(&types.VendorSignatureContext{}),
+			req:           NewVerifyInitRequest("k3").WithVendorContext(&types.VendorSignatureContext{}),
 			wantParamsSet: true,
 		},
 	}
@@ -499,18 +529,17 @@ func TestNewDigestSession(t *testing.T) {
 	}{
 		{
 			name:           "with_template_id",
-			req:            NewDigestInitRequest("op-1").WithTemplateId("sha256"),
-			wantOpId:       "op-1",
+			req:            NewDigestInitRequest().WithTemplateId("sha256"),
 			wantTemplateId: "sha256",
 		},
 		{
 			name:             "with_scope_spec",
-			req:              NewDigestInitRequest("op-2").WithScopeSpec(&types.ScopeSpecification{}),
+			req:              NewDigestInitRequest().WithScopeSpec(&types.ScopeSpecification{}),
 			wantScopeSpecSet: true,
 		},
 		{
 			name:           "with_policy_name",
-			req:            NewDigestInitRequest("op-3").WithTemplateId("sha512").WithPolicyName("pol-1"),
+			req:            NewDigestInitRequest().WithTemplateId("sha512").WithPolicyName("pol-1"),
 			wantPolicyName: "pol-1",
 		},
 	}
@@ -520,9 +549,6 @@ func TestNewDigestSession(t *testing.T) {
 			require.NoError(t, err)
 			assert.NotNil(t, sess)
 			got := lastReq[*messages.DigestInitRequest](mock)
-			if tt.wantOpId != "" {
-				assert.Equal(t, tt.wantOpId, got.OperationId)
-			}
 			if tt.wantTemplateId != "" {
 				assert.NotNil(t, got.TemplateId)
 				assert.Equal(t, tt.wantTemplateId, *got.TemplateId)
@@ -551,13 +577,13 @@ func TestNewXofSession(t *testing.T) {
 	}{
 		{
 			name:           "with_template_id",
-			req:            NewXofInitRequest("op-1", 32).WithTemplateId("shake256"),
+			req:            NewXofInitRequest(32).WithTemplateId("shake256"),
 			wantOutputLen:  32,
 			wantTemplateId: "shake256",
 		},
 		{
 			name:             "with_scope_spec",
-			req:              NewXofInitRequest("op-2", 64).WithScopeSpec(&types.ScopeSpecification{}),
+			req:              NewXofInitRequest(64).WithScopeSpec(&types.ScopeSpecification{}),
 			wantOutputLen:    64,
 			wantScopeSpecSet: true,
 		},
@@ -595,18 +621,18 @@ func TestNewEncryptMessageSession(t *testing.T) {
 	}{
 		{
 			name:          "with_no_params",
-			req:           NewEncryptMessageInitRequest("k1", "op-1").WithNoParams(),
+			req:           NewEncryptMessageInitRequest("k1").WithNoParams(),
 			wantKeyName:   "k1",
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_aead_params",
-			req:           NewEncryptMessageInitRequest("k2", "op-2").WithAeadParams(&types.AeadEncryptParams{}),
+			req:           NewEncryptMessageInitRequest("k2").WithAeadParams(&types.AeadEncryptParams{}),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_vendor_params",
-			req:           NewEncryptMessageInitRequest("k3", "op-3").WithVendorParams(&types.VendorEncryptionParams{}),
+			req:           NewEncryptMessageInitRequest("k3").WithVendorParams(&types.VendorEncryptionParams{}),
 			wantParamsSet: true,
 		},
 	}
@@ -641,13 +667,13 @@ func TestNewDecryptMessageSession(t *testing.T) {
 	}{
 		{
 			name:          "with_no_params",
-			req:           NewDecryptMessageInitRequest("k1", "op-1").WithNoParams(),
+			req:           NewDecryptMessageInitRequest("k1").WithNoParams(),
 			wantKeyName:   "k1",
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_aead_params",
-			req:           NewDecryptMessageInitRequest("k2", "op-2").WithAeadParams(&types.AeadEncryptParams{}),
+			req:           NewDecryptMessageInitRequest("k2").WithAeadParams(&types.AeadEncryptParams{}),
 			wantParamsSet: true,
 		},
 	}
@@ -682,18 +708,18 @@ func TestNewSignMessageSession(t *testing.T) {
 	}{
 		{
 			name:          "with_no_context",
-			req:           NewSignMessageInitRequest("k1", "op-1").WithNoContext(),
+			req:           NewSignMessageInitRequest("k1").WithNoContext(),
 			wantKeyName:   "k1",
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_domain_context",
-			req:           NewSignMessageInitRequest("k2", "op-2").WithDomainContext(&types.SignatureDomainContext{}),
+			req:           NewSignMessageInitRequest("k2").WithDomainContext(&types.SignatureDomainContext{}),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_vendor_context",
-			req:           NewSignMessageInitRequest("k3", "op-3").WithVendorContext(&types.VendorSignatureContext{}),
+			req:           NewSignMessageInitRequest("k3").WithVendorContext(&types.VendorSignatureContext{}),
 			wantParamsSet: true,
 		},
 	}
@@ -727,12 +753,12 @@ func TestNewVerifyMessageSession(t *testing.T) {
 	}{
 		{
 			name:          "with_no_context",
-			req:           NewVerifyMessageInitRequest("k1", "op-1").WithNoContext(),
+			req:           NewVerifyMessageInitRequest("k1").WithNoContext(),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_domain_context",
-			req:           NewVerifyMessageInitRequest("k2", "op-2").WithDomainContext(&types.SignatureDomainContext{}),
+			req:           NewVerifyMessageInitRequest("k2").WithDomainContext(&types.SignatureDomainContext{}),
 			wantParamsSet: true,
 		},
 	}

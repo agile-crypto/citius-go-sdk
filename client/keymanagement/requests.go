@@ -3,10 +3,10 @@ package keymanagement
 import (
 	"fmt"
 
+	"github.com/agile-crypto/citius-api-go/gen/go/messages"
+	"github.com/agile-crypto/citius-api-go/gen/go/types"
 	"github.com/agile-crypto/go-sdk/client/common"
 	"github.com/agile-crypto/go-sdk/client/common/scope"
-	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
-	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 )
 
 // ── Helpers ────────────────────────────────────────────────────────────────

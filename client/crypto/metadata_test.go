@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
+	"github.com/agile-crypto/citius-api-go/gen/go/messages"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"

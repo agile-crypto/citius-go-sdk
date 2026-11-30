@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/agile-crypto/go-sdk/gen/go/api/types"
+	"github.com/agile-crypto/citius-api-go/gen/go/types"
 	"github.com/stretchr/testify/require"
 )
 

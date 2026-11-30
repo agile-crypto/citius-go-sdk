@@ -1,8 +1,8 @@
 package keyestablishment
 
 import (
-	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
-	"github.com/agile-crypto/go-sdk/gen/go/api/types"
+	"github.com/agile-crypto/citius-api-go/gen/go/messages"
+	"github.com/agile-crypto/citius-api-go/gen/go/types"
 )
 
 // ── WrapKey ───────────────────────────────────────────────────────────────────

@@ -1,6 +1,6 @@
 package common
 
-import "github.com/agile-crypto/go-sdk/gen/go/api/types"
+import "github.com/agile-crypto/citius-api-go/gen/go/types"
 
 // CryptoOperation is the SDK-level counterpart of the proto CryptoOperation enum.
 type CryptoOperation int32

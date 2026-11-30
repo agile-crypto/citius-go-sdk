@@ -6,10 +6,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/agile-crypto/citius-api-go/gen/go/messages"
+	"github.com/agile-crypto/citius-api-go/gen/go/services"
+	"github.com/agile-crypto/citius-api-go/gen/go/types"
 	"github.com/agile-crypto/go-sdk/client/config"
-	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
-	"github.com/agile-crypto/go-sdk/gen/go/api/services"
-	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -76,6 +76,11 @@ func (m *mockCryptoPolicyServer) BatchEvaluatePolicy(_ context.Context, req *mes
 		results[i] = &messages.EvaluatePolicyResponse{Allowed: true}
 	}
 	return &messages.BatchEvaluatePolicyResponse{Results: results}, nil
+}
+
+func (m *mockCryptoPolicyServer) ListAllowedAlgorithms(_ context.Context, req *messages.ListAllowedAlgorithmsRequest) (*messages.ListAllowedAlgorithmsResponse, error) {
+	m.capture(req)
+	return &messages.ListAllowedAlgorithmsResponse{}, nil
 }
 
 // ── Test helpers ──────────────────────────────────────────────────────────────

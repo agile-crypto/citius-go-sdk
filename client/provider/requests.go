@@ -1,8 +1,8 @@
 package provider
 
 import (
-	"github.com/agile-crypto/go-sdk/gen/go/api/services"
-	"github.com/agile-crypto/go-sdk/gen/go/api/types"
+	"github.com/agile-crypto/citius-api-go/gen/go/services"
+	"github.com/agile-crypto/citius-api-go/gen/go/types"
 )
 
 // ── ListProviders ─────────────────────────────────────────────────────────────
@@ -142,11 +142,6 @@ func NewMatchProvidersRequest(templateId string) *MatchProvidersRequest {
 
 func (r *MatchProvidersRequest) WithRequirements(req *types.ProviderRequirements) *MatchProvidersRequest {
 	r.inner.Requirements = req
-	return r
-}
-
-func (r *MatchProvidersRequest) WithEnabledOnly(enabled bool) *MatchProvidersRequest {
-	r.inner.EnabledOnly = enabled
 	return r
 }
 

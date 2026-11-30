@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/agile-crypto/citius-api-go/gen/go/messages"
+	"github.com/agile-crypto/citius-api-go/gen/go/types"
 	"github.com/agile-crypto/go-sdk/client/common"
 	"github.com/agile-crypto/go-sdk/client/internal/errors"
-	"github.com/agile-crypto/go-sdk/gen/go/api/messages"
-	"github.com/agile-crypto/go-sdk/gen/go/api/types"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 
@@ -501,7 +501,7 @@ type DigestSignRequest struct {
 // parameters for the operation.
 //
 // Available options:
-//   - WithHashAlgorithmOID(string): sets the hash algorithm OID for signing, for algorithms that are not defined as part of
+//   - Deprecated: WithHashAlgorithmOID(string): sets the hash algorithm OID for signing, for algorithms that are not defined as part of
 //     the standard set of hash algorithms. The OID must match the hash algorithm used to produce the digest. The OID must be
 //     set if the hash algorithm is set to [types.HashAlgorithm_HASH_ALGORITHM_OTHER].
 func NewDigestSignRequest(keyName string, digest []byte, hashAlgorithm types.HashAlgorithm, opts ...Option) *DigestSignRequest {
@@ -516,9 +516,8 @@ func NewDigestSignRequest(keyName string, digest []byte, hashAlgorithm types.Has
 	if hashAlgorithm == types.HashAlgorithm_HASH_ALGORITHM_UNSPECIFIED {
 		errs = append(errs, errors.New(op, errors.CodeInvalidArgument, "hash algorithm is unspecified"))
 	}
-	opt := getOpts(opts...)
-	if hashAlgorithm == types.HashAlgorithm_HASH_ALGORITHM_OTHER && len(opt.withHashAlgorithmOID) == 0 {
-		errs = append(errs, errors.New(op, errors.CodeInvalidArgument, "hash algorithm OID must be set when hash algorithm is OTHER"))
+	if hashAlgorithm == types.HashAlgorithm_HASH_ALGORITHM_OTHER {
+		errs = append(errs, errors.New(op, errors.CodeInvalidArgument, "hash algorithm OIDs are not supported"))
 	}
 	return &DigestSignRequest{
 		inner: &messages.DigestSignRequest{
@@ -528,7 +527,6 @@ func NewDigestSignRequest(keyName string, digest []byte, hashAlgorithm types.Has
 			ScopeParams: &messages.DigestSignRequest_NoContext{
 				NoContext: &types.NoParams{},
 			},
-			HashAlgorithmOid: opt.withHashAlgorithmOID,
 		},
 		errs: errs,
 	}
@@ -598,15 +596,10 @@ type DigestVerifyRequest struct {
 // Only one scope-specific set of parameters can be set. If multiple are set, the
 // last one takes precedence.
 //
-// Available options:
-//   - WithHashAlgorithmOID(string): sets the hash algorithm OID for signing, for algorithms that are not defined as part of
-//     the standard set of hash algorithms. The OID must match the hash algorithm used to produce the digest. The OID must be
-//     set if the hash algorithm is set to [types.HashAlgorithm_HASH_ALGORITHM_OTHER].
-//
 // The method [WithUserContext] can be used to set optional user-defined context key-value pairs
 // for the request, which are intended for use in logging and auditing. They are not operational
 // parameters for the operation.
-func NewDigestVerifyRequest(keyName string, digest, signature []byte, metadata *Metadata, hashAlgorithm types.HashAlgorithm, opts ...Option) *DigestVerifyRequest {
+func NewDigestVerifyRequest(keyName string, digest, signature []byte, metadata *Metadata) *DigestVerifyRequest {
 	const op = "crypto.NewDigestVerifyRequest"
 	errs := []error{}
 	if len(keyName) == 0 {
@@ -621,23 +614,14 @@ func NewDigestVerifyRequest(keyName string, digest, signature []byte, metadata *
 	if metadata == nil {
 		errs = append(errs, errors.New(op, errors.CodeInvalidArgument, "metadata cannot be nil"))
 	}
-	if hashAlgorithm == types.HashAlgorithm_HASH_ALGORITHM_UNSPECIFIED {
-		errs = append(errs, errors.New(op, errors.CodeInvalidArgument, "hash algorithm is unspecified"))
-	}
-	opt := getOpts(opts...)
-	if hashAlgorithm == types.HashAlgorithm_HASH_ALGORITHM_OTHER && len(opt.withHashAlgorithmOID) == 0 {
-		errs = append(errs, errors.New(op, errors.CodeInvalidArgument, "hash algorithm OID must be set when hash algorithm is OTHER"))
-	}
 	if len(errs) > 0 {
 		return &DigestVerifyRequest{inner: &messages.DigestVerifyRequest{}, errs: errs}
 	}
 	res := &DigestVerifyRequest{
 		inner: &messages.DigestVerifyRequest{
-			KeyName:          keyName,
-			Digest:           digest,
-			Signature:        signature,
-			HashAlgorithm:    hashAlgorithm,
-			HashAlgorithmOid: opt.withHashAlgorithmOID,
+			KeyName:   keyName,
+			Digest:    digest,
+			Signature: signature,
 			ScopeParams: &messages.DigestVerifyRequest_NoContext{
 				NoContext: &types.NoParams{},
 			},
