@@ -4,7 +4,7 @@ import (
 	"context"
 	"log"
 
-	messages "github.com/agile-crypto/go-sdk/gen/go/api/messages"
+	messages "github.com/agile-crypto/citius-api-go/gen/go/messages"
 )
 
 func (s *Server) Encrypt(ctx context.Context, req *messages.EncryptRequest) (*messages.EncryptResponse, error) {
@@ -101,4 +101,12 @@ func (s *Server) SeedRandom(ctx context.Context, req *messages.SeedRandomRequest
 	}
 	log.Default().Printf("SeedRandom request received {seed: %s}", string(req.Seed))
 	return &messages.SeedRandomResponse{}, nil
+}
+
+func (s *Server) VerifyWithPublicKey(ctx context.Context, req *messages.VerifyWithPublicKeyRequest) (*messages.VerifyWithPublicKeyResponse, error) {
+	if err := s.authRequest(ctx); err != nil {
+		return nil, err
+	}
+	log.Default().Printf("VerifyWithPublicKey request received {template: %s, format: %s, message: %s, signature: %s}", req.TemplateId, req.PublicKeyFormat, string(req.Input), string(req.Signature))
+	return &messages.VerifyWithPublicKeyResponse{}, nil
 }

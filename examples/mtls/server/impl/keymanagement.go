@@ -4,7 +4,7 @@ import (
 	"context"
 	"log"
 
-	messages "github.com/agile-crypto/go-sdk/gen/go/api/messages"
+	messages "github.com/agile-crypto/citius-api-go/gen/go/messages"
 )
 
 func (s *Server) CreateKey(ctx context.Context, req *messages.CreateKeyRequest) (*messages.CreateKeyResponse, error) {
@@ -93,4 +93,12 @@ func (s *Server) ImportKey(ctx context.Context, req *messages.ImportKeyRequest) 
 	}
 	log.Default().Printf("ImportKey request received {name: %s}", req.Name)
 	return &messages.ImportKeyResponse{}, nil
+}
+
+func (s *Server) UpdateKeyState(ctx context.Context, req *messages.UpdateKeyStateRequest) (*messages.UpdateKeyStateResponse, error) {
+	if err := s.authRequest(ctx); err != nil {
+		return nil, err
+	}
+	log.Default().Printf("UpdateKeyState request received {name: %s, target_state: %s}", req.Name, req.TargetState)
+	return &messages.UpdateKeyStateResponse{}, nil
 }
