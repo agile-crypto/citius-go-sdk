@@ -33,10 +33,14 @@ func SecurityPropertiesFromProto(s *types.UniversalSecurityProperties) *Security
 	if s == nil {
 		return nil
 	}
+	quantumSafe := false
+	if s.QuantumSafe != nil {
+		quantumSafe = *s.QuantumSafe
+	}
 	return &SecurityProperties{
 		SecurityStrength: s.SecurityStrengthBits,
 		SecurityLevel:    s.NistSecurityLevel,
-		QuantumSafe:      *s.QuantumSafe,
+		QuantumSafe:      quantumSafe,
 		NistStatus:       s.NistStatus,
 		FipsApproved:     *s.FipsApproved,
 	}
