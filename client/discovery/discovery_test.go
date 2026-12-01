@@ -155,12 +155,12 @@ func TestGetTemplate(t *testing.T) {
 	tests := []struct {
 		name           string
 		req            *GetTemplateRequest
-		wantTemplateId string
+		wantTemplateID string
 	}{
 		{
 			name:           "by_id",
 			req:            NewGetTemplateRequest("tmpl-aes-256"),
-			wantTemplateId: "tmpl-aes-256",
+			wantTemplateID: "tmpl-aes-256",
 		},
 	}
 	for _, tt := range tests {
@@ -168,7 +168,7 @@ func TestGetTemplate(t *testing.T) {
 			_, err := client.GetTemplate(ctx, tt.req)
 			require.NoError(t, err)
 			got := lastReq[*services.GetTemplateRequest](mock)
-			assert.Equal(t, tt.wantTemplateId, got.TemplateId)
+			assert.Equal(t, tt.wantTemplateID, got.TemplateId)
 		})
 	}
 }

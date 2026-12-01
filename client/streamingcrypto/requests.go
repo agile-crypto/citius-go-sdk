@@ -173,7 +173,7 @@ func NewDigestInitRequest() *DigestInitRequest {
 	return &DigestInitRequest{inner: &messages.DigestInitRequest{}}
 }
 
-func (r *DigestInitRequest) WithTemplateId(id string) *DigestInitRequest {
+func (r *DigestInitRequest) WithTemplateID(id string) *DigestInitRequest {
 	r.inner.TemplateId = &id
 	return r
 }
@@ -207,7 +207,7 @@ func NewXofInitRequest(outputLengthBytes uint32) *XofInitRequest {
 	return &XofInitRequest{inner: &messages.XofInitRequest{OutputLengthBytes: outputLengthBytes}}
 }
 
-func (r *XofInitRequest) WithTemplateId(id string) *XofInitRequest {
+func (r *XofInitRequest) WithTemplateID(id string) *XofInitRequest {
 	r.inner.TemplateId = &id
 	return r
 }
@@ -467,10 +467,10 @@ type DigestEncryptUpdateRequest struct {
 	inner *messages.DigestEncryptUpdateRequest
 }
 
-func NewDigestEncryptUpdateRequest(digestOpId, encryptOpId string, chunk []byte) *DigestEncryptUpdateRequest {
+func NewDigestEncryptUpdateRequest(digestOpID, encryptOpID string, chunk []byte) *DigestEncryptUpdateRequest {
 	return &DigestEncryptUpdateRequest{inner: &messages.DigestEncryptUpdateRequest{
-		DigestOperationId:  digestOpId,
-		EncryptOperationId: encryptOpId,
+		DigestOperationId:  digestOpID,
+		EncryptOperationId: encryptOpID,
 		PlaintextChunk:     chunk,
 	}}
 }
@@ -481,10 +481,10 @@ type DecryptDigestUpdateRequest struct {
 	inner *messages.DecryptDigestUpdateRequest
 }
 
-func NewDecryptDigestUpdateRequest(decryptOpId, digestOpId string, chunk []byte) *DecryptDigestUpdateRequest {
+func NewDecryptDigestUpdateRequest(decryptOpID, digestOpID string, chunk []byte) *DecryptDigestUpdateRequest {
 	return &DecryptDigestUpdateRequest{inner: &messages.DecryptDigestUpdateRequest{
-		DecryptOperationId: decryptOpId,
-		DigestOperationId:  digestOpId,
+		DecryptOperationId: decryptOpID,
+		DigestOperationId:  digestOpID,
 		CiphertextChunk:    chunk,
 	}}
 }
@@ -495,10 +495,10 @@ type SignEncryptUpdateRequest struct {
 	inner *messages.SignEncryptUpdateRequest
 }
 
-func NewSignEncryptUpdateRequest(signOpId, encryptOpId string, chunk []byte) *SignEncryptUpdateRequest {
+func NewSignEncryptUpdateRequest(signOpID, encryptOpID string, chunk []byte) *SignEncryptUpdateRequest {
 	return &SignEncryptUpdateRequest{inner: &messages.SignEncryptUpdateRequest{
-		SignOperationId:    signOpId,
-		EncryptOperationId: encryptOpId,
+		SignOperationId:    signOpID,
+		EncryptOperationId: encryptOpID,
 		PlaintextChunk:     chunk,
 	}}
 }
@@ -509,10 +509,10 @@ type DecryptVerifyUpdateRequest struct {
 	inner *messages.DecryptVerifyUpdateRequest
 }
 
-func NewDecryptVerifyUpdateRequest(decryptOpId, verifyOpId string, chunk []byte) *DecryptVerifyUpdateRequest {
+func NewDecryptVerifyUpdateRequest(decryptOpID, verifyOpID string, chunk []byte) *DecryptVerifyUpdateRequest {
 	return &DecryptVerifyUpdateRequest{inner: &messages.DecryptVerifyUpdateRequest{
-		DecryptOperationId: decryptOpId,
-		VerifyOperationId:  verifyOpId,
+		DecryptOperationId: decryptOpID,
+		VerifyOperationId:  verifyOpID,
 		CiphertextChunk:    chunk,
 	}}
 }

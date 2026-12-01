@@ -118,7 +118,7 @@ func TestListProviders(t *testing.T) {
 	tests := []struct {
 		name                string
 		req                 *ListProvidersRequest
-		wantTemplateId      string
+		wantTemplateID      string
 		wantRequirementsSet bool
 		wantPageSize        int32
 		wantPageToken       string
@@ -129,8 +129,8 @@ func TestListProviders(t *testing.T) {
 		},
 		{
 			name:           "with_template_id",
-			req:            NewListProvidersRequest().WithTemplateId("aes-256"),
-			wantTemplateId: "aes-256",
+			req:            NewListProvidersRequest().WithTemplateID("aes-256"),
+			wantTemplateID: "aes-256",
 		},
 		{
 			name:                "with_requirements",
@@ -153,7 +153,7 @@ func TestListProviders(t *testing.T) {
 			_, err := client.ListProviders(ctx, tt.req)
 			require.NoError(t, err)
 			got := lastReq[*services.ListProvidersRequest](mock)
-			assert.Equal(t, tt.wantTemplateId, got.TemplateId)
+			assert.Equal(t, tt.wantTemplateID, got.TemplateId)
 			if tt.wantRequirementsSet {
 				assert.NotNil(t, got.Requirements)
 			}
@@ -173,12 +173,12 @@ func TestGetProvider(t *testing.T) {
 	tests := []struct {
 		name           string
 		req            *GetProviderRequest
-		wantProviderId string
+		wantProviderID string
 	}{
 		{
 			name:           "by_id",
 			req:            NewGetProviderRequest("hsm-provider"),
-			wantProviderId: "hsm-provider",
+			wantProviderID: "hsm-provider",
 		},
 	}
 	for _, tt := range tests {
@@ -186,7 +186,7 @@ func TestGetProvider(t *testing.T) {
 			_, err := client.GetProvider(ctx, tt.req)
 			require.NoError(t, err)
 			got := lastReq[*services.GetProviderRequest](mock)
-			assert.Equal(t, tt.wantProviderId, got.ProviderId)
+			assert.Equal(t, tt.wantProviderID, got.ProviderId)
 		})
 	}
 }
@@ -217,7 +217,7 @@ func TestListProviderInstances(t *testing.T) {
 	tests := []struct {
 		name                string
 		req                 *ListProviderInstancesRequest
-		wantProviderId      string
+		wantProviderID      string
 		wantRequirementsSet bool
 		wantEnabledOnly     bool
 	}{
@@ -227,8 +227,8 @@ func TestListProviderInstances(t *testing.T) {
 		},
 		{
 			name:           "with_provider_id",
-			req:            NewListProviderInstancesRequest().WithProviderId("hsm-1"),
-			wantProviderId: "hsm-1",
+			req:            NewListProviderInstancesRequest().WithProviderID("hsm-1"),
+			wantProviderID: "hsm-1",
 		},
 		{
 			name:                "with_requirements",
@@ -246,7 +246,7 @@ func TestListProviderInstances(t *testing.T) {
 			_, err := client.ListProviderInstances(ctx, tt.req)
 			require.NoError(t, err)
 			got := lastReq[*services.ListProviderInstancesRequest](mock)
-			assert.Equal(t, tt.wantProviderId, got.ProviderId)
+			assert.Equal(t, tt.wantProviderID, got.ProviderId)
 			if tt.wantRequirementsSet {
 				assert.NotNil(t, got.Requirements)
 			}
@@ -265,12 +265,12 @@ func TestGetProviderInstance(t *testing.T) {
 	tests := []struct {
 		name           string
 		req            *GetProviderInstanceRequest
-		wantInstanceId string
+		wantInstanceID string
 	}{
 		{
 			name:           "by_id",
 			req:            NewGetProviderInstanceRequest("inst-42"),
-			wantInstanceId: "inst-42",
+			wantInstanceID: "inst-42",
 		},
 	}
 	for _, tt := range tests {
@@ -278,7 +278,7 @@ func TestGetProviderInstance(t *testing.T) {
 			_, err := client.GetProviderInstance(ctx, tt.req)
 			require.NoError(t, err)
 			got := lastReq[*services.GetProviderInstanceRequest](mock)
-			assert.Equal(t, tt.wantInstanceId, got.InstanceId)
+			assert.Equal(t, tt.wantInstanceID, got.InstanceId)
 		})
 	}
 }
@@ -309,12 +309,12 @@ func TestDeleteProviderInstance(t *testing.T) {
 	tests := []struct {
 		name           string
 		req            *DeleteProviderInstanceRequest
-		wantInstanceId string
+		wantInstanceID string
 	}{
 		{
 			name:           "by_id",
 			req:            NewDeleteProviderInstanceRequest("inst-del"),
-			wantInstanceId: "inst-del",
+			wantInstanceID: "inst-del",
 		},
 	}
 	for _, tt := range tests {
@@ -322,7 +322,7 @@ func TestDeleteProviderInstance(t *testing.T) {
 			_, err := client.DeleteProviderInstance(ctx, tt.req)
 			require.NoError(t, err)
 			got := lastReq[*services.DeleteProviderInstanceRequest](mock)
-			assert.Equal(t, tt.wantInstanceId, got.InstanceId)
+			assert.Equal(t, tt.wantInstanceID, got.InstanceId)
 		})
 	}
 }
@@ -337,13 +337,13 @@ func TestMatchProviders(t *testing.T) {
 	tests := []struct {
 		name                string
 		req                 *MatchProvidersRequest
-		wantTemplateId      string
+		wantTemplateID      string
 		wantRequirementsSet bool
 	}{
 		{
 			name:           "required_only",
 			req:            NewMatchProvidersRequest("aes-256-tmpl"),
-			wantTemplateId: "aes-256-tmpl",
+			wantTemplateID: "aes-256-tmpl",
 		},
 		{
 			name:                "with_requirements",
@@ -360,8 +360,8 @@ func TestMatchProviders(t *testing.T) {
 			_, err := client.MatchProviders(ctx, tt.req)
 			require.NoError(t, err)
 			got := lastReq[*services.MatchProvidersRequest](mock)
-			if tt.wantTemplateId != "" {
-				assert.Equal(t, tt.wantTemplateId, got.TemplateId)
+			if tt.wantTemplateID != "" {
+				assert.Equal(t, tt.wantTemplateID, got.TemplateId)
 			}
 			if tt.wantRequirementsSet {
 				assert.NotNil(t, got.Requirements)

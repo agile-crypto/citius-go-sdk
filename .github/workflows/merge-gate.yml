@@ -1,0 +1,38 @@
+name: MERGE-GATE
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  merge-gate:
+    name: merge-gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          # Pinned: an unpinned install picks up new linters/rules (e.g. gosec
+          # G407 in 2.14.0) and can break main without a code change. Bump
+          # deliberately, together with any fixes the new version requires.
+          version: v2.14.0
+          install-mode: binary
+          skip-cache: false
+          install-only: true
+
+      - name: Lint client
+        run: golangci-lint run ./client/...
+
+      - name: Run client tests
+        run: go test ./client/... -race -count=1

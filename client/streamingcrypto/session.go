@@ -11,19 +11,19 @@ import (
 // EncryptSession represents an in-progress multi-part encryption operation.
 type EncryptSession struct {
 	client      *Client
-	operationId string
+	operationID string
 	initResp    *messages.EncryptInitResponse
 }
 
 func (s *EncryptSession) Update(ctx context.Context, chunk []byte) (*messages.EncryptUpdateResponse, error) {
 	return s.client.grpc.EncryptUpdate(ctx, &messages.EncryptUpdateRequest{
-		OperationId:    s.operationId,
+		OperationId:    s.operationID,
 		PlaintextChunk: chunk,
 	})
 }
 
 func (s *EncryptSession) Final(ctx context.Context) (*messages.EncryptFinalResponse, error) {
-	return s.client.grpc.EncryptFinal(ctx, &messages.EncryptFinalRequest{OperationId: s.operationId})
+	return s.client.grpc.EncryptFinal(ctx, &messages.EncryptFinalRequest{OperationId: s.operationID})
 }
 
 // ── DecryptSession ────────────────────────────────────────────────────────────
@@ -31,19 +31,19 @@ func (s *EncryptSession) Final(ctx context.Context) (*messages.EncryptFinalRespo
 // DecryptSession represents an in-progress multi-part decryption operation.
 type DecryptSession struct {
 	client      *Client
-	operationId string
+	operationID string
 	initResp    *messages.DecryptInitResponse
 }
 
 func (s *DecryptSession) Update(ctx context.Context, chunk []byte) (*messages.DecryptUpdateResponse, error) {
 	return s.client.grpc.DecryptUpdate(ctx, &messages.DecryptUpdateRequest{
-		OperationId:     s.operationId,
+		OperationId:     s.operationID,
 		CiphertextChunk: chunk,
 	})
 }
 
 func (s *DecryptSession) Final(ctx context.Context) (*messages.DecryptFinalResponse, error) {
-	return s.client.grpc.DecryptFinal(ctx, &messages.DecryptFinalRequest{OperationId: s.operationId})
+	return s.client.grpc.DecryptFinal(ctx, &messages.DecryptFinalRequest{OperationId: s.operationID})
 }
 
 // ── SignSession ───────────────────────────────────────────────────────────────
@@ -51,19 +51,19 @@ func (s *DecryptSession) Final(ctx context.Context) (*messages.DecryptFinalRespo
 // SignSession represents an in-progress multi-part signing operation.
 type SignSession struct {
 	client      *Client
-	operationId string
+	operationID string
 	initResp    *messages.SignInitResponse
 }
 
 func (s *SignSession) Update(ctx context.Context, chunk []byte) (*messages.SignUpdateResponse, error) {
 	return s.client.grpc.SignUpdate(ctx, &messages.SignUpdateRequest{
-		OperationId: s.operationId,
+		OperationId: s.operationID,
 		DataChunk:   chunk,
 	})
 }
 
 func (s *SignSession) Final(ctx context.Context) (*messages.SignFinalResponse, error) {
-	return s.client.grpc.SignFinal(ctx, &messages.SignFinalRequest{OperationId: s.operationId})
+	return s.client.grpc.SignFinal(ctx, &messages.SignFinalRequest{OperationId: s.operationID})
 }
 
 // ── VerifySession ─────────────────────────────────────────────────────────────
@@ -71,20 +71,20 @@ func (s *SignSession) Final(ctx context.Context) (*messages.SignFinalResponse, e
 // VerifySession represents an in-progress multi-part verification operation.
 type VerifySession struct {
 	client      *Client
-	operationId string
+	operationID string
 	initResp    *messages.VerifyInitResponse
 }
 
 func (s *VerifySession) Update(ctx context.Context, chunk []byte) (*messages.VerifyUpdateResponse, error) {
 	return s.client.grpc.VerifyUpdate(ctx, &messages.VerifyUpdateRequest{
-		OperationId: s.operationId,
+		OperationId: s.operationID,
 		DataChunk:   chunk,
 	})
 }
 
 func (s *VerifySession) Final(ctx context.Context, signature []byte) (*messages.VerifyFinalResponse, error) {
 	return s.client.grpc.VerifyFinal(ctx, &messages.VerifyFinalRequest{
-		OperationId: s.operationId,
+		OperationId: s.operationID,
 		Signature:   signature,
 	})
 }
@@ -94,13 +94,13 @@ func (s *VerifySession) Final(ctx context.Context, signature []byte) (*messages.
 // DigestSession represents an in-progress multi-part digest operation.
 type DigestSession struct {
 	client      *Client
-	operationId string
+	operationID string
 	initResp    *messages.DigestInitResponse
 }
 
 func (s *DigestSession) Update(ctx context.Context, chunk []byte) (*messages.DigestUpdateResponse, error) {
 	return s.client.grpc.DigestUpdate(ctx, &messages.DigestUpdateRequest{
-		OperationId: s.operationId,
+		OperationId: s.operationID,
 		DataChunk:   chunk,
 	})
 }
@@ -108,13 +108,13 @@ func (s *DigestSession) Update(ctx context.Context, chunk []byte) (*messages.Dig
 // DigestKey feeds a key into the digest (e.g. for HMAC-style constructions).
 func (s *DigestSession) DigestKey(ctx context.Context, keyName string) (*messages.DigestKeyResponse, error) {
 	return s.client.grpc.DigestKey(ctx, &messages.DigestKeyRequest{
-		OperationId: s.operationId,
+		OperationId: s.operationID,
 		KeyName:     keyName,
 	})
 }
 
 func (s *DigestSession) Final(ctx context.Context) (*messages.DigestFinalResponse, error) {
-	return s.client.grpc.DigestFinal(ctx, &messages.DigestFinalRequest{OperationId: s.operationId})
+	return s.client.grpc.DigestFinal(ctx, &messages.DigestFinalRequest{OperationId: s.operationID})
 }
 
 // ── XofSession ────────────────────────────────────────────────────────────────
@@ -122,19 +122,19 @@ func (s *DigestSession) Final(ctx context.Context) (*messages.DigestFinalRespons
 // XofSession represents an in-progress multi-part XOF operation.
 type XofSession struct {
 	client      *Client
-	operationId string
+	operationID string
 	initResp    *messages.XofInitResponse
 }
 
 func (s *XofSession) Update(ctx context.Context, chunk []byte) (*messages.XofUpdateResponse, error) {
 	return s.client.grpc.XofUpdate(ctx, &messages.XofUpdateRequest{
-		OperationId: s.operationId,
+		OperationId: s.operationID,
 		DataChunk:   chunk,
 	})
 }
 
 func (s *XofSession) Final(ctx context.Context) (*messages.XofFinalResponse, error) {
-	return s.client.grpc.XofFinal(ctx, &messages.XofFinalRequest{OperationId: s.operationId})
+	return s.client.grpc.XofFinal(ctx, &messages.XofFinalRequest{OperationId: s.operationID})
 }
 
 // ── EncryptMessageSession ─────────────────────────────────────────────────────
@@ -143,26 +143,26 @@ func (s *XofSession) Final(ctx context.Context) (*messages.XofFinalResponse, err
 // encryption operation.
 type EncryptMessageSession struct {
 	client      *Client
-	operationId string
+	operationID string
 	initResp    *messages.EncryptMessageInitResponse
 }
 
 func (s *EncryptMessageSession) Begin(ctx context.Context, associatedData []byte) (*messages.EncryptMessageBeginResponse, error) {
 	return s.client.grpc.EncryptMessageBegin(ctx, &messages.EncryptMessageBeginRequest{
-		OperationId:    s.operationId,
+		OperationId:    s.operationID,
 		AssociatedData: associatedData,
 	})
 }
 
 func (s *EncryptMessageSession) Next(ctx context.Context, chunk []byte) (*messages.EncryptMessageNextResponse, error) {
 	return s.client.grpc.EncryptMessageNext(ctx, &messages.EncryptMessageNextRequest{
-		OperationId:    s.operationId,
+		OperationId:    s.operationID,
 		PlaintextChunk: chunk,
 	})
 }
 
 func (s *EncryptMessageSession) Final(ctx context.Context) (*messages.EncryptMessageFinalResponse, error) {
-	return s.client.grpc.EncryptMessageFinal(ctx, &messages.EncryptMessageFinalRequest{OperationId: s.operationId})
+	return s.client.grpc.EncryptMessageFinal(ctx, &messages.EncryptMessageFinalRequest{OperationId: s.operationID})
 }
 
 // ── DecryptMessageSession ─────────────────────────────────────────────────────
@@ -171,26 +171,26 @@ func (s *EncryptMessageSession) Final(ctx context.Context) (*messages.EncryptMes
 // decryption operation.
 type DecryptMessageSession struct {
 	client      *Client
-	operationId string
+	operationID string
 	initResp    *messages.DecryptMessageInitResponse
 }
 
 func (s *DecryptMessageSession) Begin(ctx context.Context, associatedData []byte) (*messages.DecryptMessageBeginResponse, error) {
 	return s.client.grpc.DecryptMessageBegin(ctx, &messages.DecryptMessageBeginRequest{
-		OperationId:    s.operationId,
+		OperationId:    s.operationID,
 		AssociatedData: associatedData,
 	})
 }
 
 func (s *DecryptMessageSession) Next(ctx context.Context, chunk []byte) (*messages.DecryptMessageNextResponse, error) {
 	return s.client.grpc.DecryptMessageNext(ctx, &messages.DecryptMessageNextRequest{
-		OperationId:     s.operationId,
+		OperationId:     s.operationID,
 		CiphertextChunk: chunk,
 	})
 }
 
 func (s *DecryptMessageSession) Final(ctx context.Context) (*messages.DecryptMessageFinalResponse, error) {
-	return s.client.grpc.DecryptMessageFinal(ctx, &messages.DecryptMessageFinalRequest{OperationId: s.operationId})
+	return s.client.grpc.DecryptMessageFinal(ctx, &messages.DecryptMessageFinalRequest{OperationId: s.operationID})
 }
 
 // ── SignMessageSession ────────────────────────────────────────────────────────
@@ -199,23 +199,23 @@ func (s *DecryptMessageSession) Final(ctx context.Context) (*messages.DecryptMes
 // operation.
 type SignMessageSession struct {
 	client      *Client
-	operationId string
+	operationID string
 	initResp    *messages.SignMessageInitResponse
 }
 
 func (s *SignMessageSession) Begin(ctx context.Context) (*messages.SignMessageBeginResponse, error) {
-	return s.client.grpc.SignMessageBegin(ctx, &messages.SignMessageBeginRequest{OperationId: s.operationId})
+	return s.client.grpc.SignMessageBegin(ctx, &messages.SignMessageBeginRequest{OperationId: s.operationID})
 }
 
 func (s *SignMessageSession) Next(ctx context.Context, chunk []byte) (*messages.SignMessageNextResponse, error) {
 	return s.client.grpc.SignMessageNext(ctx, &messages.SignMessageNextRequest{
-		OperationId:  s.operationId,
+		OperationId:  s.operationID,
 		MessageChunk: chunk,
 	})
 }
 
 func (s *SignMessageSession) Final(ctx context.Context) (*messages.SignMessageFinalResponse, error) {
-	return s.client.grpc.SignMessageFinal(ctx, &messages.SignMessageFinalRequest{OperationId: s.operationId})
+	return s.client.grpc.SignMessageFinal(ctx, &messages.SignMessageFinalRequest{OperationId: s.operationID})
 }
 
 // ── VerifyMessageSession ──────────────────────────────────────────────────────
@@ -224,23 +224,23 @@ func (s *SignMessageSession) Final(ctx context.Context) (*messages.SignMessageFi
 // verification operation.
 type VerifyMessageSession struct {
 	client      *Client
-	operationId string
+	operationID string
 	initResp    *messages.VerifyMessageInitResponse
 }
 
 func (s *VerifyMessageSession) Begin(ctx context.Context) (*messages.VerifyMessageBeginResponse, error) {
-	return s.client.grpc.VerifyMessageBegin(ctx, &messages.VerifyMessageBeginRequest{OperationId: s.operationId})
+	return s.client.grpc.VerifyMessageBegin(ctx, &messages.VerifyMessageBeginRequest{OperationId: s.operationID})
 }
 
 func (s *VerifyMessageSession) Next(ctx context.Context, chunk []byte) (*messages.VerifyMessageNextResponse, error) {
 	return s.client.grpc.VerifyMessageNext(ctx, &messages.VerifyMessageNextRequest{
-		OperationId:  s.operationId,
+		OperationId:  s.operationID,
 		MessageChunk: chunk,
 	})
 }
 
 func (s *VerifyMessageSession) Final(ctx context.Context, signature []byte) (*messages.VerifyMessageFinalResponse, error) {
 	return s.client.grpc.VerifyMessageFinal(ctx, &messages.VerifyMessageFinalRequest{
-		OperationId: s.operationId,
+		OperationId: s.operationID,
 	})
 }

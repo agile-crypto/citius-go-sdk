@@ -299,8 +299,8 @@ func TestEvaluatePolicy(t *testing.T) {
 		wantPolicyName string
 		wantOperation  types.CryptoOperation
 		wantKeyName    string
-		wantTemplateId string
-		wantProviderId string
+		wantTemplateID string
+		wantProviderID string
 		wantErr        bool
 	}{
 		{
@@ -324,8 +324,8 @@ func TestEvaluatePolicy(t *testing.T) {
 				WithProviderID("hsm-1"),
 			wantOperation:  types.CryptoOperation_CRYPTO_OPERATION_DECRYPT,
 			wantPolicyName: "pol-2",
-			wantTemplateId: "aes-256-gcm",
-			wantProviderId: "hsm-1",
+			wantTemplateID: "aes-256-gcm",
+			wantProviderID: "hsm-1",
 		},
 	}
 	for _, tt := range tests {
@@ -341,8 +341,8 @@ func TestEvaluatePolicy(t *testing.T) {
 				assert.Equal(t, tt.wantPolicyName, got.PolicyName)
 				assert.Equal(t, tt.wantOperation, got.Operation)
 				assert.Equal(t, tt.wantKeyName, got.KeyName)
-				assert.Equal(t, tt.wantTemplateId, got.TemplateId)
-				assert.Equal(t, tt.wantProviderId, got.ProviderId)
+				assert.Equal(t, tt.wantTemplateID, got.TemplateId)
+				assert.Equal(t, tt.wantProviderID, got.ProviderId)
 			}
 		})
 	}

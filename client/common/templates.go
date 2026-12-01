@@ -65,7 +65,7 @@ func scopedCapabilitiesFromProto(s *types.ScopedCapabilities) (*ScopedCapabiliti
 
 // TemplateInfo wraps the proto TemplateInfo with no external proto dependencies.
 type TemplateInfo struct {
-	TemplateId        string
+	TemplateID        string
 	DisplayName       string
 	Description       string
 	ScopeCapabilities []*ScopedCapabilities
@@ -91,7 +91,7 @@ func TemplateInfoFromProto(t *types.TemplateInfo) (*TemplateInfo, error) {
 		}
 	}
 	return &TemplateInfo{
-		TemplateId:        t.TemplateId,
+		TemplateID:        t.TemplateId,
 		DisplayName:       t.DisplayName,
 		Description:       t.Description,
 		ScopeCapabilities: scopedCaps,
