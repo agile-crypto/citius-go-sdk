@@ -230,7 +230,7 @@ func (m *Metadata) GetSystemParamsJSON() ([]byte, error) {
 		}
 		res, err := json.Marshal(toMarshall)
 		if err != nil {
-			return nil, fmt.Errorf("error marshalling system-generated parameters to JSON: %v", err)
+			return nil, fmt.Errorf("error marshalling system-generated parameters to JSON: %w", err)
 		}
 		return res, nil
 	}

@@ -163,7 +163,7 @@ func Load(ctx context.Context, path string) (*Config, error) {
 	var cfgYAML configYAML
 
 	// Note: YAML 1.1 booleans (yes/no/on/off) are accepted by yaml.v3.
-	if err := yaml.Unmarshal(data, &cfgYAML); err != nil {
+	if err = yaml.Unmarshal(data, &cfgYAML); err != nil {
 		return nil, errors.Wrap(op, err, errors.WithCode(errors.CodeInvalidConfig))
 	}
 

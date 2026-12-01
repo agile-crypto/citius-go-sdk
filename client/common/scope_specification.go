@@ -65,6 +65,10 @@ func extractScope(dest *scope.Scope, v any) error {
 	return nil
 }
 
+// Helper to parse a protobuf [types.ScopeSpecification] into a [ScopeSpecification].
+// An error is returned when the argument cannot be parsed.
+//
+//nolint:cyclop // one case per primitive
 func ScopeSpecificationFromProto(s *types.ScopeSpecification) (*ScopeSpecification, error) {
 	var scope scope.Scope
 	var protoSecurityProps *types.UniversalSecurityProperties
@@ -158,17 +162,9 @@ func ScopeSpecificationFromProto(s *types.ScopeSpecification) (*ScopeSpecificati
 	}, nil
 }
 
-// func checkScopeMatchesPrimitiveSpecificProperties(scope scope.Scope, props PrimitiveSpecificProperties) error {
-// 	if props == nil {
-// 		return nil
-// 	}
-// 	if primitive.GetPrimitive(scope) != props.GetPrimitive() {
-// 		return fmt.Errorf("primitive (%s) for scope (%s) does not match the primitive of the primitive-specific properties (%s)", primitive.GetPrimitive(scope), scope, props.GetPrimitive())
-// 	}
-// 	return nil
-// }
-
 // Helper to build a protobuf [types.ScopeSpecification] from a scope and a list of options.
+//
+//nolint:cyclop // one case per primitive
 func (s *ScopeSpecification) ToProto() (*types.ScopeSpecification, error) {
 	switch primitive.GetPrimitive(s.Scope) {
 	case primitive.Aead:

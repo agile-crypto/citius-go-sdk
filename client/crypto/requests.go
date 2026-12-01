@@ -706,7 +706,7 @@ func NewGenerateMACRequest(keyName string, message []byte) *GenerateMACRequest {
 }
 
 // Sets the domain separation context for MAC generation. The context may be empty (but not nil).
-// Scopes that support domain seperation: MAC_WITH_CONTEXT.
+// Scopes that support domain separation: MAC_WITH_CONTEXT.
 func (r *GenerateMACRequest) WithContextParams(context []byte) *GenerateMACRequest {
 	const op = "crypto.(GenerateMACRequest).WithContextParams"
 	if context == nil {
