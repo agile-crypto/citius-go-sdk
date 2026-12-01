@@ -1,6 +1,6 @@
 # mTLS Example
 
-**Prerequisites**: run `make sdk` from the repository root to generate the Go proto files. Then start the server with
+Start the server with
 
 ```
 go run server/main.go

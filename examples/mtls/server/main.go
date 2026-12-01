@@ -8,8 +8,8 @@ import (
 	"os"
 
 	services "github.com/agile-crypto/citius-api-go/gen/go/services"
-	"github.com/agile-crypto/go-sdk-examples/mtls/resources"
-	"github.com/agile-crypto/go-sdk-examples/mtls/server/impl"
+	"github.com/agile-crypto/citius-go-sdk-examples/mtls/resources"
+	"github.com/agile-crypto/citius-go-sdk-examples/mtls/server/impl"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 )

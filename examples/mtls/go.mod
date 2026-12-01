@@ -1,12 +1,12 @@
-module github.com/agile-crypto/go-sdk-examples/mtls
+module github.com/agile-crypto/citius-go-sdk-examples/mtls
 
 go 1.26.1
 
-replace github.com/agile-crypto/go-sdk => ../..
+replace github.com/agile-crypto/citius-go-sdk => ../..
 
 require (
 	github.com/agile-crypto/citius-api-go v0.3.1-0.20261119075559-7959ff73baa4
-	github.com/agile-crypto/go-sdk v0.0.0-00010101000000-000000000000
+	github.com/agile-crypto/citius-go-sdk v0.0.0-00010101000000-000000000000
 	google.golang.org/grpc v1.85.0
 )
 

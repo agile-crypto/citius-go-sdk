@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/agile-crypto/go-sdk/client/auth"
-	"github.com/agile-crypto/go-sdk/client/internal/errors"
+	"github.com/agile-crypto/citius-go-sdk/client/auth"
+	"github.com/agile-crypto/citius-go-sdk/client/internal/errors"
 	"gopkg.in/yaml.v3"
 )
 

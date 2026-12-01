@@ -1,8 +1,6 @@
 
 .PHONY: help
-.PHONY: sdk clean
 .PHONY: test test-race test-cover
-.PHONY: proto-update-api
 
 # Default goal: print help when `make` is run with no arguments.
 .DEFAULT_GOAL := help
@@ -16,23 +14,6 @@ help: ## Show this help (list all available targets)
 	@awk 'BEGIN {FS = ":.*##"} \
 	     /^[a-zA-Z_-]+:.*##/ { printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2 }' \
 	     $(MAKEFILE_LIST)
-
-sdk: ## Generate the .pb.go files from the .proto files in proto/
-	./proto/build_proto.sh
-
-clean: ## Delete all the generated files in gen/
-	@echo "Cleaning generated files..."
-	@rm -rf gen
-	@echo "Done"
-
-API_REPO_URL := git@github.ibm.com:citius/api.git
-PROTO_PACKAGES := messages,services,types
-PROTO_FOLDER := proto
-TMP_DIR_PROTO := tmp_proto
-MODULE := github.com/agile-crypto/go-sdk
-
-proto-update-api: ## Update the API proto definitions to match the latest version of the API specification (as defined by the main branch of the API repo)
-	@bash scripts/update_api_proto.sh "$(API_REPO_URL)" "$(MODULE)" "$(PROTO_PACKAGES)" "$(PROTO_FOLDER)" "$(TMP_DIR_PROTO)"
 
 # ---------------------------------------------------------------------------
 # Test
@@ -54,14 +35,10 @@ test-cover: ## Run tests and generate HTML coverage report
 vet: ## Run 'go vet' on all internal packages
 	go vet ./client/...
 
-lint: lint-go lint-proto ## Run all linters (Go + proto)
+lint: lint-go ## Run all linters
 
 lint-go: ## Run golangci-lint on internal/...
 	golangci-lint run ./client/...
-
-lint-proto: ## Run 'buf lint' on the proto tree
-	cd proto && buf lint
-	@echo "buf lint passed"
 
 # ---------------------------------------------------------------------------
 # Formatting

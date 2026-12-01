@@ -8,7 +8,7 @@ import (
 
 	"github.com/agile-crypto/citius-api-go/gen/go/services"
 	"github.com/agile-crypto/citius-api-go/gen/go/types"
-	"github.com/agile-crypto/go-sdk/client/config"
+	"github.com/agile-crypto/citius-go-sdk/client/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"

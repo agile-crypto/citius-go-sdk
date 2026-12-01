@@ -1,6 +1,6 @@
 package primitive
 
-import "github.com/agile-crypto/go-sdk/client/common/scope"
+import "github.com/agile-crypto/citius-go-sdk/client/common/scope"
 
 // Primitive identifies a cryptographic primitive family.
 // Each primitive groups scope.s that share the same key type and operational purpose.

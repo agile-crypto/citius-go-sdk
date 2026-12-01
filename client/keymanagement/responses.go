@@ -6,7 +6,7 @@ import (
 
 	"github.com/agile-crypto/citius-api-go/gen/go/messages"
 	"github.com/agile-crypto/citius-api-go/gen/go/types"
-	"github.com/agile-crypto/go-sdk/client/common"
+	"github.com/agile-crypto/citius-go-sdk/client/common"
 )
 
 // ImplementationProperties wraps the proto ImplementationProperties with no external proto dependencies.

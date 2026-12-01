@@ -6,9 +6,9 @@ import (
 
 	"github.com/agile-crypto/citius-api-go/gen/go/messages"
 	"github.com/agile-crypto/citius-api-go/gen/go/services"
-	"github.com/agile-crypto/go-sdk/client/config"
-	"github.com/agile-crypto/go-sdk/client/internal/dial"
-	"github.com/agile-crypto/go-sdk/client/internal/errors"
+	"github.com/agile-crypto/citius-go-sdk/client/config"
+	"github.com/agile-crypto/citius-go-sdk/client/internal/dial"
+	"github.com/agile-crypto/citius-go-sdk/client/internal/errors"
 	"google.golang.org/grpc"
 )
 

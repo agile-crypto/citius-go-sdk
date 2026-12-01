@@ -3,7 +3,7 @@ package keymanagement
 import (
 	"time"
 
-	"github.com/agile-crypto/go-sdk/client/common"
+	"github.com/agile-crypto/citius-go-sdk/client/common"
 )
 
 func getOpts(opt ...Option) options {

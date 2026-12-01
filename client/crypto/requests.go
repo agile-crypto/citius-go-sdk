@@ -7,8 +7,8 @@ import (
 
 	"github.com/agile-crypto/citius-api-go/gen/go/messages"
 	"github.com/agile-crypto/citius-api-go/gen/go/types"
-	"github.com/agile-crypto/go-sdk/client/common"
-	"github.com/agile-crypto/go-sdk/client/internal/errors"
+	"github.com/agile-crypto/citius-go-sdk/client/common"
+	"github.com/agile-crypto/citius-go-sdk/client/internal/errors"
 	"google.golang.org/protobuf/types/known/structpb"
 )
 

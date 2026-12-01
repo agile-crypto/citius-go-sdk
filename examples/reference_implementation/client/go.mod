@@ -1,10 +1,10 @@
-module github.com/agile-crypto/go-sdk-reference-implementation/examples/client
+module github.com/agile-crypto/citius-go-sdk-reference-implementation/examples/client
 
 go 1.26.1
 
-replace github.com/agile-crypto/go-sdk => ../../..
+replace github.com/agile-crypto/citius-go-sdk => ../../..
 
-require github.com/agile-crypto/go-sdk v0.0.0-00010101000000-000000000000
+require github.com/agile-crypto/citius-go-sdk v0.0.0-00010101000000-000000000000
 
 require (
 	buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.12-20260825204119-511051f7f437.2 // indirect
