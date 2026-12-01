@@ -7,8 +7,8 @@ on:
     branches: ["main"]
 
 jobs:
-  ci:
-    name: ci
+  merge-gate:
+    name: merge-gate
     runs-on: ubuntu-latest
 
     steps:
