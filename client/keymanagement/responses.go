@@ -58,7 +58,7 @@ type PublicKeyInfo struct {
 // KeyMetadata wraps the proto KeyMetadata with no external proto dependencies.
 type KeyMetadata struct {
 	Name             string
-	TemplateId       string
+	TemplateID       string
 	ScopeSpec        *common.ScopeSpecification
 	Provider         string
 	Version          uint32
@@ -84,7 +84,7 @@ func keyMetadataFromProto(m *messages.KeyMetadata) (*KeyMetadata, error) {
 	}
 	res := &KeyMetadata{
 		Name:                     m.Name,
-		TemplateId:               m.TemplateId,
+		TemplateID:               m.TemplateId,
 		Provider:                 m.Provider,
 		Version:                  m.Version,
 		Policy:                   m.Policy,
@@ -139,7 +139,7 @@ func archivedKeyInfoFromProto(a *messages.ArchivedKeyInfo) *ArchivedKeyInfo {
 }
 
 func (a *ArchivedKeyInfo) ArchivedKeyName() string { return a.inner.ArchivedKeyName }
-func (a *ArchivedKeyInfo) ProviderId() string      { return a.inner.ProviderId }
+func (a *ArchivedKeyInfo) ProviderID() string      { return a.inner.ProviderId }
 
 func (a *ArchivedKeyInfo) AllowedOperations() []common.CryptoOperation {
 	ops := make([]common.CryptoOperation, len(a.inner.AllowedOperations))
@@ -172,10 +172,10 @@ func (r *MigrationResult) StrategyUsed() messages.MigrationStrategy {
 	return r.inner.StrategyUsed
 }
 func (r *MigrationResult) KeyBytesPreserved() bool  { return r.inner.KeyBytesPreserved }
-func (r *MigrationResult) SourceProviderId() string { return r.inner.SourceProviderId }
-func (r *MigrationResult) SourceInstanceId() string { return r.inner.SourceInstanceId }
-func (r *MigrationResult) TargetProviderId() string { return r.inner.TargetProviderId }
-func (r *MigrationResult) TargetInstanceId() string { return r.inner.TargetInstanceId }
+func (r *MigrationResult) SourceProviderID() string { return r.inner.SourceProviderId }
+func (r *MigrationResult) SourceInstanceID() string { return r.inner.SourceInstanceId }
+func (r *MigrationResult) TargetProviderID() string { return r.inner.TargetProviderId }
+func (r *MigrationResult) TargetInstanceID() string { return r.inner.TargetInstanceId }
 func (r *MigrationResult) WrappingKeyName() string  { return r.inner.WrappingKeyName }
 
 func (r *MigrationResult) TargetImplementation() *ImplementationProperties {

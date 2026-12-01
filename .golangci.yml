@@ -16,7 +16,7 @@ linters:
     - ineffassign
     - misspell
     - nilerr
-    # - revive
+    - revive
     - staticcheck
     - unused
   settings:
@@ -77,12 +77,6 @@ linters:
       - legacy
       - std-error-handling
     rules:
-      # - linters:
-      #     - forbidigo
-      #   path: 'internal/cmd/server/main/'
-      # - linters:
-      #     - forbidigo
-      #   path: 'bootstrap/zitadel/interactive-login/'
       - linters:
           - cyclop
           - errcheck

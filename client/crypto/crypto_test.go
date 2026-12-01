@@ -671,15 +671,15 @@ func TestDigest(t *testing.T) {
 	tests := []struct {
 		name              string
 		req               *DigestRequest
-		wantTemplateId    string
+		wantTemplateID    string
 		wantSecurityProps *common.SecurityProperties
 		wantPolicyName    string
 		wantUserCtx       bool
 	}{
 		{
 			name:           "with_template_id",
-			req:            NewDigestRequest([]byte("data"), WithTemplateId("sha256-tmpl")),
-			wantTemplateId: "sha256-tmpl",
+			req:            NewDigestRequest([]byte("data"), WithTemplateID("sha256-tmpl")),
+			wantTemplateID: "sha256-tmpl",
 		},
 		{
 			name:           "with_policy",
@@ -693,7 +693,7 @@ func TestDigest(t *testing.T) {
 		},
 		{
 			name:        "with_user_context",
-			req:         NewDigestRequest([]byte("data"), WithTemplateId("t")).WithUserContext(map[string]string{"k": "v"}),
+			req:         NewDigestRequest([]byte("data"), WithTemplateID("t")).WithUserContext(map[string]string{"k": "v"}),
 			wantUserCtx: true,
 		},
 	}
@@ -702,9 +702,9 @@ func TestDigest(t *testing.T) {
 			_, err := client.Digest(ctx, tt.req)
 			require.NoError(t, err)
 			got := lastReq[*messages.DigestRequest](mock)
-			if tt.wantTemplateId != "" {
+			if tt.wantTemplateID != "" {
 				assert.NotNil(t, got.TemplateId)
-				assert.Equal(t, tt.wantTemplateId, *got.TemplateId)
+				assert.Equal(t, tt.wantTemplateID, *got.TemplateId)
 			}
 			if tt.wantSecurityProps != nil {
 				hashSpec, ok := got.ScopeSpec.ScopeSpec.(*types.ScopeSpecification_Hash)
@@ -728,11 +728,11 @@ func TestDigest_FailsIfMissingParams(t *testing.T) {
 
 func TestDigest_FailsIfTemplateIdWithOtherParams(t *testing.T) {
 	// TODO: Update when API supports optional template IDs together with scope spec
-	req := NewDigestRequest([]byte("data"), WithTemplateId("t"), WithPolicy("p"))
+	req := NewDigestRequest([]byte("data"), WithTemplateID("t"), WithPolicy("p"))
 	req0, err := req.build()
 	require.Error(t, err)
 	assert.Nil(t, req0)
-	req = NewDigestRequest([]byte("data"), WithTemplateId("t"), WithSecurityProperties(&common.SecurityProperties{SecurityStrength: 128}))
+	req = NewDigestRequest([]byte("data"), WithTemplateID("t"), WithSecurityProperties(&common.SecurityProperties{SecurityStrength: 128}))
 	req0, err = req.build()
 	require.Error(t, err)
 	assert.Nil(t, req0)
@@ -749,15 +749,15 @@ func TestXof(t *testing.T) {
 		name              string
 		req               *XofRequest
 		wantOutputLen     uint32
-		wantTemplateId    string
+		wantTemplateID    string
 		wantSecurityProps *common.SecurityProperties
 		wantPolicyName    string
 	}{
 		{
 			name:           "with_template_id",
-			req:            NewXofRequest([]byte("data"), 32, WithTemplateId("shake256")),
+			req:            NewXofRequest([]byte("data"), 32, WithTemplateID("shake256")),
 			wantOutputLen:  32,
-			wantTemplateId: "shake256",
+			wantTemplateID: "shake256",
 		},
 		{
 			name:              "with_security_props",
@@ -778,9 +778,9 @@ func TestXof(t *testing.T) {
 			require.NoError(t, err)
 			got := lastReq[*messages.XofRequest](mock)
 			assert.Equal(t, tt.wantOutputLen, got.OutputLengthBytes)
-			if tt.wantTemplateId != "" {
+			if tt.wantTemplateID != "" {
 				assert.NotNil(t, got.TemplateId)
-				assert.Equal(t, tt.wantTemplateId, *got.TemplateId)
+				assert.Equal(t, tt.wantTemplateID, *got.TemplateId)
 			}
 			if tt.wantSecurityProps != nil {
 				hashSpec, ok := got.ScopeSpec.ScopeSpec.(*types.ScopeSpecification_Hash)
@@ -801,11 +801,11 @@ func TestXof_FailsIfMissingParams(t *testing.T) {
 
 func TestXof_FailsIfTemplateIdWithOtherParams(t *testing.T) {
 	// TODO: Update when API supports optional template IDs together with scope spec
-	req := NewXofRequest([]byte("data"), 32, WithTemplateId("t"), WithPolicy("p"))
+	req := NewXofRequest([]byte("data"), 32, WithTemplateID("t"), WithPolicy("p"))
 	req0, err := req.build()
 	require.Error(t, err)
 	assert.Nil(t, req0)
-	req = NewXofRequest([]byte("data"), 32, WithTemplateId("t"), WithSecurityProperties(&common.SecurityProperties{SecurityStrength: 128}))
+	req = NewXofRequest([]byte("data"), 32, WithTemplateID("t"), WithSecurityProperties(&common.SecurityProperties{SecurityStrength: 128}))
 	req0, err = req.build()
 	require.Error(t, err)
 	assert.Nil(t, req0)
@@ -822,14 +822,14 @@ func TestGenerateRandom(t *testing.T) {
 		name           string
 		req            *GenerateRandomRequest
 		wantNumBytes   uint32
-		wantProviderId string
+		wantProviderID string
 		wantPolicy     string
 		wantUserCtx    bool
 	}{
 		{
 			name:           "with_provider_id",
-			req:            NewGenerateRandomRequest(16, WithProviderId("hsm-1")),
-			wantProviderId: "hsm-1",
+			req:            NewGenerateRandomRequest(16, WithProviderID("hsm-1")),
+			wantProviderID: "hsm-1",
 			wantNumBytes:   16,
 		},
 		{
@@ -840,17 +840,17 @@ func TestGenerateRandom(t *testing.T) {
 		},
 		{
 			name:           "with_policy_and_provider_id",
-			req:            NewGenerateRandomRequest(16, WithPolicy("pol-rng"), WithProviderId("hsm-0")),
+			req:            NewGenerateRandomRequest(16, WithPolicy("pol-rng"), WithProviderID("hsm-0")),
 			wantPolicy:     "pol-rng",
 			wantNumBytes:   16,
-			wantProviderId: "hsm-0",
+			wantProviderID: "hsm-0",
 		},
 		{
 			name:           "with_user_context",
-			req:            NewGenerateRandomRequest(16, WithProviderId("hsm-2")).WithUserContext(map[string]string{"src": "test"}),
+			req:            NewGenerateRandomRequest(16, WithProviderID("hsm-2")).WithUserContext(map[string]string{"src": "test"}),
 			wantUserCtx:    true,
 			wantNumBytes:   16,
-			wantProviderId: "hsm-2",
+			wantProviderID: "hsm-2",
 		},
 	}
 	for _, tt := range tests {
@@ -861,7 +861,7 @@ func TestGenerateRandom(t *testing.T) {
 			if tt.wantNumBytes != 0 {
 				assert.Equal(t, tt.wantNumBytes, got.NumBytes)
 			}
-			assert.Equal(t, tt.wantProviderId, got.ProviderId)
+			assert.Equal(t, tt.wantProviderID, got.ProviderId)
 			assert.Equal(t, tt.wantPolicy, got.PolicyName)
 			if tt.wantUserCtx {
 				assert.NotEmpty(t, got.UserContext)
@@ -880,19 +880,19 @@ func TestSeedRandom(t *testing.T) {
 	tests := []struct {
 		name           string
 		req            *SeedRandomRequest
-		wantProviderId string
+		wantProviderID string
 		wantPolicy     string
 	}{
 		{
 			name:           "required_only",
 			req:            NewSeedRandomRequest([]byte("seed-bytes"), "hsm-1"),
-			wantProviderId: "hsm-1",
+			wantProviderID: "hsm-1",
 		},
 		{
 			name:           "with_policy_name",
 			req:            NewSeedRandomRequest([]byte("seed"), "hsm-1", WithPolicy("pol-seed")),
 			wantPolicy:     "pol-seed",
-			wantProviderId: "hsm-1",
+			wantProviderID: "hsm-1",
 		},
 	}
 	for _, tt := range tests {
@@ -900,7 +900,7 @@ func TestSeedRandom(t *testing.T) {
 			_, err := client.SeedRandom(ctx, tt.req)
 			require.NoError(t, err)
 			got := lastReq[*messages.SeedRandomRequest](mock)
-			assert.Equal(t, tt.wantProviderId, got.ProviderId)
+			assert.Equal(t, tt.wantProviderID, got.ProviderId)
 			assert.Equal(t, tt.wantPolicy, got.PolicyName)
 		})
 	}

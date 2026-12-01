@@ -154,8 +154,8 @@ func TestCreateKey(t *testing.T) {
 		req                             *CreateKeyRequest
 		wantName                        string
 		wantPolicy                      string
-		wantProviderId                  string
-		wantTemplateId                  string
+		wantProviderID                  string
+		wantTemplateID                  string
 		wantScopeSpecSet                bool
 		wantSecurity                    *common.SecurityProperties
 		wantScope                       scope.Scope
@@ -178,7 +178,7 @@ func TestCreateKey(t *testing.T) {
 			req:            NewCreateKeyRequest("k2", "pol2", scope.SignatureStandard).WithProviderID("hsm-1"),
 			wantName:       "k2",
 			wantPolicy:     "pol2",
-			wantProviderId: "hsm-1",
+			wantProviderID: "hsm-1",
 			wantScope:      scope.SignatureStandard,
 		},
 		{
@@ -186,7 +186,7 @@ func TestCreateKey(t *testing.T) {
 			req:            NewCreateKeyRequest("k3", "pol3", scope.SignatureStandard).WithTemplateID("aes-256"),
 			wantName:       "k3",
 			wantPolicy:     "pol3",
-			wantTemplateId: "aes-256",
+			wantTemplateID: "aes-256",
 			wantScope:      scope.SignatureStandard,
 		},
 		{
@@ -260,10 +260,10 @@ func TestCreateKey(t *testing.T) {
 			if tt.wantPolicy != "" {
 				assert.Equal(t, tt.wantPolicy, got.Policy)
 			}
-			assert.Equal(t, tt.wantProviderId, got.ProviderId)
-			if tt.wantTemplateId != "" {
+			assert.Equal(t, tt.wantProviderID, got.ProviderId)
+			if tt.wantTemplateID != "" {
 				assert.NotNil(t, got.TemplateId)
-				assert.Equal(t, tt.wantTemplateId, *got.TemplateId)
+				assert.Equal(t, tt.wantTemplateID, *got.TemplateId)
 			}
 			scopeSpec, err := common.ScopeSpecificationFromProto(got.ScopeSpec)
 			require.NoError(t, err, "Error converting scope specification from proto: %v", err)
@@ -329,7 +329,7 @@ func TestListKeys(t *testing.T) {
 	tests := []struct {
 		name               string
 		req                *ListKeysRequest
-		wantProviderId     string
+		wantProviderID     string
 		wantPolicy         string
 		wantLifecycleState types.KeyLifecycleState
 		wantPageSize       int32
@@ -347,7 +347,7 @@ func TestListKeys(t *testing.T) {
 		{
 			name:           "with_provider_id",
 			req:            NewListKeysRequest().WithProviderID("hsm-1"),
-			wantProviderId: "hsm-1",
+			wantProviderID: "hsm-1",
 		},
 		{
 			name:       "with_policy",
@@ -388,7 +388,7 @@ func TestListKeys(t *testing.T) {
 			_, err := client.ListKeys(ctx, tt.req)
 			require.NoError(t, err)
 			got := lastReq[*messages.ListKeysRequest](mock)
-			assert.Equal(t, tt.wantProviderId, got.ProviderId)
+			assert.Equal(t, tt.wantProviderID, got.ProviderId)
 			assert.Equal(t, tt.wantPolicy, got.Policy)
 			assert.Equal(t, tt.wantLifecycleState, got.LifecycleState)
 			assert.Equal(t, tt.wantPageSize, got.PageSize)
@@ -478,7 +478,7 @@ func TestTransformKey(t *testing.T) {
 		req                *TransformKeyRequest
 		wantName           string
 		wantRetain         bool
-		wantTemplateId     string
+		wantTemplateID     string
 		wantScope          scope.Scope
 		wantSecurity       *common.SecurityProperties
 		wantNonMalleable   bool
@@ -501,7 +501,7 @@ func TestTransformKey(t *testing.T) {
 		{
 			name:           "with_template_id",
 			req:            NewTransformKeyRequest("k3", scope.SignatureStandard).WithTemplateID("rsa-2048"),
-			wantTemplateId: "rsa-2048",
+			wantTemplateID: "rsa-2048",
 			wantScope:      scope.SignatureStandard,
 		},
 		{
@@ -526,9 +526,9 @@ func TestTransformKey(t *testing.T) {
 				assert.Equal(t, tt.wantName, got.Name)
 			}
 			assert.Equal(t, tt.wantRetain, got.RetainKeyBytes)
-			if tt.wantTemplateId != "" {
+			if tt.wantTemplateID != "" {
 				assert.NotNil(t, got.TemplateId)
-				assert.Equal(t, tt.wantTemplateId, *got.TemplateId)
+				assert.Equal(t, tt.wantTemplateID, *got.TemplateId)
 			}
 			// scope spec is always set
 			assert.NotNil(t, got.ScopeSpec)
@@ -602,11 +602,11 @@ func TestMigrateKey(t *testing.T) {
 		req                  *MigrateKeyRequest
 		wantName             string
 		wantStrategy         messages.MigrationStrategy
-		wantTargetInstanceId string
+		wantTargetInstanceID string
 		wantScope            scope.Scope
 		wantSecurity         *common.SecurityProperties
-		wantTemplateId       string
-		wantTargetId         string
+		wantTemplateID       string
+		wantTargetID         string
 		wantTargetCfg        map[string]string
 		wantPrimitiveProps   common.PrimitiveSpecificProperties
 		wantAdditional       map[string]string
@@ -621,12 +621,12 @@ func TestMigrateKey(t *testing.T) {
 			name:                 "with_target_instance",
 			req:                  NewMigrateKeyRequest("k2", messages.MigrationStrategy_MIGRATION_STRATEGY_EXTRACT_AND_IMPORT).WithTargetInstanceID("inst-1"),
 			wantName:             "k2",
-			wantTargetInstanceId: "inst-1",
+			wantTargetInstanceID: "inst-1",
 		},
 		{
 			name:           "with_template_id",
 			req:            NewMigrateKeyRequest("k3", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithTemplateID("ec-p256").WithTargetInstanceID("inst-1"),
-			wantTemplateId: "ec-p256",
+			wantTemplateID: "ec-p256",
 		},
 		{
 			name: "with_filter_properties",
@@ -639,7 +639,7 @@ func TestMigrateKey(t *testing.T) {
 			wantScope:            scope.SignatureStandard,
 			wantSecurity:         props,
 			wantAdditional:       map[string]string{"key": "value"},
-			wantTargetInstanceId: "inst-1",
+			wantTargetInstanceID: "inst-1",
 			wantPrimitiveProps:   sigProps,
 		},
 		{
@@ -647,7 +647,7 @@ func TestMigrateKey(t *testing.T) {
 			req: NewMigrateKeyRequest("k5", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).
 				WithProviderTarget("hsm-2", map[string]string{"slot": "2"}),
 			wantStrategy:  messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH,
-			wantTargetId:  "hsm-2",
+			wantTargetID:  "hsm-2",
 			wantTargetCfg: map[string]string{"slot": "2"},
 		},
 	}
@@ -662,20 +662,20 @@ func TestMigrateKey(t *testing.T) {
 			if tt.wantStrategy != 0 {
 				assert.Equal(t, tt.wantStrategy, got.Strategy)
 			}
-			if tt.wantTargetInstanceId != "" {
+			if tt.wantTargetInstanceID != "" {
 				target, ok := got.Target.(*messages.MigrateKeyRequest_TargetInstanceId)
 				require.True(t, ok)
-				assert.Equal(t, tt.wantTargetInstanceId, target.TargetInstanceId)
+				assert.Equal(t, tt.wantTargetInstanceID, target.TargetInstanceId)
 			}
-			if tt.wantTargetId != "" {
+			if tt.wantTargetID != "" {
 				target, ok := got.Target.(*messages.MigrateKeyRequest_ProviderTarget)
 				require.True(t, ok)
-				require.Equal(t, tt.wantTargetId, target.ProviderTarget.ProviderId)
+				require.Equal(t, tt.wantTargetID, target.ProviderTarget.ProviderId)
 				assert.Equal(t, tt.wantTargetCfg, target.ProviderTarget.Configuration)
 			}
-			if tt.wantTemplateId != "" {
+			if tt.wantTemplateID != "" {
 				assert.NotNil(t, got.TemplateId)
-				assert.Equal(t, tt.wantTemplateId, *got.TemplateId)
+				assert.Equal(t, tt.wantTemplateID, *got.TemplateId)
 			}
 			if tt.wantScope != 0 {
 				assert.NotNil(t, got.ScopeSpec)
@@ -715,7 +715,7 @@ func TestValidateTransformKeyOperation(t *testing.T) {
 		req                *TransformKeyRequest
 		wantName           string
 		wantRetain         bool
-		wantTemplateId     string
+		wantTemplateID     string
 		wantScopeSpecSet   bool
 		wantScope          scope.Scope
 		wantSecurity       *common.SecurityProperties
@@ -739,7 +739,7 @@ func TestValidateTransformKeyOperation(t *testing.T) {
 		{
 			name:           "with_template_id",
 			req:            NewTransformKeyRequest("k3", scope.SignatureStandard).WithTemplateID("rsa-2048"),
-			wantTemplateId: "rsa-2048",
+			wantTemplateID: "rsa-2048",
 			wantScope:      scope.SignatureStandard,
 		},
 		{
@@ -773,9 +773,9 @@ func TestValidateTransformKeyOperation(t *testing.T) {
 			if tt.wantRetain {
 				require.True(t, intent.Transform.PreferRetainBytes)
 			}
-			if tt.wantTemplateId != "" {
+			if tt.wantTemplateID != "" {
 				assert.NotNil(t, intent.Transform.TemplateId)
-				assert.Equal(t, tt.wantTemplateId, *intent.Transform.TemplateId)
+				assert.Equal(t, tt.wantTemplateID, *intent.Transform.TemplateId)
 			}
 			scopeSpec, err := common.ScopeSpecificationFromProto(intent.Transform.ScopeSpec)
 			require.NoError(t, err, "Error converting scope specification from proto: %v", err)
@@ -813,12 +813,12 @@ func TestValidateMigrateKeyOperation(t *testing.T) {
 		req                  *MigrateKeyRequest
 		wantName             string
 		wantStrategy         messages.MigrationStrategy
-		wantTargetInstanceId string
+		wantTargetInstanceID string
 		wantScopeSpecSet     bool
 		wantScope            scope.Scope
 		wantSecurity         *common.SecurityProperties
-		wantTemplateId       string
-		wantTargetId         string
+		wantTemplateID       string
+		wantTargetID         string
 		wantTargetCfg        map[string]string
 		wantAdditional       map[string]string
 		wantPrimitiveProps   common.PrimitiveSpecificProperties
@@ -833,12 +833,12 @@ func TestValidateMigrateKeyOperation(t *testing.T) {
 			name:                 "with_target_instance",
 			req:                  NewMigrateKeyRequest("k2", messages.MigrationStrategy_MIGRATION_STRATEGY_EXTRACT_AND_IMPORT).WithTargetInstanceID("inst-1"),
 			wantName:             "k2",
-			wantTargetInstanceId: "inst-1",
+			wantTargetInstanceID: "inst-1",
 		},
 		{
 			name:           "with_template_id",
 			req:            NewMigrateKeyRequest("k3", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).WithTemplateID("ec-p256").WithTargetInstanceID("inst-1"),
-			wantTemplateId: "ec-p256",
+			wantTemplateID: "ec-p256",
 		},
 		{
 			name: "with_filter_properties_for_transformation",
@@ -852,7 +852,7 @@ func TestValidateMigrateKeyOperation(t *testing.T) {
 			wantScope:            scope.SignatureStandard,
 			wantSecurity:         props,
 			wantAdditional:       map[string]string{"filter": "value"},
-			wantTargetInstanceId: "inst-1",
+			wantTargetInstanceID: "inst-1",
 			wantPrimitiveProps:   sigProps,
 		},
 		{
@@ -860,7 +860,7 @@ func TestValidateMigrateKeyOperation(t *testing.T) {
 			req: NewMigrateKeyRequest("k5", messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH).
 				WithProviderTarget("hsm-2", map[string]string{"slot": "2"}),
 			wantStrategy:  messages.MigrationStrategy_MIGRATION_STRATEGY_PROVIDER_SWITCH,
-			wantTargetId:  "hsm-2",
+			wantTargetID:  "hsm-2",
 			wantTargetCfg: map[string]string{"slot": "2"},
 		},
 	}
@@ -880,15 +880,15 @@ func TestValidateMigrateKeyOperation(t *testing.T) {
 			if tt.wantStrategy != 0 {
 				assert.Equal(t, tt.wantStrategy, intent.Migrate.PreferredStrategy)
 			}
-			if tt.wantTargetInstanceId != "" {
+			if tt.wantTargetInstanceID != "" {
 				target, ok := intent.Migrate.Target.(*messages.ValidateMigrateIntent_TargetInstanceId)
 				require.True(t, ok)
-				assert.Equal(t, tt.wantTargetInstanceId, target.TargetInstanceId)
+				assert.Equal(t, tt.wantTargetInstanceID, target.TargetInstanceId)
 			}
-			if tt.wantTargetId != "" {
+			if tt.wantTargetID != "" {
 				target, ok := intent.Migrate.Target.(*messages.ValidateMigrateIntent_TargetProviderId)
 				require.True(t, ok)
-				require.Equal(t, tt.wantTargetId, target.TargetProviderId)
+				require.Equal(t, tt.wantTargetID, target.TargetProviderId)
 			}
 			// TODO: Update if validate migrate request supports algorithm migration evaluation
 			// if tt.wantTemplateId != "" {
@@ -971,8 +971,8 @@ func TestImportKey(t *testing.T) {
 		wantFormat                      types.KeyFormat
 		wantUnwrappingKeyName           string
 		wantKeyMaterial                 []byte
-		wantProviderId                  string
-		wantTemplateId                  string
+		wantProviderID                  string
+		wantTemplateID                  string
 		wantScopeSpecSet                bool
 		wantSecurity                    *common.SecurityProperties
 		wantScope                       scope.Scope
@@ -990,7 +990,7 @@ func TestImportKey(t *testing.T) {
 			wantScope:       scope.SignatureStandard,
 			wantFormat:      types.KeyFormat_KEY_FORMAT_RAW,
 			wantKeyMaterial: keyMaterial,
-			wantTemplateId:  "ml-dsa-65",
+			wantTemplateID:  "ml-dsa-65",
 		},
 		{
 			name: "with_unwrapping_key",
@@ -1000,7 +1000,7 @@ func TestImportKey(t *testing.T) {
 			wantFormat:            types.KeyFormat_KEY_FORMAT_WRAPPED,
 			wantKeyMaterial:       keyMaterial,
 			wantScope:             scope.SignatureStandard,
-			wantTemplateId:        "ml-dsa-65",
+			wantTemplateID:        "ml-dsa-65",
 		},
 		{
 			name: "with_provider_id",
@@ -1008,11 +1008,11 @@ func TestImportKey(t *testing.T) {
 				types.KeyFormat_KEY_FORMAT_RAW).WithProviderID("hsm-1").WithTemplateID("ml-dsa-65"),
 			wantName:        "k2",
 			wantPolicy:      "pol2",
-			wantProviderId:  "hsm-1",
+			wantProviderID:  "hsm-1",
 			wantScope:       scope.SignatureStandard,
 			wantFormat:      types.KeyFormat_KEY_FORMAT_RAW,
 			wantKeyMaterial: keyMaterial,
-			wantTemplateId:  "ml-dsa-65",
+			wantTemplateID:  "ml-dsa-65",
 		},
 		{
 			name: "with_template_id",
@@ -1020,7 +1020,7 @@ func TestImportKey(t *testing.T) {
 				types.KeyFormat_KEY_FORMAT_RAW).WithTemplateID("aes-256"),
 			wantName:        "k3",
 			wantPolicy:      "pol3",
-			wantTemplateId:  "aes-256",
+			wantTemplateID:  "aes-256",
 			wantScope:       scope.SignatureStandard,
 			wantKeyMaterial: keyMaterial,
 			wantFormat:      types.KeyFormat_KEY_FORMAT_RAW,
@@ -1042,7 +1042,7 @@ func TestImportKey(t *testing.T) {
 			wantFormat:                      types.KeyFormat_KEY_FORMAT_RAW,
 			wantPrimitiveSpecificProperties: sigProps,
 			wantAdditional:                  map[string]string{"env": "prod"},
-			wantTemplateId:                  "ml-dsa-65",
+			wantTemplateID:                  "ml-dsa-65",
 		},
 		{
 			name: "with_provider_ID_and_config",
@@ -1056,10 +1056,10 @@ func TestImportKey(t *testing.T) {
 			wantScope:          scope.SignatureStandard,
 			wantKeyMaterial:    keyMaterial,
 			wantFormat:         types.KeyFormat_KEY_FORMAT_RAW,
-			wantProviderId:     "hsm-1",
+			wantProviderID:     "hsm-1",
 			wantProviderCfgLen: 1,
 			wantProviderCfg:    map[string]string{"slot": "1"},
-			wantTemplateId:     "ml-dsa-65",
+			wantTemplateID:     "ml-dsa-65",
 		},
 	}
 	for _, tt := range tests {
@@ -1080,9 +1080,9 @@ func TestImportKey(t *testing.T) {
 			} else {
 				require.Empty(t, got.UnwrappingKeyName)
 			}
-			assert.Equal(t, tt.wantProviderId, got.ProviderId)
+			assert.Equal(t, tt.wantProviderID, got.ProviderId)
 			// TemplateID always set
-			assert.Equal(t, tt.wantTemplateId, got.TemplateId)
+			assert.Equal(t, tt.wantTemplateID, got.TemplateId)
 			// TODO: once scope is supported, check that scope match
 			// spec, ok := got.KeySpecification.(*messages.ImportKeyRequest_ScopeSpec)
 			// require.True(t, ok)

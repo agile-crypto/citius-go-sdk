@@ -48,8 +48,8 @@ type GetTemplateRequest struct {
 	inner *services.GetTemplateRequest
 }
 
-func NewGetTemplateRequest(templateId string) *GetTemplateRequest {
-	return &GetTemplateRequest{inner: &services.GetTemplateRequest{TemplateId: templateId}}
+func NewGetTemplateRequest(templateID string) *GetTemplateRequest {
+	return &GetTemplateRequest{inner: &services.GetTemplateRequest{TemplateId: templateID}}
 }
 
 func (r *GetTemplateRequest) build() *services.GetTemplateRequest { return r.inner }

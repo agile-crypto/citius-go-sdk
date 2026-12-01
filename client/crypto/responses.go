@@ -245,8 +245,8 @@ func (r *GenerateRandomResponse) RandomBytes() []byte {
 	return r.inner.RandomBytes
 }
 
-// ProviderId returns the identifier of the provider that generated the random bytes.
-func (r *GenerateRandomResponse) ProviderId() string {
+// ProviderID returns the identifier of the provider that generated the random bytes.
+func (r *GenerateRandomResponse) ProviderID() string {
 	return r.inner.ProviderId
 }
 

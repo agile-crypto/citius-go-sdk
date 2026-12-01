@@ -31,8 +31,8 @@ type options struct {
 	// keyless operations specific options
 	withSecurityProperties *common.SecurityProperties
 	withPolicy             string
-	withTemplateId         string
-	withProviderId         string
+	withTemplateID         string
+	withProviderID         string
 	withHashAlgorithmOID   string
 
 	// client options
@@ -50,8 +50,8 @@ func getDefaultOptions() options {
 		withRawVendorParams:     nil,
 		withSecurityProperties:  nil,
 		withPolicy:              "",
-		withTemplateId:          "",
-		withProviderId:          "",
+		withTemplateID:          "",
+		withProviderID:          "",
 		withHashAlgorithmOID:    "",
 		withTimeout:             0,
 	}
@@ -108,17 +108,17 @@ func WithPolicy(policy string) Option {
 	}
 }
 
-// WithTemplateId sets the template ID to select a specific algorithm of a cryptographic primitive.
-func WithTemplateId(id string) Option {
+// WithTemplateID sets the template ID to select a specific algorithm of a cryptographic primitive.
+func WithTemplateID(id string) Option {
 	return func(o *options) {
-		o.withTemplateId = id
+		o.withTemplateID = id
 	}
 }
 
-// WithProviderId sets the provider ID to select a specific provider implementation for the operation.
-func WithProviderId(id string) Option {
+// WithProviderID sets the provider ID to select a specific provider implementation for the operation.
+func WithProviderID(id string) Option {
 	return func(o *options) {
-		o.withProviderId = id
+		o.withProviderID = id
 	}
 }
 

@@ -827,7 +827,7 @@ func (r *VerifyMACRequest) build() (*messages.VerifyMACRequest, error) {
 // DigestRequest builds a Digest request.
 type DigestRequest struct {
 	data          []byte
-	templateId    string
+	templateID    string
 	policyName    string
 	securityProps *common.SecurityProperties
 	userContext   map[string]string
@@ -848,17 +848,17 @@ func NewDigestRequest(data []byte, opts ...Option) *DigestRequest {
 		errs = append(errs, errors.New(op, errors.CodeInvalidArgument, "data is empty"))
 	}
 	opt := getOpts(opts...)
-	if opt.withTemplateId == "" && opt.withPolicy == "" && opt.withSecurityProperties == nil {
+	if opt.withTemplateID == "" && opt.withPolicy == "" && opt.withSecurityProperties == nil {
 		err := errors.New(op, errors.CodeInvalidArgument, "at least one of template ID, policy name or security properties must be set for DigestRequest")
 		errs = append(errs, err)
 	}
 	// TODO: Update when API supports optional template IDs together with scope spec
-	if opt.withTemplateId != "" && (opt.withPolicy != "" || opt.withSecurityProperties != nil) {
+	if opt.withTemplateID != "" && (opt.withPolicy != "" || opt.withSecurityProperties != nil) {
 		errs = append(errs, errors.New(op, errors.CodeInvalidArgument, "template ID cannot be used together with policy name or security properties for DigestRequest"))
 	}
 	return &DigestRequest{
 		data:          data,
-		templateId:    opt.withTemplateId,
+		templateID:    opt.withTemplateID,
 		policyName:    opt.withPolicy,
 		securityProps: opt.withSecurityProperties,
 		errs:          errs,
@@ -882,9 +882,9 @@ func (r *DigestRequest) build() (*messages.DigestRequest, error) {
 		PolicyName:  r.policyName,
 		UserContext: r.userContext,
 	}
-	if r.templateId != "" {
-		templateId := r.templateId
-		res.TemplateId = &templateId
+	if r.templateID != "" {
+		templateID := r.templateID
+		res.TemplateId = &templateID
 	} else {
 		var securityProps *types.UniversalSecurityProperties
 		if r.securityProps != nil {
@@ -909,7 +909,7 @@ func (r *DigestRequest) build() (*messages.DigestRequest, error) {
 type XofRequest struct {
 	data              []byte
 	outputLengthBytes uint32
-	templateId        string
+	templateID        string
 	policyName        string
 	securityProps     *common.SecurityProperties
 	userContext       map[string]string
@@ -927,19 +927,19 @@ func NewXofRequest(data []byte, outputLengthBytes uint32, opts ...Option) *XofRe
 	const op = "crypto.NewXofRequest"
 	errs := []error{}
 	opt := getOpts(opts...)
-	if opt.withTemplateId == "" && opt.withPolicy == "" && opt.withSecurityProperties == nil {
+	if opt.withTemplateID == "" && opt.withPolicy == "" && opt.withSecurityProperties == nil {
 		errs = append(errs, errors.New(op, errors.CodeInvalidArgument, "at least one of template ID, policy name or security properties must be set for XofRequest"))
 		return &XofRequest{errs: errs}
 	}
 	// TODO: Update when API supports optional template IDs together with scope spec
-	if opt.withTemplateId != "" && (opt.withPolicy != "" || opt.withSecurityProperties != nil) {
+	if opt.withTemplateID != "" && (opt.withPolicy != "" || opt.withSecurityProperties != nil) {
 		errs = append(errs, errors.New(op, errors.CodeInvalidArgument, "template ID cannot be used together with policy name or security properties for XofRequest"))
 		return &XofRequest{errs: errs}
 	}
 	return &XofRequest{
 		data:              data,
 		outputLengthBytes: outputLengthBytes,
-		templateId:        opt.withTemplateId,
+		templateID:        opt.withTemplateID,
 		policyName:        opt.withPolicy,
 		securityProps:     opt.withSecurityProperties,
 		errs:              errs,
@@ -964,9 +964,9 @@ func (r *XofRequest) build() (*messages.XofRequest, error) {
 		PolicyName:        r.policyName,
 		UserContext:       r.userContext,
 	}
-	if r.templateId != "" {
-		templateId := r.templateId
-		res.TemplateId = &templateId
+	if r.templateID != "" {
+		templateID := r.templateID
+		res.TemplateId = &templateID
 		return res, nil
 	}
 	var securityProps *types.UniversalSecurityProperties
@@ -1005,7 +1005,7 @@ func NewGenerateRandomRequest(numBytes uint32, opts ...Option) *GenerateRandomRe
 		errs = append(errs, errors.New(op, errors.CodeInvalidArgument, "num bytes must be greater than 0"))
 	}
 	opt := getOpts(opts...)
-	if opt.withProviderId == "" && opt.withPolicy == "" {
+	if opt.withProviderID == "" && opt.withPolicy == "" {
 		errs = append(errs, errors.New(op, errors.CodeInvalidArgument, "at least one of provider ID or policy name must be set for GenerateRandomRequest"))
 		return &GenerateRandomRequest{errs: errs}
 	}
@@ -1013,7 +1013,7 @@ func NewGenerateRandomRequest(numBytes uint32, opts ...Option) *GenerateRandomRe
 		inner: &messages.GenerateRandomRequest{
 			NumBytes:   numBytes,
 			PolicyName: opt.withPolicy,
-			ProviderId: opt.withProviderId,
+			ProviderId: opt.withProviderID,
 		},
 	}
 }

@@ -39,7 +39,7 @@ const (
 	KdfPassword      // password + salt + cost → key (PBKDF2, Argon2)
 	KdfAgreement     // peer public key → shared secret (ECDH, X25519/X448)
 	KdfCounter       // label + context + counter format → key (SP800-108)
-	KdfTls           // cipher suite + seed → key material (TLS PRF, TLS 1.2)
+	KdfTLS           // cipher suite + seed → key material (TLS PRF, TLS 1.2)
 	KdfGost          // ukm → key (GOST R 34.11)
 	KdfVendor        // custom parameters → key (vendor-specific)
 
@@ -88,7 +88,7 @@ var scopeNames = map[Scope]string{
 	KdfPassword:                   "kdf_password",
 	KdfAgreement:                  "kdf_agreement",
 	KdfCounter:                    "kdf_counter",
-	KdfTls:                        "kdf_tls",
+	KdfTLS:                        "kdf_tls",
 	KdfGost:                       "kdf_gost",
 	KdfVendor:                     "kdf_vendor",
 	HashStandard:                  "hash_standard",
@@ -144,7 +144,7 @@ var scopeProtos = map[Scope]any{
 	KdfPassword:      types.KdfScope_KDF_SCOPE_PASSWORD,
 	KdfAgreement:     types.KdfScope_KDF_SCOPE_AGREEMENT,
 	KdfCounter:       types.KdfScope_KDF_SCOPE_COUNTER,
-	KdfTls:           types.KdfScope_KDF_SCOPE_TLS,
+	KdfTLS:           types.KdfScope_KDF_SCOPE_TLS,
 	KdfGost:          types.KdfScope_KDF_SCOPE_GOST,
 	KdfVendor:        types.KdfScope_KDF_SCOPE_VENDOR,
 	// Hash

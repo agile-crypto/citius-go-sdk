@@ -274,12 +274,12 @@ func TestDeriveKey(t *testing.T) {
 		},
 		{
 			name:          "with_tls_prf_params",
-			req:           NewDeriveKeyRequest("bk", "dk").WithTlsPrfParams(&types.TlsPrfOperationParams{}),
+			req:           NewDeriveKeyRequest("bk", "dk").WithTLSPrfParams(&types.TlsPrfOperationParams{}),
 			wantParamsSet: true,
 		},
 		{
 			name:          "with_tls12_kdf_params",
-			req:           NewDeriveKeyRequest("bk", "dk").WithTls12KdfParams(&types.Tls12KdfOperationParams{}),
+			req:           NewDeriveKeyRequest("bk", "dk").WithTLS12KdfParams(&types.Tls12KdfOperationParams{}),
 			wantParamsSet: true,
 		},
 		{
@@ -348,7 +348,7 @@ func TestKeyAgreement(t *testing.T) {
 		},
 		{
 			name:                     "with_shared_secret_template",
-			req:                      NewKeyAgreementRequest("pk", []byte("pub"), "ss").WithSharedSecretTemplateId("tmpl-1"),
+			req:                      NewKeyAgreementRequest("pk", []byte("pub"), "ss").WithSharedSecretTemplateID("tmpl-1"),
 			wantSharedSecretTemplate: "tmpl-1",
 		},
 		{

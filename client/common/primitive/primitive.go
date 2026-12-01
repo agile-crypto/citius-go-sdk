@@ -77,7 +77,7 @@ func GetPrimitive(s scope.Scope) Primitive {
 	case scope.KeyAgreementStandard, scope.KeyAgreementHybrid:
 		return KeyAgreement
 	case scope.KdfExtractExpand, scope.KdfPassword, scope.KdfAgreement,
-		scope.KdfCounter, scope.KdfTls, scope.KdfGost, scope.KdfVendor:
+		scope.KdfCounter, scope.KdfTLS, scope.KdfGost, scope.KdfVendor:
 		return Kdf
 	case scope.HashStandard, scope.HashXof:
 		return Hash
@@ -108,7 +108,7 @@ func (p Primitive) ListScopes() []scope.Scope {
 	case KeyAgreement:
 		return []scope.Scope{scope.KeyAgreementStandard, scope.KeyAgreementHybrid}
 	case Kdf:
-		return []scope.Scope{scope.KdfExtractExpand, scope.KdfPassword, scope.KdfAgreement, scope.KdfCounter, scope.KdfTls, scope.KdfGost, scope.KdfVendor}
+		return []scope.Scope{scope.KdfExtractExpand, scope.KdfPassword, scope.KdfAgreement, scope.KdfCounter, scope.KdfTLS, scope.KdfGost, scope.KdfVendor}
 	case Hash:
 		return []scope.Scope{scope.HashStandard, scope.HashXof}
 	case KeyWrapping:

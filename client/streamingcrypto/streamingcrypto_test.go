@@ -522,15 +522,15 @@ func TestNewDigestSession(t *testing.T) {
 	tests := []struct {
 		name             string
 		req              *DigestInitRequest
-		wantOpId         string
-		wantTemplateId   string
+		wantOpID         string
+		wantTemplateID   string
 		wantScopeSpecSet bool
 		wantPolicyName   string
 	}{
 		{
 			name:           "with_template_id",
-			req:            NewDigestInitRequest().WithTemplateId("sha256"),
-			wantTemplateId: "sha256",
+			req:            NewDigestInitRequest().WithTemplateID("sha256"),
+			wantTemplateID: "sha256",
 		},
 		{
 			name:             "with_scope_spec",
@@ -539,7 +539,7 @@ func TestNewDigestSession(t *testing.T) {
 		},
 		{
 			name:           "with_policy_name",
-			req:            NewDigestInitRequest().WithTemplateId("sha512").WithPolicyName("pol-1"),
+			req:            NewDigestInitRequest().WithTemplateID("sha512").WithPolicyName("pol-1"),
 			wantPolicyName: "pol-1",
 		},
 	}
@@ -549,9 +549,9 @@ func TestNewDigestSession(t *testing.T) {
 			require.NoError(t, err)
 			assert.NotNil(t, sess)
 			got := lastReq[*messages.DigestInitRequest](mock)
-			if tt.wantTemplateId != "" {
+			if tt.wantTemplateID != "" {
 				assert.NotNil(t, got.TemplateId)
-				assert.Equal(t, tt.wantTemplateId, *got.TemplateId)
+				assert.Equal(t, tt.wantTemplateID, *got.TemplateId)
 			}
 			if tt.wantScopeSpecSet {
 				assert.NotNil(t, got.ScopeSpec)
@@ -572,14 +572,14 @@ func TestNewXofSession(t *testing.T) {
 		name             string
 		req              *XofInitRequest
 		wantOutputLen    uint32
-		wantTemplateId   string
+		wantTemplateID   string
 		wantScopeSpecSet bool
 	}{
 		{
 			name:           "with_template_id",
-			req:            NewXofInitRequest(32).WithTemplateId("shake256"),
+			req:            NewXofInitRequest(32).WithTemplateID("shake256"),
 			wantOutputLen:  32,
-			wantTemplateId: "shake256",
+			wantTemplateID: "shake256",
 		},
 		{
 			name:             "with_scope_spec",
@@ -595,9 +595,9 @@ func TestNewXofSession(t *testing.T) {
 			assert.NotNil(t, sess)
 			got := lastReq[*messages.XofInitRequest](mock)
 			assert.Equal(t, tt.wantOutputLen, got.OutputLengthBytes)
-			if tt.wantTemplateId != "" {
+			if tt.wantTemplateID != "" {
 				assert.NotNil(t, got.TemplateId)
-				assert.Equal(t, tt.wantTemplateId, *got.TemplateId)
+				assert.Equal(t, tt.wantTemplateID, *got.TemplateId)
 			}
 			if tt.wantScopeSpecSet {
 				assert.NotNil(t, got.ScopeSpec)

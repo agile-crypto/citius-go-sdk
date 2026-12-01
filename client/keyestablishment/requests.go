@@ -60,7 +60,7 @@ func NewUnwrapKeyRequest(
 	wrappedKey []byte,
 	wrappingKeyName,
 	unwrappedKeyName,
-	unwrappedKeyTemplateId string,
+	unwrappedKeyTemplateID string,
 	format types.WrapFormat,
 	metadata *messages.OperationMetadata,
 ) *UnwrapKeyRequest {
@@ -68,7 +68,7 @@ func NewUnwrapKeyRequest(
 		WrappedKey:             wrappedKey,
 		WrappingKeyName:        wrappingKeyName,
 		UnwrappedKeyName:       unwrappedKeyName,
-		UnwrappedKeyTemplateId: unwrappedKeyTemplateId,
+		UnwrappedKeyTemplateId: unwrappedKeyTemplateID,
 		Format:                 format,
 		Metadata:               metadata,
 	}}
@@ -146,12 +146,12 @@ func (r *DeriveKeyRequest) WithX942DhParams(p *types.X942DhOperationParams) *Der
 	return r
 }
 
-func (r *DeriveKeyRequest) WithTlsPrfParams(p *types.TlsPrfOperationParams) *DeriveKeyRequest {
+func (r *DeriveKeyRequest) WithTLSPrfParams(p *types.TlsPrfOperationParams) *DeriveKeyRequest {
 	r.inner.KdfParams = &messages.DeriveKeyRequest_TlsPrfParams{TlsPrfParams: p}
 	return r
 }
 
-func (r *DeriveKeyRequest) WithTls12KdfParams(p *types.Tls12KdfOperationParams) *DeriveKeyRequest {
+func (r *DeriveKeyRequest) WithTLS12KdfParams(p *types.Tls12KdfOperationParams) *DeriveKeyRequest {
 	r.inner.KdfParams = &messages.DeriveKeyRequest_Tls12KdfParams{Tls12KdfParams: p}
 	return r
 }
@@ -199,7 +199,7 @@ func NewKeyAgreementRequest(privateKeyName string, peerPublicKey []byte, sharedS
 	}}
 }
 
-func (r *KeyAgreementRequest) WithSharedSecretTemplateId(id string) *KeyAgreementRequest {
+func (r *KeyAgreementRequest) WithSharedSecretTemplateID(id string) *KeyAgreementRequest {
 	r.inner.SharedSecretTemplateId = id
 	return r
 }
@@ -237,11 +237,11 @@ type EncapsulateKeyRequest struct {
 	inner *messages.EncapsulateKeyRequest
 }
 
-func NewEncapsulateKeyRequest(recipientPublicKeyName, sharedSecretName, sharedSecretTemplateId string) *EncapsulateKeyRequest {
+func NewEncapsulateKeyRequest(recipientPublicKeyName, sharedSecretName, sharedSecretTemplateID string) *EncapsulateKeyRequest {
 	return &EncapsulateKeyRequest{inner: &messages.EncapsulateKeyRequest{
 		RecipientPublicKeyName: recipientPublicKeyName,
 		SharedSecretName:       sharedSecretName,
-		SharedSecretTemplateId: sharedSecretTemplateId,
+		SharedSecretTemplateId: sharedSecretTemplateID,
 	}}
 }
 
@@ -262,14 +262,14 @@ func NewDecapsulateKeyRequest(
 	privateKeyName string,
 	ciphertext []byte,
 	sharedSecretName,
-	sharedSecretTemplateId string,
+	sharedSecretTemplateID string,
 	metadata *messages.OperationMetadata,
 ) *DecapsulateKeyRequest {
 	return &DecapsulateKeyRequest{inner: &messages.DecapsulateKeyRequest{
 		PrivateKeyName:         privateKeyName,
 		Ciphertext:             ciphertext,
 		SharedSecretName:       sharedSecretName,
-		SharedSecretTemplateId: sharedSecretTemplateId,
+		SharedSecretTemplateId: sharedSecretTemplateID,
 		Metadata:               metadata,
 	}}
 }

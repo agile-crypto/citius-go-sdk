@@ -135,7 +135,7 @@ func TestMetadata_Roundtrip_VendorParams(t *testing.T) {
 func TestNewMetadata_BasicGetters(t *testing.T) {
 	m := NewMetadata(7, "2.0")
 	assert.Equal(t, uint32(7), m.GetKeyVersion())
-	assert.Equal(t, "2.0", m.GetApiVersion())
+	assert.Equal(t, "2.0", m.GetAPIVersion())
 	assert.Nil(t, m.GetUserContext())
 }
 

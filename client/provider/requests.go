@@ -15,7 +15,7 @@ func NewListProvidersRequest() *ListProvidersRequest {
 	return &ListProvidersRequest{inner: &services.ListProvidersRequest{}}
 }
 
-func (r *ListProvidersRequest) WithTemplateId(id string) *ListProvidersRequest {
+func (r *ListProvidersRequest) WithTemplateID(id string) *ListProvidersRequest {
 	r.inner.TemplateId = id
 	return r
 }
@@ -43,8 +43,8 @@ type GetProviderRequest struct {
 	inner *services.GetProviderRequest
 }
 
-func NewGetProviderRequest(providerId string) *GetProviderRequest {
-	return &GetProviderRequest{inner: &services.GetProviderRequest{ProviderId: providerId}}
+func NewGetProviderRequest(providerID string) *GetProviderRequest {
+	return &GetProviderRequest{inner: &services.GetProviderRequest{ProviderId: providerID}}
 }
 
 func (r *GetProviderRequest) build() *services.GetProviderRequest { return r.inner }
@@ -73,7 +73,7 @@ func NewListProviderInstancesRequest() *ListProviderInstancesRequest {
 	return &ListProviderInstancesRequest{inner: &services.ListProviderInstancesRequest{}}
 }
 
-func (r *ListProviderInstancesRequest) WithProviderId(id string) *ListProviderInstancesRequest {
+func (r *ListProviderInstancesRequest) WithProviderID(id string) *ListProviderInstancesRequest {
 	r.inner.ProviderId = id
 	return r
 }
@@ -96,8 +96,8 @@ type GetProviderInstanceRequest struct {
 	inner *services.GetProviderInstanceRequest
 }
 
-func NewGetProviderInstanceRequest(instanceId string) *GetProviderInstanceRequest {
-	return &GetProviderInstanceRequest{inner: &services.GetProviderInstanceRequest{InstanceId: instanceId}}
+func NewGetProviderInstanceRequest(instanceID string) *GetProviderInstanceRequest {
+	return &GetProviderInstanceRequest{inner: &services.GetProviderInstanceRequest{InstanceId: instanceID}}
 }
 
 func (r *GetProviderInstanceRequest) build() *services.GetProviderInstanceRequest { return r.inner }
@@ -122,8 +122,8 @@ type DeleteProviderInstanceRequest struct {
 	inner *services.DeleteProviderInstanceRequest
 }
 
-func NewDeleteProviderInstanceRequest(instanceId string) *DeleteProviderInstanceRequest {
-	return &DeleteProviderInstanceRequest{inner: &services.DeleteProviderInstanceRequest{InstanceId: instanceId}}
+func NewDeleteProviderInstanceRequest(instanceID string) *DeleteProviderInstanceRequest {
+	return &DeleteProviderInstanceRequest{inner: &services.DeleteProviderInstanceRequest{InstanceId: instanceID}}
 }
 
 func (r *DeleteProviderInstanceRequest) build() *services.DeleteProviderInstanceRequest {
@@ -136,8 +136,8 @@ type MatchProvidersRequest struct {
 	inner *services.MatchProvidersRequest
 }
 
-func NewMatchProvidersRequest(templateId string) *MatchProvidersRequest {
-	return &MatchProvidersRequest{inner: &services.MatchProvidersRequest{TemplateId: templateId}}
+func NewMatchProvidersRequest(templateID string) *MatchProvidersRequest {
+	return &MatchProvidersRequest{inner: &services.MatchProvidersRequest{TemplateId: templateID}}
 }
 
 func (r *MatchProvidersRequest) WithRequirements(req *types.ProviderRequirements) *MatchProvidersRequest {
