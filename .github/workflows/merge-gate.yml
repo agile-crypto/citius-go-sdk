@@ -2,9 +2,9 @@ name: MERGE-GATE
 
 on:
   push:
-    branches: ["dev/setup-ci"]
+    branches: ["main"]
   pull_request:
-    branches: ["dev/setup-ci"]
+    branches: ["main"]
 
 jobs:
   ci:
