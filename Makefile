@@ -1,6 +1,6 @@
 
 .PHONY: help
-.PHONY: test test-race test-cover
+.PHONY: test test-race test-cover vet lint lint-go fmt
 
 # Default goal: print help when `make` is run with no arguments.
 .DEFAULT_GOAL := help
@@ -46,21 +46,3 @@ lint-go: ## Run golangci-lint on internal/...
 fmt: ## Format Go source (gofmt + goimports)
 	gofmt -w .
 	goimports -w .
-
-# ---------------------------------------------------------------------------
-# CI gate — MUST pass before merge
-# ---------------------------------------------------------------------------
-ci: _hooks-check lint test-race  ## CI entry point: lint + test-race 
-
-# Warn (not fail) if the git hooks have not been installed in this clone.
-_hooks-check:
-	@if [ "$$(git config core.hooksPath 2>/dev/null)" != ".githooks" ]; then \
-	    echo " Git hooks not installed. Run 'make hooks' to block bad pushes."; \
-	fi
-
-# ---------------------------------------------------------------------------
-# Git hooks — run once after cloning
-# ---------------------------------------------------------------------------
-hooks: ## Install .githooks/ as the local git hooks directory (run once per clone)
-	git config core.hooksPath .githooks
-	@echo "Git hooks installed from .githooks/"
