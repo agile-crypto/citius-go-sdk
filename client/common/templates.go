@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/agile-crypto/citius-api-go/gen/go/types"
-	"github.com/agile-crypto/go-sdk/client/common/scope"
+	"github.com/agile-crypto/citius-go-sdk/client/common/scope"
 )
 
 type ScopedCapabilities struct {

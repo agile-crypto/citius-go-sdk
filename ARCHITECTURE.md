@@ -6,7 +6,7 @@ This document explains the internal design of the Citius Go SDK for contributors
 
 ## Overview
 
-The SDK sits between application code and seven Citius gRPC services. The generated protobuf code lives in `gen/go/` and is treated as an opaque dependency — it is never exposed directly to callers. The `client/` layer provides:
+The SDK sits between application code and seven Citius gRPC services. The generated protobuf code comes from the `github.com/agile-crypto/citius-api-go` module and is treated as an opaque dependency — it is never exposed directly to callers. The `client/` layer provides:
 
 - **Request builders** — enforce required parameters at compile time, hide proto oneof boilerplate
 - **Session types** — encapsulate the operationId threading required by stateful streaming RPCs
@@ -32,10 +32,15 @@ client/
   provider/          # client, requests (old SDK-style with proto types exported, to be updated)
   streamingcrypto/   # client, requests, session.go (old SDK-style with proto types exported, to be updated)
 
-gen/go/
-  messages/          # protobuf request/response message types
-  services/          # gRPC service interfaces and generated stubs
-  types/             # shared enums, algorithm parameters, scope specs
+```
+
+The generated code is not in this repository. It comes from the
+`github.com/agile-crypto/citius-api-go` module (`gen/go/`):
+
+```
+messages/            # protobuf request/response message types
+services/            # gRPC service interfaces and generated stubs
+types/               # shared enums, algorithm parameters, scope specs
 ```
 
 ---

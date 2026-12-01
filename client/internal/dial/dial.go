@@ -8,9 +8,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/agile-crypto/go-sdk/client/auth"
-	"github.com/agile-crypto/go-sdk/client/config"
-	"github.com/agile-crypto/go-sdk/client/internal/errors"
+	"github.com/agile-crypto/citius-go-sdk/client/auth"
+	"github.com/agile-crypto/citius-go-sdk/client/config"
+	"github.com/agile-crypto/citius-go-sdk/client/internal/errors"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"

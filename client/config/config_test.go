@@ -5,8 +5,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/agile-crypto/go-sdk/client/auth"
-	"github.com/agile-crypto/go-sdk/client/internal/errors"
+	"github.com/agile-crypto/citius-go-sdk/client/auth"
+	"github.com/agile-crypto/citius-go-sdk/client/internal/errors"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

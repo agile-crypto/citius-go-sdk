@@ -2,7 +2,7 @@
 
 The Citius Go SDK provides idiomatic Go clients for the Citius cryptographic services platform. It wraps seven gRPC services behind a consistent, ergonomic API with built-in support for TLS, bearer-token authentication, and YAML-based configuration.
 
-**Module:** `github.com/agile-crypto/go-sdk`
+**Module:** `github.com/agile-crypto/citius-go-sdk`
 
 ---
 ## Examples
@@ -27,46 +27,32 @@ Examples are available in the `examples/`folder.
 
 ## Installation
 
-The module is not yet published (ie. cannot be obtained via the `go get` command). Only local cloning is available.
-
-**Local cloning**
+There is no tagged release yet. Add the SDK to your module from the main branch:
 
 ```sh
-git clone <repo_url>
+go get github.com/agile-crypto/citius-go-sdk@main
 ```
 
-The import must be replaced in `go.mod` 
-```
-require (
-	...
-	github.com/agile-crypto/go-sdk // Auto-included if imported in some go file
-)
+Then import the client packages that you use:
 
-replace github.com/agile-crypto/go-sdk => path/to/local/repo
-```
-
-In `.go` files:
 ```go
-import "github.com/agile-crypto/go-sdk/client/crypto"
+import "github.com/agile-crypto/citius-go-sdk/client/crypto"
 ```
 
-**NB**: Run `go mod tidy` to refresh your Go dependencies
+To work on a local clone, add a `replace` directive to your `go.mod`:
+
+```
+replace github.com/agile-crypto/citius-go-sdk => path/to/citius-go-sdk
+```
+
 ### Generated files
 
-The `proto` directory contains the Protocol Buffers definitions (types and RPC services). Go bindings (`.pb.go` files) are generated from these definitions and must be regenerated after any change by running:
+The SDK does not generate code. The Go bindings of the Citius API (messages, services and types) come from the [citius-api-go](https://github.com/agile-crypto/citius-api-go) module, which is a normal dependency in `go.mod`. To use a newer version of the API, update that dependency:
 
+```sh
+go get github.com/agile-crypto/citius-api-go@main
+go mod tidy
 ```
-make sdk
-```
-
-**Required dependencies** for code generation: 
-- [buf](https://buf.build/docs/installation)
-- `protoc-gen-go`, installation with `go install google.golang.org/protobuf/cmd/protoc-gen-go@latest`
-- `protoc-gen-go-grpc`, installation with `go install google.golang.org/protobuf/cmd/protoc-gen-go-grpc@latest`
-
-**Removing the generated files**: run `make clean` to delete the `gen/` folder
-
-**Note**: The package dependencies may need update/cleanup after re-generation of Go code, run `go mod tidy`
 
 ---
 
@@ -116,7 +102,7 @@ package main
 import (
 	"context"
 	"log"
-	"github.com/agile-crypto/go-sdk/client/crypto"
+	"github.com/agile-crypto/citius-go-sdk/client/crypto"
 )
 client, err := crypto.NewClientFromConfigFile(context.Background(), "path/to/config/file.yaml")
 if err != nil {
@@ -238,7 +224,7 @@ package main
 import (
 	"context"
 	"log"
-	"github.com/agile-crypto/go-sdk/client/crypto"
+	"github.com/agile-crypto/citius-go-sdk/client/crypto"
 )
 
 func main() {
@@ -283,7 +269,7 @@ package main
 import (
 	"context"
 	"log"
-	kms "github.com/agile-crypto/go-sdk/client/keymanagement"
+	kms "github.com/agile-crypto/citius-go-sdk/client/keymanagement"
 )
 
 func main() {
@@ -328,8 +314,8 @@ package main
 import (
 	"context"
 	"log"
-	policy "github.com/agile-crypto/go-sdk/client/cryptopolicy"
-	"github.com/agile-crypto/go-sdk/gen/go/api/types"
+	policy "github.com/agile-crypto/citius-go-sdk/client/cryptopolicy"
+	"github.com/agile-crypto/citius-api-go/gen/go/types"
 )
 
 func main() {
@@ -375,8 +361,8 @@ package main
 import (
 	"context"
 	"log"
-	crypto "github.com/agile-crypto/go-sdk/client/streamingcrypto"
-	"github.com/agile-crypto/go-sdk/client/config"
+	crypto "github.com/agile-crypto/citius-go-sdk/client/streamingcrypto"
+	"github.com/agile-crypto/citius-go-sdk/client/config"
 )
 
 ctx := context.Background()
@@ -416,8 +402,8 @@ package main
 
 import (
 	"context"
-    crypto "github.com/agile-crypto/go-sdk/client/streamingcrypto"
-    "github.com/agile-crypto/go-sdk/gen/go/types"
+    crypto "github.com/agile-crypto/citius-go-sdk/client/streamingcrypto"
+    "github.com/agile-crypto/citius-api-go/gen/go/types"
 )
 
 func main() {
@@ -481,34 +467,4 @@ go test ./client/... # + options
 
 ## API Protocol Buffers
 
-The folder `proto` contains Protocol Buffers definitions (types and RPC services) defined in the abstract crypto API repository, but also scripts used to update and modify `.proto` files. The folder structure is as follows:
-```
-proto/
- |-- api/     # API protos
-      |-- messages/   
-	  |-- services/ 
-	  |-- types/
- |-- google/  # Google types 
- |-- scripts/ # Various internal scripts (see internal README)
- |-- buf.gen.yaml # buf YAML file for Go code generation
- |-- build_proto.sh
-```
-
-The `gen/` folder contains the generated Go code and has the following structure, mirroring the `proto` structure for the API protos:
-
-```
-gen/
-  |-- go/
-      |-- api/
-		   |-- messages/
-		   |-- services/
-		   |-- types/
-```
-
-If the API's repository is updated, the Protocol Buffers definitions and generated Go code can be updated with the command: 
-
-```
-make proto-update-api
-``` 
-
-This will pull the content of the `proto` folder of the API repository into the `proto/api` folder of this repository, and proceed to Go code generation. The script does not delete the `gen/` folder before re-generating the Go code. Instead, it overrides files with their new version. If `proto` file has a different name or is removed, then an old `.pb.go` file may co-exist with the newly generated Go code, which may cause issues. In that case, run `make clean` before running `make proto-update-api`
+The Protocol Buffers definitions of the API are in the [api](https://github.com/agile-crypto/api) repository. The Go code generated from them is published as the [citius-api-go](https://github.com/agile-crypto/citius-api-go) module. See [Generated files](#generated-files) for how to update it.

@@ -10,9 +10,9 @@ import (
 
 	"github.com/agile-crypto/citius-api-go/gen/go/messages"
 	"github.com/agile-crypto/citius-api-go/gen/go/services"
-	"github.com/agile-crypto/go-sdk/client/auth"
-	"github.com/agile-crypto/go-sdk/client/config"
-	"github.com/agile-crypto/go-sdk/client/internal/dial"
+	"github.com/agile-crypto/citius-go-sdk/client/auth"
+	"github.com/agile-crypto/citius-go-sdk/client/config"
+	"github.com/agile-crypto/citius-go-sdk/client/internal/dial"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
