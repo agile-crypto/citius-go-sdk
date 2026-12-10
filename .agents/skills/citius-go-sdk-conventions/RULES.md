@@ -1,7 +1,6 @@
 # Citius Go SDK hard rules
 
 Evidence and limitations: `.agents/skills/citius-go-sdk-conventions/references/`.
-Snapshot: `citius-go-sdk` main `f2551fc`.
 "CI" means the `merge-gate` workflow: `golangci-lint run ./client/...` and `go test ./client/... -race -count=1`.
 "lint" means a linter in `.golangci.yml`, run by CI. There are no git hooks.
 Retired: GO-SDK-1 (RPCClient seam and embedded module) and GO-SDK-2 (citius-core aliases); main has neither.

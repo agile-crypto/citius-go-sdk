@@ -7,14 +7,13 @@ description: "Use before changing, reviewing or planning the Citius Go client SD
 
 ## Scope
 
-This is `github.com/agile-crypto/citius-go-sdk`, the Go client of the Citius API (`citius-go-sdk/go.mod:1`).
-It targets Go 1.26.1 and wraps seven gRPC services of a remote `citius-server`.
+This is `github.com/agile-crypto/citius-go-sdk`, the Go client of the Citius API (`citius-go-sdk/go.mod`).
+It targets the Go version in `citius-go-sdk/go.mod` and wraps seven gRPC services of a remote `citius-server`.
 It does not implement cryptography, policy or domain orchestration.
-Its only Citius dependency is `citius-api-go` (`citius-go-sdk/go.mod:6`).
+Its only Citius dependency is `citius-api-go` (`citius-go-sdk/go.mod`).
 It does not import `citius-core`, and it has no embedded or in-process mode.
 
-Snapshot: `citius-go-sdk` main at `f2551fc`.
-The pinned `citius-api-go` commit `7959ff7` is generated from `api` `7da2c0e`.
+The `citius-api-go` pin is a pseudo-version in `citius-go-sdk/go.mod`. Its commit message names the `api` commit it was generated from; compare that with `api` main before relying on either.
 
 ## Layout
 
@@ -30,7 +29,7 @@ The pinned `citius-api-go` commit `7959ff7` is generated from `api` `7da2c0e`.
 | `client/{discovery,provider,keyestablishment}/` | Thin wrappers returning generated responses | Shared SDK packages, generated stubs |
 | `client/streamingcrypto/` | Multi-part sessions (operation-ID threading) | Generated API, shared SDK packages |
 | `examples/{mtls,reference_implementation/client}/` | Separate Go modules with `replace` to the repo | SDK, demo server and demo PEM files |
-| `.github/workflows/merge-gate.yml`, `.golangci.yml`, `Makefile` | CI gate, lint config, local targets | Go from `go.mod`, golangci-lint v2.14.0 |
+| `.github/workflows/merge-gate.yml`, `.golangci.yml`, `Makefile` | CI gate, lint config, local targets | Go from `go.mod`, golangci-lint version pinned in the workflow |
 
 ## Before you change code
 
@@ -65,16 +64,16 @@ The pinned `citius-api-go` commit `7959ff7` is generated from `api` `7da2c0e`.
 
 ## Before you commit
 
-Run from the repository root. CI runs exactly the first two (`citius-go-sdk/.github/workflows/merge-gate.yml:35,38`):
+Run from the repository root. CI runs the first two (`citius-go-sdk/.github/workflows/merge-gate.yml` (`merge-gate.steps["Lint client"].run`, `merge-gate.steps["Run client tests"].run`)):
 
-- `make lint` — `golangci-lint run ./client/...` with `.golangci.yml`. CI pins v2.14.0.
+- `make lint` — `golangci-lint run ./client/...` with `.golangci.yml`. Use the version pinned in the workflow.
 - `make test-race` — `go test ./client/... -race -count=1`. Needs cgo and a C compiler.
 - `make vet` — `go vet ./client/...`. Not in CI.
 - `make test` — non-race run when no C compiler is available. Report that race was skipped.
 - If examples change: `GOWORK=off GOFLAGS=-mod=readonly go -C examples/mtls build -o /dev/null ./...`, and the same for `examples/reference_implementation/client`.
 - Use explicit staging paths and follow R4.4, R4.5, R6.1 and R6.6.
 
-The merge-gate runs on pushes and pull requests to `main` (`citius-go-sdk/.github/workflows/merge-gate.yml:3`).
+The merge-gate runs on pushes and pull requests to `main` (`citius-go-sdk/.github/workflows/merge-gate.yml` (`on`)).
 There are no tracked git hooks and no `make ci` or `make hooks` target.
 Lint has depguard only for testify in production code. It has no layering rules.
 Branch protection and required checks are not visible in the repository.
